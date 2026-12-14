@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 
-export const API = process.env.NEXT_PUBLIC_API_URL || 'https://api-production-ead1.up.railway.app'
+export const API = process.env.NEXT_PUBLIC_API_URL || 'https://sagarkandel-api.onrender.com'
 
 const cache = new Map<string, Promise<unknown>>()
 

@@ -1,82 +1,45 @@
-# Deployment Guide
+# Deployment
 
-## Step 1: Push to GitHub
+| Piece     | Host                         | Cost | Deploys on            |
+|-----------|------------------------------|------|-----------------------|
+| Frontend  | Cloudflare Pages (`apps/web`) | Free | push to `main`        |
+| API       | Render (`apps/api`, `render.yaml`) | Free | push to `main` touching `apps/api` |
+| Database  | Neon or Supabase Postgres    | Free | —                     |
+| Keep-alive| GitHub Actions (`.github/workflows/keepalive.yml`) | Free | every 10 min |
 
-```bash
-cd sagar-portfolio
-git init
-git add .
-git commit -m "feat: initial portfolio setup"
-git branch -M main
-git remote add origin https://github.com/SagarKandel/sagar-portfolio.git
-git push -u origin main
-```
+## Database
 
-## Step 2: Deploy Backend → Railway
+Any Postgres works — only `DATABASE_URL` matters. Tables are created automatically
+on API start (`prisma db push`), and the admin account is created on first start
+from `ADMIN_EMAIL` / `ADMIN_PASSWORD` if none exists.
 
-1. Go to https://railway.app → New Project → Deploy from GitHub
-2. Select `SagarKandel/sagar-portfolio`
-3. Set **Root Directory**: `apps/api`
-4. Add plugins: **PostgreSQL** and **Redis**
-5. Add environment variables (copy from `apps/api/.env.example`):
-   ```
-   DATABASE_URL=(auto-filled by Railway PostgreSQL plugin)
-   JWT_SECRET=generate-a-strong-secret
-   SMTP_HOST=smtp.gmail.com
-   SMTP_PORT=587
-   SMTP_USER=your@gmail.com
-   SMTP_PASS=your-app-password
-   NOTIFY_EMAIL=sagar@sagarkandel.com
-   ADMIN_EMAIL=admin@sagarkandel.com
-   ADMIN_PASSWORD=strong-password-here
-   FRONTEND_URL=https://sagarkandel.com
-   PORT=4000
-   ```
-6. Run seed: Railway → Service → Shell → `npx tsx src/db/seed.ts`
-7. Note your Railway public domain (e.g., `xyz.railway.app`)
-8. Add custom domain: `api.sagarkandel.com`
+- **Neon** (recommended — never permanently pauses): create a project, copy the
+  *direct* (non-pooled) connection string.
+- **Supabase**: use the *session pooler* string (port 5432). URL-encode special
+  characters in the password (`&` → `%26`, `^` → `%5E`, `@` → `%40`).
 
-## Step 3: Deploy Frontend → Vercel
+## API on Render
 
-1. Go to https://vercel.com → New Project → Import `SagarKandel/sagar-portfolio`
-2. Set **Root Directory**: `apps/web`
-3. Add environment variables:
-   ```
-   NEXT_PUBLIC_API_URL=https://api.sagarkandel.com
-   NEXT_PUBLIC_SITE_URL=https://sagarkandel.com
-   ```
-4. Deploy
-5. Add custom domains: `sagarkandel.com` and `www.sagarkandel.com`
+1. render.com → **New → Blueprint** → pick `SagarKandel/website` (reads `render.yaml`).
+2. When prompted, fill `DATABASE_URL` and `ADMIN_PASSWORD`.
+3. Optional email notifications for contact-form leads: add `SMTP_HOST`,
+   `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `NOTIFY_EMAIL` in the service's Environment tab.
+4. Check `https://<service>.onrender.com/health` returns `{"status":"ok","db":"ok"}`.
 
-## Step 4: GitHub Actions Secrets
+If the service URL isn't `https://sagarkandel-api.onrender.com`, set a GitHub repo
+variable `API_URL` to it (Settings → Secrets and variables → Actions → Variables)
+so the keep-alive pings the right place.
 
-In GitHub repo → Settings → Secrets → Actions, add:
-```
-VERCEL_TOKEN          ← from vercel.com/account/tokens
-VERCEL_ORG_ID         ← from .vercel/project.json after first deploy
-VERCEL_PROJECT_ID     ← from .vercel/project.json after first deploy  
-RAILWAY_TOKEN         ← from railway.app/account/tokens
-NEXT_PUBLIC_API_URL   ← https://api.sagarkandel.com
-```
+## Frontend on Cloudflare Pages
 
-## Step 5: Gmail App Password (for email notifications)
+Root directory `apps/web`, build `npm install && npm run build`, output `out`.
+Environment variable: `NEXT_PUBLIC_API_URL=<Render URL>`. Env changes only apply
+to a *new* build — push a commit rather than using "Retry deployment".
 
-1. Go to myaccount.google.com → Security → 2-Step Verification → App passwords
-2. Generate a password for "Mail"
-3. Use this 16-character password as SMTP_PASS
+## Checks
 
-## Step 6: Cloudflare DNS
-
-See CLOUDFLARE_SETUP.md for detailed DNS configuration.
-
-## Verification Checklist
-
-- [ ] `sagarkandel.com` loads portfolio
-- [ ] `api.sagarkandel.com/health` returns `{"status":"ok"}`  
-- [ ] Contact form sends email notification
-- [ ] `sagarkandel.com/admin` dashboard loads
-- [ ] Admin login works
-- [ ] Analytics tracking records page views
-- [ ] `sagar-kandel.com.np` redirects to `sagarkandel.com`
-- [ ] SSL works on both domains (green padlock)
-- [ ] GitHub Actions CI/CD passes on push to main
+- [ ] `sagarkandel.com` loads
+- [ ] `<api>/health` → `{"status":"ok","db":"ok"}`
+- [ ] `sagarkandel.com/admin` login works
+- [ ] Contact form creates a lead in admin
+- [ ] Settings tab edits show on the homepage after refresh

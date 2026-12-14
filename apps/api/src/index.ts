@@ -5,6 +5,7 @@ import compression from 'compression'
 import morgan from 'morgan'
 import rateLimit from 'express-rate-limit'
 import { PrismaClient } from '@prisma/client'
+import bcrypt from 'bcryptjs'
 
 import { trackRouter } from './routes/track'
 import { leadsRouter } from './routes/leads'
@@ -17,6 +18,8 @@ import { authMiddleware } from './middleware/auth'
 const app = express()
 const PORT = process.env.PORT || 4000
 const prisma = new PrismaClient()
+
+app.set('trust proxy', 1)
 
 // Security
 app.use(helmet({
@@ -63,8 +66,14 @@ app.use('/cms', authMiddleware, cmsRouter)  // admin write + read
 app.use('/settings', settingsRouter)        // GET public; PUT requires auth token checked inside
 
 // Health check
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() })
+// Touches the database too, so the keep-alive ping also keeps the DB from idling out
+app.get('/health', async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`
+    res.json({ status: 'ok', db: 'ok', timestamp: new Date().toISOString() })
+  } catch {
+    res.status(503).json({ status: 'degraded', db: 'unreachable' })
+  }
 })
 
 // 404
@@ -78,8 +87,17 @@ app.use((err: Error, _req: express.Request, res: express.Response, _next: expres
   res.status(500).json({ error: 'Internal server error' })
 })
 
+async function ensureAdmin() {
+  const email = process.env.ADMIN_EMAIL || 'admin@sagarkandel.com'
+  const password = process.env.ADMIN_PASSWORD
+  if (!password || (await prisma.admin.count()) > 0) return
+  await prisma.admin.create({ data: { email, passwordHash: await bcrypt.hash(password, 12) } })
+  console.log(`Created admin account ${email}`)
+}
+
 app.listen(PORT, () => {
   console.log(`API server running on port ${PORT}`)
+  ensureAdmin().catch((e) => console.error('Admin bootstrap failed:', e))
 })
 
 // Cleanup stale realtime sessions every minute

@@ -1,0 +1,14 @@
+name: Keep API awake
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # Render's free tier sleeps after 15 idle minutes; /health also queries the DB so it doesn't idle-pause
+      - run: curl -fsS -m 90 "${{ vars.API_URL || 'https://sagarkandel-api.onrender.com' }}/health" || echo "API not reachable yet"
