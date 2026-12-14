@@ -1,59 +1,73 @@
 'use client'
 
-import { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Moon, Sun } from 'lucide-react'
+import { ease } from './Reveal'
 
 const links = [
-  { label: 'About',      href: '#about' },
-  { label: 'Experience', href: '#experience' },
-  { label: 'Skills',     href: '#skills' },
-  { label: 'Projects',   href: '#projects' },
-  { label: 'Contact',    href: '#contact' },
+  { label: 'Story',    href: '#story' },
+  { label: 'Work',     href: '#work' },
+  { label: 'Craft',    href: '#craft' },
+  { label: 'Projects', href: '#projects' },
+  { label: 'Say hi',   href: '#contact' },
 ]
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
+  const [dark, setDark] = useState(false)
 
   useEffect(() => {
-    const fn = () => setScrolled(window.scrollY > 20)
+    setDark(document.documentElement.dataset.theme === 'dark')
+    const fn = () => setScrolled(window.scrollY > 24)
+    fn()
     window.addEventListener('scroll', fn, { passive: true })
     return () => window.removeEventListener('scroll', fn)
   }, [])
 
+  const toggleTheme = () => {
+    const next = !dark
+    setDark(next)
+    if (next) document.documentElement.dataset.theme = 'dark'
+    else delete document.documentElement.dataset.theme
+    try { localStorage.setItem('sk-theme', next ? 'dark' : 'light') } catch {}
+  }
+
   return (
     <>
       <motion.nav
-        initial={{ y: -60, opacity: 0 }}
+        initial={{ y: -40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-        className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
-          scrolled ? 'glass border-b border-[rgba(0,0,0,0.08)]' : 'bg-transparent'
+        transition={{ duration: 0.8, ease }}
+        className={`fixed inset-x-0 top-0 z-50 transition-all duration-500 ${
+          scrolled ? 'border-b border-line/10 bg-bg/80 backdrop-blur-md' : 'border-b border-transparent'
         }`}
       >
-        <div className="section-container">
-          <div className="flex items-center justify-between h-16">
-            <a href="#" className="text-[15px] font-semibold text-text tracking-tight hover:opacity-60 transition-opacity">
-              Sagar Kandel
-            </a>
+        <div className="wrap flex h-16 items-center justify-between">
+          <a href="#" className="font-serif text-2xl leading-none" aria-label="Home">
+            SK<span className="text-accent">.</span>
+          </a>
 
-            <div className="hidden md:flex items-center gap-0.5">
-              {links.map(({ label, href }) => (
-                <a key={label} href={href}
-                  className="px-4 py-1.5 text-[14px] text-text-2 hover:text-text rounded-full transition-colors hover:bg-black/[0.04]">
-                  {label}
-                </a>
-              ))}
-            </div>
+          <div className="hidden items-center gap-8 md:flex">
+            {links.map((l) => (
+              <a key={l.href} href={l.href} className="label link-underline pb-0.5 hover:text-ink transition-colors">
+                {l.label}
+              </a>
+            ))}
+            <button onClick={toggleTheme} aria-label="Toggle theme"
+              className="grid h-8 w-8 place-items-center rounded-full border border-line/20 text-ink-2 transition-colors hover:border-ink hover:text-ink">
+              {dark ? <Sun size={14} /> : <Moon size={14} />}
+            </button>
+          </div>
 
-            <div className="hidden md:block">
-              <a href="#contact" className="btn-primary py-2 px-5 text-[13px]">Get in touch</a>
-            </div>
-
-            <button onClick={() => setOpen(!open)}
-              className="md:hidden p-2 rounded-xl hover:bg-black/[0.05] transition-colors text-text">
-              {open ? <X size={20} /> : <Menu size={20} />}
+          <div className="flex items-center gap-3 md:hidden">
+            <button onClick={toggleTheme} aria-label="Toggle theme"
+              className="grid h-8 w-8 place-items-center rounded-full border border-line/20 text-ink-2">
+              {dark ? <Sun size={14} /> : <Moon size={14} />}
+            </button>
+            <button onClick={() => setOpen(!open)} className="label text-ink" aria-expanded={open}>
+              {open ? 'Close' : 'Menu'}
             </button>
           </div>
         </div>
@@ -62,24 +76,27 @@ export default function Navbar() {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.18 }}
-            className="fixed top-16 inset-x-0 z-40 glass border-b border-[rgba(0,0,0,0.08)] md:hidden"
+            initial={{ clipPath: 'inset(0 0 100% 0)' }}
+            animate={{ clipPath: 'inset(0 0 0% 0)' }}
+            exit={{ clipPath: 'inset(0 0 100% 0)' }}
+            transition={{ duration: 0.6, ease }}
+            className="fixed inset-0 z-40 flex flex-col justify-center bg-bg md:hidden"
           >
-            <div className="section-container py-3 flex flex-col gap-0.5">
-              {links.map(({ label, href }) => (
-                <a key={label} href={href} onClick={() => setOpen(false)}
-                  className="px-4 py-2.5 text-sm text-text-2 hover:text-text rounded-xl hover:bg-black/[0.04] transition-colors">
-                  {label}
-                </a>
+            <div className="wrap flex flex-col gap-2">
+              {links.map((l, i) => (
+                <motion.a
+                  key={l.href}
+                  href={l.href}
+                  onClick={() => setOpen(false)}
+                  initial={{ opacity: 0, y: 24 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.15 + i * 0.06, duration: 0.6, ease }}
+                  className="display text-6xl"
+                >
+                  {l.label}
+                  {i === links.length - 1 && <span className="text-accent">.</span>}
+                </motion.a>
               ))}
-              <div className="pt-3 pb-1">
-                <a href="#contact" onClick={() => setOpen(false)} className="btn-primary w-full justify-center text-sm">
-                  Get in touch
-                </a>
-              </div>
             </div>
           </motion.div>
         )}

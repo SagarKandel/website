@@ -1,179 +1,115 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { Github, Linkedin, Mail, MapPin, ArrowRight, Download } from 'lucide-react'
+import { ArrowDown, ArrowUpRight } from 'lucide-react'
+import Mountains from '@/components/ui/Mountains'
+import { ease, useClock } from '@/components/ui/Reveal'
+import { trackResume, useSettings } from '@/lib/content'
 
-const API = process.env.NEXT_PUBLIC_API_URL || 'https://api-production-ead1.up.railway.app'
-
-const ease = [0.22, 1, 0.36, 1]
-
-const defaults = {
-  hero_name:          'Sagar Kandel',
-  hero_role:          'Network & Systems Engineer',
-  hero_location:      'Sydney, Australia',
-  hero_employer:      'Blockhead VFX',
-  hero_timezone:      'AEST (UTC+10)',
-  hero_bio:           '5+ years engineering enterprise infrastructure at the intersection of high-performance networking and VFX production. 100 Gbps fabrics, dark fibre, ISP-level BGP, Proxmox clusters, and self-hosted AI — the systems that keep studios running.',
-  hero_available:     'true',
-  hero_available_text:'Available for new opportunities',
-  hero_stat1_value:   '5+',
-  hero_stat1_label:   'Years at Blockhead VFX',
-  hero_stat2_value:   '100G',
-  hero_stat2_label:   'Network backbone',
-  hero_stat3_value:   'BGP',
-  hero_stat3_label:   'ISP-level routing',
-  hero_stat4_value:   'AWS',
-  hero_stat4_label:   'SAA-C03 certified',
-  social_github:      'https://github.com/SagarKandel',
-  social_linkedin:    'https://linkedin.com/in/sagar-kandel4742',
-  social_email:       'sagar@sagarkandel.com',
+function Letters({ text, delay }: { text: string; delay: number }) {
+  return (
+    <>
+      {Array.from(text).map((ch, i) => (
+        <motion.span
+          key={i}
+          className="inline-block"
+          initial={{ y: '110%' }}
+          animate={{ y: '0%' }}
+          transition={{ duration: 1.1, delay: delay + i * 0.045, ease }}
+        >
+          {ch === ' ' ? ' ' : ch}
+        </motion.span>
+      ))}
+    </>
+  )
 }
 
+const fade = (delay: number) => ({
+  initial: { opacity: 0, y: 16 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.9, delay, ease },
+})
+
 export default function HeroSection() {
-  const [s, setS] = useState(defaults)
+  const s = useSettings()
+  const clock = useClock()
 
-  useEffect(() => {
-    fetch(`${API}/settings`)
-      .then(r => r.json())
-      .then((data: Record<string, string>) => {
-        if (data && typeof data === 'object') setS(prev => ({ ...prev, ...data }))
-      })
-      .catch(() => {})
-  }, [])
-
-  const stats = [
-    { value: s.hero_stat1_value, label: s.hero_stat1_label },
-    { value: s.hero_stat2_value, label: s.hero_stat2_label },
-    { value: s.hero_stat3_value, label: s.hero_stat3_label },
-    { value: s.hero_stat4_value, label: s.hero_stat4_label },
-  ]
+  const parts = s.hero_name.trim().split(/\s+/)
+  const last = parts.length > 1 ? parts.pop()! : ''
+  const first = parts.join(' ')
+  const daytime = clock ? clock.sydneyHour >= 6 && clock.sydneyHour < 19 : true
 
   return (
-    <section className="relative min-h-screen flex flex-col items-center justify-center hero-mesh pt-16 overflow-hidden">
+    <section className="grain relative flex min-h-[100svh] flex-col overflow-hidden pt-16">
+      <div className="wrap relative z-10 flex flex-1 flex-col pt-8 md:pt-12">
+        <div className="grid gap-4 md:grid-cols-3 md:items-start">
+          <motion.p {...fade(0.2)} className="label">
+            <span lang="ne" className="font-sans normal-case tracking-normal text-accent">नमस्ते</span> → Hello, I&apos;m
+          </motion.p>
 
-      <div className="absolute inset-0 grid-pattern opacity-60 pointer-events-none" />
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full blur-3xl pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(0,102,204,0.07) 0%, transparent 70%)' }} />
-      <div className="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full blur-3xl pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(100,60,240,0.05) 0%, transparent 70%)' }} />
-
-      <div className="section-container relative z-10 py-20 flex flex-col items-center text-center">
-
-        {s.hero_available === 'true' && (
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease }}
-            className="mb-8"
-          >
-            <span className="pill-available">
-              <span className="dot-live" />
-              {s.hero_available_text}
-            </span>
+          <motion.div {...fade(0.3)} className="label md:text-center">
+            <p className="text-ink">
+              <span className="mr-2 inline-block h-1.5 w-1.5 animate-blink rounded-full bg-forest align-middle" />
+              Sydney {clock?.sydney ?? '--:--'} <span className="text-muted">/</span> Kathmandu {clock?.kathmandu ?? '--:--'}
+            </p>
+            <p className="mt-1 text-muted">{daytime ? "Sun's up in Sydney" : 'Stars out over Sydney'}</p>
           </motion.div>
-        )}
 
-        <motion.h1
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.1, ease }}
-          className="text-6xl sm:text-7xl lg:text-8xl font-bold text-text tracking-tight leading-[1.0] mb-5"
-        >
-          {s.hero_name}
-        </motion.h1>
+          {s.hero_available === 'true' && (
+            <motion.div {...fade(0.4)} className="md:text-right">
+              <span className="label inline-flex items-center gap-2 rounded-full border border-forest/30 px-3 py-1.5 text-forest">
+                <span className="h-1.5 w-1.5 animate-blink rounded-full bg-forest" />
+                {s.hero_available_text}
+              </span>
+            </motion.div>
+          )}
+        </div>
 
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.2, ease }}
-          className="text-xl sm:text-2xl text-text-2 font-medium mb-4"
-        >
-          {s.hero_role}
-        </motion.p>
-
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.28, ease }}
-          className="flex items-center gap-3 text-sm text-muted mb-10"
-        >
-          <span className="flex items-center gap-1.5">
-            <MapPin size={13} />
-            {s.hero_location}
+        <h1 className="display mt-12 text-[clamp(4.5rem,17vw,17rem)] md:mt-16" aria-label={s.hero_name}>
+          <span className="block overflow-hidden pb-[0.06em]" aria-hidden>
+            <Letters text={first || s.hero_name} delay={0.35} />
           </span>
-          <span className="w-px h-3 bg-[rgba(0,0,0,0.15)]" />
-          <span>{s.hero_employer}</span>
-          <span className="w-px h-3 bg-[rgba(0,0,0,0.15)]" />
-          <span>{s.hero_timezone}</span>
-        </motion.div>
+          {last && (
+            <span className="-mt-[0.08em] block overflow-hidden pb-[0.12em] pl-[10vw] pr-[0.2em] italic" aria-hidden>
+              <Letters text={last} delay={0.6} />
+              <motion.span
+                className="inline-block text-accent"
+                initial={{ y: '110%' }}
+                animate={{ y: '0%' }}
+                transition={{ duration: 1.1, delay: 0.6 + last.length * 0.045, ease }}
+              >
+                .
+              </motion.span>
+            </span>
+          )}
+        </h1>
 
-        <motion.p
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.32, ease }}
-          className="text-base sm:text-lg text-text-2 leading-relaxed max-w-2xl mb-12"
-        >
-          {s.hero_bio}
-        </motion.p>
+        <div className="mt-8 grid gap-8 pb-10 md:mt-auto md:grid-cols-12 md:items-end">
+          <motion.div {...fade(1)} className="md:col-span-5">
+            <p className="label text-ink">{s.hero_role}</p>
+            <p className="label mt-1">{s.hero_employer} · {s.hero_location}</p>
+          </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.38, ease }}
-          className="flex flex-wrap items-center justify-center gap-3 mb-14"
-        >
-          <a href="#contact" className="btn-primary">
-            Get in touch <ArrowRight size={15} />
-          </a>
-          <a href="#experience" className="btn-secondary">View my work</a>
-          <a href="/resume.pdf" download className="btn-secondary"
-            onClick={() => fetch(`${API}/track/resume-download`, { method: 'POST' }).catch(() => {})}>
-            <Download size={14} />
-            Resume
-          </a>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.6, delay: 0.44, ease }}
-          className="flex items-center gap-6 mb-20"
-        >
-          {[
-            { href: s.social_github, icon: Github, label: 'GitHub' },
-            { href: s.social_linkedin, icon: Linkedin, label: 'LinkedIn' },
-            { href: `mailto:${s.social_email}`, icon: Mail, label: 'Email' },
-          ].map(({ href, icon: Icon, label }) => (
-            <a key={label} href={href} target={href.startsWith('http') ? '_blank' : undefined}
-              rel="noopener noreferrer" aria-label={label}
-              className="text-muted hover:text-text transition-colors duration-150">
-              <Icon size={20} />
-            </a>
-          ))}
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, delay: 0.5, ease }}
-          className="w-full max-w-2xl"
-        >
-          <div className="glass rounded-2xl p-1">
-            <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-[rgba(0,0,0,0.07)]">
-              {stats.map((st, i) => (
-                <div key={i} className="flex flex-col items-center py-5 px-4">
-                  <span className="text-2xl font-bold text-accent mb-1">{st.value}</span>
-                  <span className="text-xs text-muted text-center leading-tight">{st.label}</span>
-                </div>
-              ))}
+          <motion.div {...fade(1.1)} className="md:col-span-6 md:col-start-7">
+            <p className="text-lg leading-relaxed text-ink-2 md:text-xl">{s.hero_bio}</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <a href="#contact" className="btn-ink">Say hi <ArrowUpRight size={15} /></a>
+              {s.resume_url && (
+                <a href={s.resume_url} target="_blank" rel="noopener noreferrer" onClick={trackResume} className="btn-line">
+                  Résumé <ArrowUpRight size={15} />
+                </a>
+              )}
             </div>
-          </div>
-        </motion.div>
-
+          </motion.div>
+        </div>
       </div>
 
-      <div className="absolute bottom-0 inset-x-0 h-32 bg-gradient-to-t from-bg to-transparent pointer-events-none" />
+      <div className="relative">
+        <Mountains />
+        <a href="#story" className="label absolute bottom-3 left-6 z-10 flex items-center gap-2 text-bg/80 hover:text-bg md:left-12">
+          <ArrowDown size={12} /> Scroll, it gets better
+        </a>
+      </div>
     </section>
   )
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
+import { DEFAULT_SETTINGS } from '@/lib/content'
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
 
@@ -349,7 +350,7 @@ export default function AdminDashboard() {
     setSkills(Array.isArray(sk) ? sk : [])
     setPosts(Array.isArray(bl) ? bl : [])
     // Load settings
-    fetch(`${API}/settings`).then(r => r.json()).then(d => { if (d && typeof d === 'object') setSettings(d) }).catch(() => {})
+    fetch(`${API}/settings`).then(r => r.json()).then(d => { if (d && typeof d === 'object') setSettings({ ...DEFAULT_SETTINGS, ...d }) }).catch(() => {})
   }, [apiFetch])
 
   useEffect(() => {
@@ -846,12 +847,12 @@ export default function AdminDashboard() {
         {activeTab === 'settings' && (
           <div className="space-y-8">
             {(() => {
-              const field = (key: string, label: string, multiline = false) => (
+              const field = (key: string, label: string, multiline = false, rows = 3) => (
                 <div key={key}>
                   <label className="block text-xs font-mono text-[#4a7a5e] mb-1 uppercase tracking-widest">{label}</label>
                   {multiline ? (
                     <textarea
-                      rows={3}
+                      rows={rows}
                       value={settings[key] || ''}
                       onChange={e => setSettings(s => ({ ...s, [key]: e.target.value }))}
                       className="w-full bg-[#041209] border border-[#0d3320] text-[#b4ffda] text-sm font-mono p-3 focus:outline-none focus:border-[#00ff7f] resize-none"
@@ -911,16 +912,21 @@ export default function AdminDashboard() {
                   </div>
 
                   <div className="bg-[#041209] border border-[#0d3320] p-6">
-                    <p className="text-[#00ff7f] text-xs font-mono tracking-widest mb-6">// ABOUT SECTION</p>
-                    <div className="mt-4">{field('about_heading', 'Heading')}</div>
-                    <div className="mt-4">{field('about_subheading', 'Subheading paragraph', true)}</div>
+                    <p className="text-[#00ff7f] text-xs font-mono tracking-widest mb-6">// STORY SECTION</p>
+                    <div>{field('story_text', 'Story paragraph — wrap words in *asterisks* to make them italic orange', true, 5)}</div>
                     <div className="grid sm:grid-cols-2 gap-4 mt-4">
                       {field('about_currently', 'Currently at')}
+                      {field('about_role', 'Role')}
                       {field('about_education', 'Education')}
                       {field('about_cert', 'Certification')}
-                      {field('about_experience', 'Experience summary')}
                       {field('about_timezone', 'Timezone')}
                     </div>
+                  </div>
+
+                  <div className="bg-[#041209] border border-[#0d3320] p-6">
+                    <p className="text-[#00ff7f] text-xs font-mono tracking-widest mb-6">// MARQUEE + WHAT I DO</p>
+                    <div>{field('marquee_items', 'Scrolling marquee words (comma separated)')}</div>
+                    <div className="mt-4">{field('specialisms', 'What I do — one per line: Title | short description', true, 7)}</div>
                   </div>
 
                   <div className="bg-[#041209] border border-[#0d3320] p-6">
@@ -929,6 +935,7 @@ export default function AdminDashboard() {
                       {field('social_github', 'GitHub URL')}
                       {field('social_linkedin', 'LinkedIn URL')}
                       {field('social_email', 'Email address')}
+                      {field('resume_url', 'Résumé link (PDF / Google Drive URL — leave blank to hide button)')}
                     </div>
                   </div>
 

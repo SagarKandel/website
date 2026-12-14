@@ -1,209 +1,103 @@
 'use client'
 
 import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { useInView } from 'react-intersection-observer'
 import { toast } from 'sonner'
-import { Send, Mail, Linkedin, Github, MapPin } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
+import { Reveal } from '@/components/ui/Reveal'
+import { API, useSettings } from '@/lib/content'
 
-const contactInfo = [
-  {
-    icon: Mail,
-    label: 'Email',
-    value: 'sagar@sagarkandel.com',
-    href: 'mailto:sagar@sagarkandel.com',
-  },
-  {
-    icon: Linkedin,
-    label: 'LinkedIn',
-    value: 'linkedin.com/in/sagar-kandel4742',
-    href: 'https://linkedin.com/in/sagar-kandel4742',
-  },
-  {
-    icon: Github,
-    label: 'GitHub',
-    value: 'github.com/SagarKandel',
-    href: 'https://github.com/SagarKandel',
-  },
-  {
-    icon: MapPin,
-    label: 'Location',
-    value: 'Sydney, Australia (AEST)',
-    href: null,
-  },
-]
+const empty = { name: '', email: '', subject: '', message: '' }
 
 export default function ContactSection() {
-  const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.07 })
-  const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' })
+  const s = useSettings()
+  const [form, setForm] = useState(empty)
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const set = (k: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setForm({ ...form, [k]: e.target.value })
+
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/leads`, {
+      const res = await fetch(`${API}/leads`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       })
       if (!res.ok) throw new Error()
       setSent(true)
-      toast.success('Message sent! I\'ll be in touch soon.')
+      setForm(empty)
+      toast.success("Message sent — I'll be in touch soon.")
     } catch {
-      toast.error('Something went wrong. Try emailing directly.')
+      toast.error(`Something went wrong. Email me at ${s.social_email}`)
     } finally {
       setLoading(false)
     }
   }
 
+  const socials = [
+    { label: 'Email', href: `mailto:${s.social_email}`, value: s.social_email },
+    { label: 'LinkedIn', href: s.social_linkedin, value: s.social_linkedin.replace(/^https?:\/\/(www\.)?/, '') },
+    { label: 'GitHub', href: s.social_github, value: s.social_github.replace(/^https?:\/\/(www\.)?/, '') },
+  ]
+
   return (
-    <section id="contact" className="py-28 section-alt">
-      <div className="section-container" ref={ref}>
+    <section id="contact" className="py-28 md:py-40">
+      <div className="wrap">
+        <Reveal>
+          <p className="label mb-10"><span className="text-accent">05</span> — Say hi</p>
+        </Reveal>
+        <Reveal delay={0.08}>
+          <h2 className="display text-[clamp(4rem,13vw,12rem)]">
+            Let&apos;s <em className="text-accent">talk.</em>
+          </h2>
+        </Reveal>
+        <Reveal delay={0.16}>
+          <a href={`mailto:${s.social_email}`} className="link-underline mt-6 inline-block font-serif text-3xl italic md:text-5xl">
+            {s.social_email}
+          </a>
+        </Reveal>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6 }}
-          className="mb-16"
-        >
-          <p className="eyebrow">Contact</p>
-          <h2 className="h2">Let's work together</h2>
-          <p className="text-lg text-text-2 leading-relaxed max-w-xl mt-4">
-            Open to new opportunities, collaborations, or just a conversation about
-            enterprise networking and infrastructure.
-          </p>
-        </motion.div>
-
-        <div className="grid lg:grid-cols-5 gap-10 items-start">
-
-          {/* Contact info */}
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={inView ? { opacity: 1, x: 0 } : {}}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="lg:col-span-2 space-y-4"
-          >
-            {contactInfo.map(({ icon: Icon, label, value, href }) => (
-              <div key={label} className="card-flat rounded-2xl p-4 flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                  style={{ background: '#e8f0fb' }}>
-                  <Icon size={18} className="text-accent" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-muted uppercase tracking-wide mb-0.5">{label}</p>
-                  {href ? (
-                    <a href={href} target={href.startsWith('http') ? '_blank' : undefined}
-                      rel="noopener noreferrer"
-                      className="text-sm text-text hover:text-accent transition-colors truncate block">
-                      {value}
-                    </a>
-                  ) : (
-                    <p className="text-sm text-text truncate">{value}</p>
-                  )}
-                </div>
-              </div>
-            ))}
-
-            <div className="card-flat rounded-2xl p-5 mt-2">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="dot-live" />
-                <span className="text-sm font-semibold" style={{ color: '#1a7a4a' }}>Available for work</span>
-              </div>
-              <p className="text-sm text-text-2 leading-relaxed">
-                Currently open to senior network engineering, infrastructure, or systems roles
-                in Sydney or remote — happy to discuss opportunities.
-              </p>
-            </div>
-          </motion.div>
-
-          {/* Form */}
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={inView ? { opacity: 1, x: 0 } : {}}
-            transition={{ duration: 0.6, delay: 0.15 }}
-            className="lg:col-span-3"
-          >
-            <div className="card-flat rounded-2xl p-7">
-              {sent ? (
-                <div className="text-center py-12">
-                  <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4 text-2xl"
-                    style={{ background: '#d1fae5' }}>
-                    ✓
-                  </div>
-                  <h3 className="text-lg font-bold text-text mb-2">Message received!</h3>
-                  <p className="text-text-2 text-sm">I'll get back to you as soon as possible.</p>
-                  <button onClick={() => { setSent(false); setForm({ name: '', email: '', subject: '', message: '' }) }}
-                    className="btn-secondary mt-6 text-sm py-2.5">
-                    Send another
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-semibold text-text-2 mb-1.5">Full name *</label>
-                      <input
-                        type="text" required
-                        value={form.name}
-                        onChange={(e) => setForm({ ...form, name: e.target.value })}
-                        className="input"
-                        placeholder="John Smith"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-text-2 mb-1.5">Email address *</label>
-                      <input
-                        type="email" required
-                        value={form.email}
-                        onChange={(e) => setForm({ ...form, email: e.target.value })}
-                        className="input"
-                        placeholder="john@company.com"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-text-2 mb-1.5">Subject *</label>
-                    <input
-                      type="text" required
-                      value={form.subject}
-                      onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                      className="input"
-                      placeholder="Job opportunity / Collaboration / Project"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-text-2 mb-1.5">Message *</label>
-                    <textarea
-                      required rows={5}
-                      value={form.message}
-                      onChange={(e) => setForm({ ...form, message: e.target.value })}
-                      className="input resize-none"
-                      placeholder="Tell me about the opportunity or project..."
-                    />
-                  </div>
-                  <button
-                    type="submit" disabled={loading}
-                    className="btn-primary w-full justify-center disabled:opacity-60 disabled:cursor-not-allowed"
-                  >
-                    {loading ? (
-                      <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />Sending...</>
-                    ) : (
-                      <><Send size={15} />Send message</>
-                    )}
-                  </button>
-                  <p className="text-center text-xs text-muted">
-                    Or email directly at{' '}
-                    <a href="mailto:sagar@sagarkandel.com" className="text-accent hover:underline">
-                      sagar@sagarkandel.com
-                    </a>
+        <div className="mt-20 grid gap-16 lg:grid-cols-12">
+          <Reveal className="lg:col-span-4">
+            <div className="space-y-8">
+              {socials.map((x) => (
+                <a key={x.label} href={x.href} target={x.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer"
+                  className="group block border-b border-line/15 pb-4">
+                  <p className="label mb-1">{x.label}</p>
+                  <p className="flex items-center justify-between gap-3 text-lg">
+                    <span className="truncate">{x.value}</span>
+                    <ArrowUpRight size={18} className="shrink-0 text-muted transition-all duration-500 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-accent" />
                   </p>
-                </form>
-              )}
+                </a>
+              ))}
+              <p className="label">{s.hero_location} · {s.hero_timezone}</p>
             </div>
-          </motion.div>
+          </Reveal>
 
+          <Reveal delay={0.1} className="lg:col-span-7 lg:col-start-6">
+            {sent ? (
+              <div className="py-10">
+                <p className="display text-5xl">Thank you<span className="text-accent">.</span></p>
+                <p className="mt-4 text-lg text-ink-2">Your message landed. I&apos;ll reply as soon as I can.</p>
+                <button onClick={() => setSent(false)} className="btn-line mt-8">Send another</button>
+              </div>
+            ) : (
+              <form onSubmit={submit} className="space-y-8">
+                <div className="grid gap-8 sm:grid-cols-2">
+                  <input required className="field" placeholder="Your name" value={form.name} onChange={set('name')} aria-label="Your name" />
+                  <input required type="email" className="field" placeholder="Email address" value={form.email} onChange={set('email')} aria-label="Email address" />
+                </div>
+                <input required className="field" placeholder="What's it about?" value={form.subject} onChange={set('subject')} aria-label="Subject" />
+                <textarea required rows={4} className="field resize-none" placeholder="Tell me a little more…" value={form.message} onChange={set('message')} aria-label="Message" />
+                <button type="submit" disabled={loading} className="btn-ink disabled:opacity-60">
+                  {loading ? 'Sending…' : 'Send message'} <ArrowUpRight size={15} />
+                </button>
+              </form>
+            )}
+          </Reveal>
         </div>
       </div>
     </section>

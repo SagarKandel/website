@@ -1,121 +1,88 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { useInView } from 'react-intersection-observer'
-
-const API = process.env.NEXT_PUBLIC_API_URL || 'https://api-production-ead1.up.railway.app'
+import { ease, Reveal, SectionHead } from '@/components/ui/Reveal'
+import { useList, useSettings } from '@/lib/content'
 
 type Skill = { id: string; name: string; category: string; level: number; order: number }
 
-const categoryStyle: Record<string, { color: string; bg: string; icon: string }> = {
-  'Network Engineering':       { color: '#0066cc', bg: '#e8f0fb', icon: '⬡' },
-  'Systems & Virtualisation':  { color: '#6b21a8', bg: '#f3e8ff', icon: '⬢' },
-  'Cloud, AI & Automation':    { color: '#b45309', bg: '#fef3c7', icon: '☁' },
-  'Security':                  { color: '#dc2626', bg: '#fee2e2', icon: '🔒' },
-  'DevOps':                    { color: '#1a7a4a', bg: '#d1fae5', icon: '⚙' },
-}
+const s = (id: string, category: string, name: string, level: number, order: number): Skill => ({ id, category, name, level, order })
 
-const fallbackStyle = { color: '#6e6e73', bg: '#f5f5f7', icon: '●' }
-
-const staticSkills: Skill[] = [
-  { id: 's01', category: 'Network Engineering', name: '100 GbE Switching & Routing', level: 95, order: 0 },
-  { id: 's02', category: 'Network Engineering', name: 'BGP / OSPF / Advanced Routing', level: 92, order: 1 },
-  { id: 's03', category: 'Network Engineering', name: 'Dark Fibre / CWDM / DWDM', level: 88, order: 2 },
-  { id: 's04', category: 'Network Engineering', name: 'Fortigate Firewall (Design & HA)', level: 90, order: 3 },
-  { id: 's05', category: 'Network Engineering', name: 'ISP / Cross-Connect / DCC', level: 86, order: 4 },
-  { id: 's06', category: 'Network Engineering', name: 'VPN — IPsec / SSL', level: 88, order: 5 },
-  { id: 's07', category: 'Systems & Virtualisation', name: 'Proxmox VE (Clustering & HA)', level: 90, order: 0 },
-  { id: 's08', category: 'Systems & Virtualisation', name: 'Linux Administration', level: 92, order: 1 },
-  { id: 's09', category: 'Systems & Virtualisation', name: 'TrueNAS / ZFS / OMV', level: 88, order: 2 },
-  { id: 's10', category: 'Systems & Virtualisation', name: 'Hyper-V / Windows Server', level: 82, order: 3 },
-  { id: 's11', category: 'Systems & Virtualisation', name: 'Docker / Portainer', level: 90, order: 4 },
-  { id: 's12', category: 'Systems & Virtualisation', name: 'Ceph Distributed Storage', level: 82, order: 5 },
-  { id: 's13', category: 'Cloud, AI & Automation', name: 'AWS (SAA-C03 Certified)', level: 82, order: 0 },
-  { id: 's14', category: 'Cloud, AI & Automation', name: 'Ollama / vLLM Self-Hosted AI', level: 85, order: 1 },
-  { id: 's15', category: 'Cloud, AI & Automation', name: 'RMM & Software Deployment', level: 88, order: 2 },
-  { id: 's16', category: 'Cloud, AI & Automation', name: 'Python / Bash Scripting', level: 78, order: 3 },
-  { id: 's17', category: 'Cloud, AI & Automation', name: 'AYON / NIM Pipeline', level: 85, order: 4 },
-  { id: 's18', category: 'Cloud, AI & Automation', name: 'Google Workspace / GAM', level: 80, order: 5 },
+const fallback: Skill[] = [
+  s('a1', 'Network Engineering', '100 GbE switching & routing', 95, 0),
+  s('a2', 'Network Engineering', 'BGP / OSPF', 92, 1),
+  s('a3', 'Network Engineering', 'Dark fibre / CWDM / DWDM', 88, 2),
+  s('a4', 'Network Engineering', 'Fortigate design & HA', 90, 3),
+  s('a5', 'Network Engineering', 'IPsec / SSL VPN', 88, 4),
+  s('b1', 'Systems & Virtualisation', 'Proxmox VE clustering', 90, 0),
+  s('b2', 'Systems & Virtualisation', 'Linux administration', 92, 1),
+  s('b3', 'Systems & Virtualisation', 'TrueNAS / ZFS', 88, 2),
+  s('b4', 'Systems & Virtualisation', 'Docker / Portainer', 90, 3),
+  s('b5', 'Systems & Virtualisation', 'Ceph storage', 82, 4),
+  s('c1', 'Cloud, AI & Automation', 'AWS (SAA-C03)', 82, 0),
+  s('c2', 'Cloud, AI & Automation', 'Ollama / vLLM', 85, 1),
+  s('c3', 'Cloud, AI & Automation', 'RMM & deployment', 88, 2),
+  s('c4', 'Cloud, AI & Automation', 'Python / Bash', 78, 3),
+  s('c5', 'Cloud, AI & Automation', 'AYON / NIM pipeline', 85, 4),
 ]
 
 export default function SkillsSection() {
-  const { ref, inView } = useInView({ triggerOnce: true, threshold: 0.05 })
-  const [skills, setSkills] = useState<Skill[]>(staticSkills)
+  const settings = useSettings()
+  const skills = useList<Skill>('/content/skills', fallback)
 
-  useEffect(() => {
-    fetch(`${API}/content/skills`)
-      .then(r => r.json())
-      .then((data: Skill[]) => {
-        if (Array.isArray(data) && data.length > 0) setSkills(data)
-      })
-      .catch(() => {})
-  }, [])
+  const specialisms = settings.specialisms
+    .split('\n')
+    .map((line) => line.split('|').map((x) => x.trim()))
+    .filter(([title]) => title)
 
-  // Group by category
-  const grouped = skills.reduce<Record<string, Skill[]>>((acc, sk) => {
-    if (!acc[sk.category]) acc[sk.category] = []
-    acc[sk.category].push(sk)
+  const groups = skills.reduce<Record<string, Skill[]>>((acc, sk) => {
+    (acc[sk.category] ||= []).push(sk)
     return acc
   }, {})
 
-  const categories = Object.entries(grouped).map(([title, items]) => ({
-    title,
-    items: items.sort((a, b) => a.order - b.order),
-    style: categoryStyle[title] || fallbackStyle,
-  }))
-
   return (
-    <section id="skills" className="py-28 section-alt">
-      <div className="section-container" ref={ref}>
+    <section id="craft" className="py-28 md:py-40">
+      <div className="wrap">
+        <SectionHead index="03" label="Craft" title={<>What I <em className="text-accent">do.</em></>} />
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.6 }}
-          className="mb-16"
-        >
-          <p className="eyebrow">Technical Skills</p>
-          <h2 className="h2">Built across years of<br className="hidden sm:block" /> real infrastructure work</h2>
-        </motion.div>
-
-        <div className="grid md:grid-cols-3 gap-6 mb-12">
-          {categories.map((cat, ci) => (
-            <motion.div
-              key={cat.title}
-              initial={{ opacity: 0, y: 24 }}
-              animate={inView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.6, delay: 0.1 + ci * 0.1 }}
-              className="card-flat rounded-2xl p-6"
-            >
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-4 text-lg"
-                style={{ background: cat.style.bg }}>
-                <span style={{ color: cat.style.color, fontWeight: 700, fontSize: '14px' }}>{cat.style.icon}</span>
+        <div className="grid border-t border-line/15 sm:grid-cols-2 lg:grid-cols-3">
+          {specialisms.map(([title, desc], i) => (
+            <Reveal key={title} delay={(i % 3) * 0.08}>
+              <div className="group h-full border-b border-line/15 py-10 pr-8 transition-colors duration-500">
+                <p className="font-mono text-xs text-accent">{String(i + 1).padStart(2, '0')}</p>
+                <h3 className="mt-4 font-serif text-3xl leading-tight transition-transform duration-500 group-hover:translate-x-1.5">{title}</h3>
+                {desc && <p className="mt-3 leading-relaxed text-ink-2">{desc}</p>}
               </div>
-              <h3 className="font-semibold text-text mb-5 text-[15px]">{cat.title}</h3>
-              <div className="space-y-4">
-                {cat.items.map((sk, i) => (
-                  <div key={sk.id}>
-                    <div className="flex justify-between mb-1.5">
-                      <span className="text-[13px] text-text-2">{sk.name}</span>
-                      <span className="text-[12px] font-semibold" style={{ color: cat.style.color }}>{sk.level}%</span>
-                    </div>
-                    <div className="progress-track">
-                      <motion.div
-                        className="progress-fill"
-                        style={{ background: `linear-gradient(90deg, ${cat.style.color}, ${cat.style.color}cc)` }}
-                        initial={{ width: 0 }}
-                        animate={inView ? { width: `${sk.level}%` } : { width: 0 }}
-                        transition={{ duration: 1, delay: 0.3 + ci * 0.1 + i * 0.06, ease: [0.22, 1, 0.36, 1] }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
+            </Reveal>
           ))}
         </div>
 
+        <div className="mt-24 grid gap-14 md:grid-cols-3">
+          {Object.entries(groups).map(([category, list], gi) => (
+            <Reveal key={category} delay={gi * 0.1}>
+              <h3 className="font-serif text-3xl italic">{category}</h3>
+              <ul className="mt-6 space-y-5">
+                {[...list].sort((a, b) => a.order - b.order).map((sk, i) => (
+                  <li key={sk.id}>
+                    <div className="flex items-baseline justify-between gap-4">
+                      <span className="text-ink-2">{sk.name}</span>
+                      <span className="font-mono text-xs text-muted">{sk.level}</span>
+                    </div>
+                    <div className="mt-2 h-px w-full bg-line/15">
+                      <motion.div
+                        className="h-px bg-accent"
+                        initial={{ width: 0 }}
+                        whileInView={{ width: `${sk.level}%` }}
+                        viewport={{ once: true }}
+                        transition={{ duration: 1.4, delay: 0.2 + i * 0.06, ease }}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
+          ))}
+        </div>
       </div>
     </section>
   )

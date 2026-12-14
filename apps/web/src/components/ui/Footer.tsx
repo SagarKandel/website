@@ -1,54 +1,36 @@
-import { Github, Linkedin, Mail } from 'lucide-react'
+'use client'
 
-const links = [
-  { label: 'About',      href: '#about' },
-  { label: 'Experience', href: '#experience' },
-  { label: 'Skills',     href: '#skills' },
-  { label: 'Projects',   href: '#projects' },
-  { label: 'Contact',    href: '#contact' },
-]
+import { useClock } from './Reveal'
+import { useSettings } from '@/lib/content'
 
 export default function Footer() {
+  const s = useSettings()
+  const clock = useClock()
+
   return (
-    <footer className="bg-white border-t border-[rgba(0,0,0,0.07)]">
-      <div className="section-container py-10">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
+    <footer className="bg-ink text-bg">
+      <div className="wrap py-16 md:py-20">
+        <p className="display text-[clamp(3rem,10vw,9rem)]">
+          {s.hero_name}<span className="text-accent">.</span>
+        </p>
 
-          <div>
-            <p className="font-semibold text-text text-[15px] mb-1">Sagar Kandel</p>
-            <p className="text-sm text-muted">Network & Systems Engineer · Sydney, AU</p>
-          </div>
+        <div className="mt-12 grid gap-8 border-t border-bg/15 pt-8 md:grid-cols-3">
+          <p className="font-serif text-xl italic text-bg/80">Roots in Nepal. Building in Sydney.</p>
 
-          <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2">
-            {links.map((l) => (
-              <a key={l.label} href={l.href}
-                className="text-sm text-muted hover:text-text transition-colors">
-                {l.label}
-              </a>
-            ))}
-          </nav>
-
-          <div className="flex items-center gap-5">
-            <a href="https://github.com/SagarKandel" target="_blank" rel="noopener noreferrer"
-              aria-label="GitHub" className="text-muted hover:text-text transition-colors">
-              <Github size={18} />
-            </a>
-            <a href="https://linkedin.com/in/sagar-kandel4742" target="_blank" rel="noopener noreferrer"
-              aria-label="LinkedIn" className="text-muted hover:text-text transition-colors">
-              <Linkedin size={18} />
-            </a>
-            <a href="mailto:sagar@sagarkandel.com" aria-label="Email"
-              className="text-muted hover:text-text transition-colors">
-              <Mail size={18} />
-            </a>
-          </div>
-        </div>
-
-        <div className="divider mt-8 pt-6">
-          <p className="text-xs text-muted text-center">
-            © {new Date().getFullYear()} Sagar Kandel · sagarkandel.com
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-bg/60 md:text-center">
+            Sydney {clock?.sydney ?? '--:--'} · Kathmandu {clock?.kathmandu ?? '--:--'}
           </p>
+
+          <div className="flex gap-6 font-mono text-[11px] uppercase tracking-[0.18em] text-bg/60 md:justify-end">
+            <a href={s.social_github} target="_blank" rel="noopener noreferrer" className="link-underline hover:text-bg">GitHub</a>
+            <a href={s.social_linkedin} target="_blank" rel="noopener noreferrer" className="link-underline hover:text-bg">LinkedIn</a>
+            <a href={`mailto:${s.social_email}`} className="link-underline hover:text-bg">Email</a>
+          </div>
         </div>
+
+        <p className="mt-10 font-mono text-[11px] uppercase tracking-[0.18em] text-bg/40">
+          © {new Date().getFullYear()} {s.hero_name} · <a href="#" className="hover:text-bg">Back to top ↑</a>
+        </p>
       </div>
     </footer>
   )
