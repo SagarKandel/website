@@ -1,5 +1,3 @@
-import { prisma } from './prisma'
-
 export const DEFAULT_SITE_SETTINGS: Record<string, string> = {
   // Identity & Hero
   hero_name: 'Sagar Kandel',
@@ -340,50 +338,3 @@ export const DEFAULT_EDUCATION = [
   },
 ]
 
-/**
- * Seeds missing default records into an empty database on first boot,
- * or fills any missing SiteSetting keys without overwriting user edits.
- * Pass `force = true` from admin to reset defaults explicitly.
- */
-export async function seedDefaultContent(force = false) {
-  const existingSettings = await prisma.siteSetting.findMany()
-  const existingKeys = new Set(existingSettings.map((s) => s.key))
-
-  const settingsOps = Object.entries(DEFAULT_SITE_SETTINGS)
-    .filter(([key]) => force || !existingKeys.has(key))
-    .map(([key, value]) =>
-      prisma.siteSetting.upsert({
-        where: { key },
-        update: { value },
-        create: { key, value },
-      })
-    )
-  if (settingsOps.length > 0) {
-    await prisma.$transaction(settingsOps)
-  }
-
-  if (force || (await prisma.experience.count()) === 0) {
-    if (force) await prisma.experience.deleteMany()
-    await prisma.experience.createMany({ data: DEFAULT_EXPERIENCES })
-  }
-
-  if (force || (await prisma.skill.count()) === 0) {
-    if (force) await prisma.skill.deleteMany()
-    await prisma.skill.createMany({ data: DEFAULT_SKILLS })
-  }
-
-  if (force || (await prisma.project.count()) === 0) {
-    if (force) await prisma.project.deleteMany()
-    await prisma.project.createMany({ data: DEFAULT_PROJECTS })
-  }
-
-  if (force || (await prisma.certification.count()) === 0) {
-    if (force) await prisma.certification.deleteMany()
-    await prisma.certification.createMany({ data: DEFAULT_CERTIFICATIONS })
-  }
-
-  if (force || (await prisma.education.count()) === 0) {
-    if (force) await prisma.education.deleteMany()
-    await prisma.education.createMany({ data: DEFAULT_EDUCATION })
-  }
-}

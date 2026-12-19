@@ -1,8 +1,7 @@
 import { Router, Request, Response } from 'express'
 import { z } from 'zod'
 import nodemailer from 'nodemailer'
-import geoip from 'geoip-lite'
-import { prisma } from '../db/prisma'
+import { newId, store } from '../db/store'
 import { env } from '../config/env'
 
 const router = Router()
@@ -31,6 +30,14 @@ function getIP(req: Request): string {
   )
 }
 
+function getCountry(req: Request): string | null {
+  return (
+    (req.headers['x-vercel-ip-country'] as string) ||
+    (req.headers['cf-ipcountry'] as string) ||
+    null
+  )
+}
+
 const createTransporter = () =>
   nodemailer.createTransport({
     host: env.smtpHost,
@@ -51,27 +58,33 @@ router.post('/', async (req: Request, res: Response) => {
 
   const { name, email, subject, message } = parsed.data
   const ip = getIP(req)
-  const geo = geoip.lookup(ip)
+  const country = getCountry(req)
+  const now = new Date().toISOString()
 
   try {
-    const lead = await prisma.lead.create({
-      data: {
-        name,
-        email,
-        subject,
-        message,
-        ip: ip || null,
-        country: geo?.country || null,
-      },
-    })
+    const doc = await store.getLeads()
+    const lead = {
+      id: newId('lead'),
+      name,
+      email,
+      subject,
+      message,
+      status: 'NEW' as const,
+      notes: null,
+      ip: ip || null,
+      country,
+      createdAt: now,
+      updatedAt: now,
+    }
+    doc.leads.unshift(lead)
+    await store.saveLeads(doc)
 
-    // Optional SMTP notifications (never exposes credentials, all fields HTML-escaped)
     if (env.smtpHost && env.smtpUser && env.smtpPass && env.notifyEmail) {
       const safeName = escapeHtml(name)
       const safeEmail = escapeHtml(email)
       const safeSubject = escapeHtml(subject)
       const safeMessage = escapeHtml(message)
-      const safeCountry = escapeHtml(geo?.country || 'Unknown')
+      const safeCountry = escapeHtml(country || 'Unknown')
       const safeFirst = escapeHtml(name.split(' ')[0])
 
       try {

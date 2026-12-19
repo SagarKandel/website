@@ -1,7 +1,6 @@
 import { Router, Request, Response } from 'express'
-import geoip from 'geoip-lite'
 import { z } from 'zod'
-import { prisma } from '../db/prisma'
+import { newId, store } from '../db/store'
 
 const router = Router()
 
@@ -19,12 +18,22 @@ const heartbeatSchema = z.object({
   page: z.string().trim().max(300).default('/'),
 })
 
-function getIP(req: Request): string {
+function getCountry(req: Request): string | null {
   return (
-    (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
-    req.socket.remoteAddress ||
-    ''
+    (req.headers['x-vercel-ip-country'] as string) ||
+    (req.headers['cf-ipcountry'] as string) ||
+    null
   )
+}
+
+function getCity(req: Request): string | null {
+  const raw = req.headers['x-vercel-ip-city'] as string | undefined
+  if (!raw) return null
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
 }
 
 function parseDevice(ua: string): string {
@@ -57,27 +66,23 @@ router.post('/pageview', async (req: Request, res: Response) => {
   if (!parsed.success) return res.status(400).json({ error: 'Invalid payload' })
 
   try {
-    const ip = getIP(req)
-    const geo = geoip.lookup(ip)
     const ua = (parsed.data.userAgent || req.headers['user-agent'] || '').slice(0, 500)
-
-    await prisma.pageView.create({
-      data: {
-        page: parsed.data.page || '/',
-        referrer: parsed.data.referrer || null,
-        userAgent: ua || null,
-        ip: ip || null,
-        country: geo?.country || null,
-        city: geo?.city || null,
-        device: parseDevice(ua),
-        browser: parseBrowser(ua),
-        os: parseOS(ua),
-        screenResolution: parsed.data.screenResolution || null,
-        language: parsed.data.language || null,
-        sessionId: parsed.data.sessionId || null,
-      },
+    const analytics = await store.getAnalytics()
+    analytics.pageViews.push({
+      id: newId('pv'),
+      page: parsed.data.page || '/',
+      referrer: parsed.data.referrer || null,
+      country: getCountry(req),
+      city: getCity(req),
+      device: parseDevice(ua),
+      browser: parseBrowser(ua),
+      os: parseOS(ua),
+      screenResolution: parsed.data.screenResolution || null,
+      language: parsed.data.language || null,
+      sessionId: parsed.data.sessionId || null,
+      createdAt: new Date().toISOString(),
     })
-
+    await store.saveAnalytics(analytics)
     res.status(201).json({ ok: true })
   } catch (err) {
     console.error('Track pageview error:', err)
@@ -85,27 +90,22 @@ router.post('/pageview', async (req: Request, res: Response) => {
   }
 })
 
-// POST /track/heartbeat — keep session alive for realtime tracking
+// POST /track/heartbeat
 router.post('/heartbeat', async (req: Request, res: Response) => {
   const parsed = heartbeatSchema.safeParse(req.body ?? {})
   if (!parsed.success) return res.status(400).json({ error: 'sessionId required' })
 
   try {
-    const ip = getIP(req)
-    const geo = geoip.lookup(ip)
     const ua = (req.headers['user-agent'] || '').slice(0, 500)
-
-    await prisma.activeSession.upsert({
-      where: { sessionId: parsed.data.sessionId },
-      update: { lastSeen: new Date(), page: parsed.data.page || '/' },
-      create: {
-        sessionId: parsed.data.sessionId,
-        page: parsed.data.page || '/',
-        country: geo?.country || null,
-        device: parseDevice(ua),
-      },
-    })
-
+    const analytics = await store.getAnalytics()
+    analytics.activeSessions[parsed.data.sessionId] = {
+      sessionId: parsed.data.sessionId,
+      page: parsed.data.page || '/',
+      lastSeen: new Date().toISOString(),
+      country: getCountry(req),
+      device: parseDevice(ua),
+    }
+    await store.saveAnalytics(analytics)
     res.json({ ok: true })
   } catch {
     res.status(500).json({ error: 'Failed to track heartbeat' })
@@ -115,18 +115,14 @@ router.post('/heartbeat', async (req: Request, res: Response) => {
 // POST /track/resume-download
 router.post('/resume-download', async (req: Request, res: Response) => {
   try {
-    const ip = getIP(req)
-    const geo = geoip.lookup(ip)
-
-    await prisma.resumeDownload.create({
-      data: {
-        ip: ip || null,
-        country: geo?.country || null,
-        referrer: (req.headers.referer || '').slice(0, 500) || null,
-        userAgent: (req.headers['user-agent'] || '').slice(0, 500) || null,
-      },
+    const analytics = await store.getAnalytics()
+    analytics.resumeDownloads.push({
+      id: newId('res'),
+      country: getCountry(req),
+      referrer: (req.headers.referer || '').slice(0, 500) || null,
+      createdAt: new Date().toISOString(),
     })
-
+    await store.saveAnalytics(analytics)
     res.status(201).json({ ok: true })
   } catch (err) {
     console.error('Track resume error:', err)

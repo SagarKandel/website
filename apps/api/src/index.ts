@@ -7,8 +7,7 @@ import rateLimit from 'express-rate-limit'
 import bcrypt from 'bcryptjs'
 
 import { env } from './config/env'
-import { prisma } from './db/prisma'
-import { seedDefaultContent } from './db/defaults'
+import { newId, store } from './db/store'
 import { trackRouter } from './routes/track'
 import { leadsRouter } from './routes/leads'
 import { authRouter } from './routes/auth'
@@ -22,6 +21,15 @@ const app = express()
 app.set('trust proxy', 1)
 app.disable('x-powered-by')
 
+// Redirect secondary Nepal domain cleanly to primary Cloudflare Pages site
+app.use((req, res, next) => {
+  const host = (req.hostname || (req.headers.host as string) || '').toLowerCase().split(':')[0]
+  if (host === 'sagar-kandel.com.np' || host === 'www.sagar-kandel.com.np') {
+    return res.redirect(301, `https://sagarkandel.com${req.originalUrl}`)
+  }
+  next()
+})
+
 // Security headers
 app.use(
   helmet({
@@ -29,7 +37,7 @@ app.use(
   })
 )
 
-// CORS — explicit allowlist (Cloudflare Pages custom domains + preview + configured FRONTEND_URL)
+// CORS allowlist
 const staticOrigins = new Set(
   [
     'https://sagarkandel.com',
@@ -45,10 +53,8 @@ const staticOrigins = new Set(
 app.use(
   cors({
     origin(origin, callback) {
-      // Allow non-browser / healthcheck requests with no Origin header
       if (!origin) return callback(null, true)
       if (staticOrigins.has(origin)) return callback(null, true)
-      // Allow Cloudflare Pages preview deployments for this repo if configured
       if (/^https:\/\/[a-z0-9-]+\.pages\.dev$/.test(origin)) {
         return callback(null, true)
       }
@@ -62,7 +68,6 @@ app.use(compression())
 app.use(express.json({ limit: '256kb' }))
 app.use(morgan(env.isProd ? 'combined' : 'dev'))
 
-// Rate limiting — properly applied to active route prefixes
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 300,
@@ -87,12 +92,13 @@ const leadLimiter = rateLimit({
   message: { error: 'Too many submissions, please try again later.' },
 })
 
-// Health check (exempt from rate limiting)
+// Health check
 app.get('/health', async (_req, res) => {
   try {
-    await prisma.$queryRaw`SELECT 1`
-    res.json({ status: 'ok', db: 'ok', timestamp: new Date().toISOString() })
-  } catch {
+    await store.ping()
+    res.json({ status: 'ok', db: 'ok', driver: store.driver, timestamp: new Date().toISOString() })
+  } catch (err: any) {
+    console.error('Health check failed:', err?.message)
     res.status(503).json({ status: 'degraded', db: 'unreachable' })
   }
 })
@@ -101,17 +107,15 @@ app.get('/health', async (_req, res) => {
 app.use('/auth', authLimiter, authRouter)
 app.use('/leads', leadLimiter, leadsRouter)
 app.use('/track', generalLimiter, trackRouter)
-app.use('/content', generalLimiter, contentRouter)          // public read-only
-app.use('/settings', generalLimiter, settingsRouter)        // GET public; PUT admin-only
+app.use('/content', generalLimiter, contentRouter)
+app.use('/settings', generalLimiter, settingsRouter)
 app.use('/dashboard', generalLimiter, authMiddleware, dashboardRouter)
-app.use('/cms', generalLimiter, authMiddleware, cmsRouter)  // admin read + write
+app.use('/cms', generalLimiter, authMiddleware, cmsRouter)
 
-// 404
 app.use((_req, res) => {
   res.status(404).json({ error: 'Not found' })
 })
 
-// Error handler (never leak stack traces or DB internals to clients)
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   if (err.message === 'Origin not allowed by CORS') {
     return res.status(403).json({ error: 'Origin not allowed' })
@@ -125,33 +129,30 @@ export async function bootstrap() {
   if (bootstrapped) return
   bootstrapped = true
 
-  // Create initial admin account from env vars if none exists
-  if (env.adminPassword && (await prisma.admin.count()) === 0) {
-    const email = env.adminEmail.toLowerCase()
-    await prisma.admin.create({
-      data: {
+  if (env.adminPassword) {
+    const authDoc = await store.getAuth()
+    if (authDoc.admins.length === 0) {
+      const email = env.adminEmail.toLowerCase()
+      authDoc.admins.push({
+        id: newId('adm'),
         email,
         passwordHash: await bcrypt.hash(env.adminPassword, 12),
-      },
-    })
-    console.log(`Admin account bootstrapped for ${email}`)
+        createdAt: new Date().toISOString(),
+        lastLoginAt: null,
+      })
+      await store.saveAuth(authDoc)
+      console.log(`Admin account bootstrapped for ${email}`)
+    }
   }
 
-  // Seed resume defaults into empty tables without overwriting user edits
-  await seedDefaultContent(false)
+  await store.seedDefaults(false)
 }
 
 if (require.main === module) {
   app.listen(env.port, () => {
-    console.log(`API server listening on port ${env.port}`)
+    console.log(`API server listening on port ${env.port} (${store.driver})`)
     bootstrap().catch((e) => console.error('Startup bootstrap failed:', e.message))
   })
-
-  // Cleanup stale realtime sessions every minute
-  setInterval(async () => {
-    const tenMinAgo = new Date(Date.now() - 10 * 60 * 1000)
-    await prisma.activeSession.deleteMany({ where: { lastSeen: { lt: tenMinAgo } } }).catch(() => {})
-  }, 60_000)
 }
 
 export default app

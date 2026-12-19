@@ -1,33 +1,32 @@
 import bcrypt from 'bcryptjs'
-import { prisma } from './prisma'
-import { seedDefaultContent } from './defaults'
+import { newId, store } from './store'
 
 async function main() {
   const email = (process.env.ADMIN_EMAIL || 'admin@sagarkandel.com').trim().toLowerCase()
   const password = process.env.ADMIN_PASSWORD?.trim()
 
   if (!password || password.length < 10) {
-    throw new Error('Set ADMIN_PASSWORD (at least 10 characters) in your environment before running db:seed.')
+    throw new Error('Set ADMIN_PASSWORD (at least 10 characters) before running db:seed.')
   }
 
-  const hash = await bcrypt.hash(password, 12)
-
-  await prisma.admin.upsert({
-    where: { email },
-    update: {},
-    create: {
+  const authDoc = await store.getAuth()
+  const existing = authDoc.admins.find((a) => a.email === email)
+  if (!existing) {
+    authDoc.admins.push({
+      id: newId('adm'),
       email,
-      passwordHash: hash,
-    },
-  })
+      passwordHash: await bcrypt.hash(password, 12),
+      createdAt: new Date().toISOString(),
+      lastLoginAt: null,
+    })
+    await store.saveAuth(authDoc)
+  }
 
-  await seedDefaultContent(false)
-  console.log(`Seed complete: admin verified for ${email} and default portfolio content ensured.`)
+  await store.seedDefaults(false)
+  console.log(`Seed complete (${store.driver}): admin verified for ${email} and default portfolio content ensured.`)
 }
 
-main()
-  .catch((err) => {
-    console.error('Seed failed:', err.message)
-    process.exit(1)
-  })
-  .finally(() => prisma.$disconnect())
+main().catch((err) => {
+  console.error('Seed failed:', err.message)
+  process.exit(1)
+})

@@ -1,7 +1,6 @@
 import { Router, Request, Response } from 'express'
 import { z } from 'zod'
-import { prisma } from '../db/prisma'
-import { seedDefaultContent } from '../db/defaults'
+import { newId, store } from '../db/store'
 
 const router = Router()
 
@@ -10,6 +9,7 @@ const optionalUrl = z
   .trim()
   .url()
   .optional()
+  .nullable()
   .or(z.literal(''))
   .transform((v) => (v ? v : null))
 
@@ -19,8 +19,6 @@ const optionalStr = z
   .optional()
   .nullable()
   .transform((v) => (v && v.length > 0 ? v : null))
-
-// ── Projects ──────────────────────────────────────────────────────────────────
 
 const projectSchema = z.object({
   title: z.string().trim().min(1).max(200),
@@ -37,40 +35,6 @@ const projectSchema = z.object({
   published: z.boolean().default(true),
 })
 
-router.get('/projects', async (_req: Request, res: Response) => {
-  const projects = await prisma.project.findMany({ orderBy: { order: 'asc' } })
-  res.json(projects)
-})
-
-router.post('/projects', async (req: Request, res: Response) => {
-  const parsed = projectSchema.safeParse(req.body)
-  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
-  const project = await prisma.project.create({ data: parsed.data as any })
-  res.status(201).json(project)
-})
-
-router.put('/projects/:id', async (req: Request, res: Response) => {
-  const parsed = projectSchema.partial().safeParse(req.body)
-  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
-  try {
-    const project = await prisma.project.update({ where: { id: req.params.id }, data: parsed.data as any })
-    res.json(project)
-  } catch {
-    res.status(404).json({ error: 'Not found' })
-  }
-})
-
-router.delete('/projects/:id', async (req: Request, res: Response) => {
-  try {
-    await prisma.project.delete({ where: { id: req.params.id } })
-    res.json({ ok: true })
-  } catch {
-    res.status(404).json({ error: 'Not found' })
-  }
-})
-
-// ── Experience ────────────────────────────────────────────────────────────────
-
 const expSchema = z.object({
   company: z.string().trim().min(1).max(160),
   role: z.string().trim().min(1).max(160),
@@ -82,80 +46,12 @@ const expSchema = z.object({
   order: z.number().int().default(0),
 })
 
-router.get('/experience', async (_req: Request, res: Response) => {
-  const items = await prisma.experience.findMany({ orderBy: { order: 'asc' } })
-  res.json(items)
-})
-
-router.post('/experience', async (req: Request, res: Response) => {
-  const parsed = expSchema.safeParse(req.body)
-  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
-  const item = await prisma.experience.create({ data: parsed.data as any })
-  res.status(201).json(item)
-})
-
-router.put('/experience/:id', async (req: Request, res: Response) => {
-  const parsed = expSchema.partial().safeParse(req.body)
-  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
-  try {
-    const item = await prisma.experience.update({ where: { id: req.params.id }, data: parsed.data as any })
-    res.json(item)
-  } catch {
-    res.status(404).json({ error: 'Not found' })
-  }
-})
-
-router.delete('/experience/:id', async (req: Request, res: Response) => {
-  try {
-    await prisma.experience.delete({ where: { id: req.params.id } })
-    res.json({ ok: true })
-  } catch {
-    res.status(404).json({ error: 'Not found' })
-  }
-})
-
-// ── Skills ────────────────────────────────────────────────────────────────────
-
 const skillSchema = z.object({
   name: z.string().trim().min(1).max(120),
   category: z.string().trim().min(1).max(100),
   level: z.number().int().min(0).max(100).default(80),
   order: z.number().int().default(0),
 })
-
-router.get('/skills', async (_req: Request, res: Response) => {
-  const skills = await prisma.skill.findMany({ orderBy: [{ category: 'asc' }, { order: 'asc' }] })
-  res.json(skills)
-})
-
-router.post('/skills', async (req: Request, res: Response) => {
-  const parsed = skillSchema.safeParse(req.body)
-  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
-  const skill = await prisma.skill.create({ data: parsed.data as any })
-  res.status(201).json(skill)
-})
-
-router.put('/skills/:id', async (req: Request, res: Response) => {
-  const parsed = skillSchema.partial().safeParse(req.body)
-  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
-  try {
-    const skill = await prisma.skill.update({ where: { id: req.params.id }, data: parsed.data as any })
-    res.json(skill)
-  } catch {
-    res.status(404).json({ error: 'Not found' })
-  }
-})
-
-router.delete('/skills/:id', async (req: Request, res: Response) => {
-  try {
-    await prisma.skill.delete({ where: { id: req.params.id } })
-    res.json({ ok: true })
-  } catch {
-    res.status(404).json({ error: 'Not found' })
-  }
-})
-
-// ── Certifications & Honors ───────────────────────────────────────────────────
 
 const certSchema = z.object({
   name: z.string().trim().min(1).max(200),
@@ -167,40 +63,6 @@ const certSchema = z.object({
   order: z.number().int().default(0),
 })
 
-router.get('/certifications', async (_req: Request, res: Response) => {
-  const items = await prisma.certification.findMany({ orderBy: { order: 'asc' } })
-  res.json(items)
-})
-
-router.post('/certifications', async (req: Request, res: Response) => {
-  const parsed = certSchema.safeParse(req.body)
-  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
-  const item = await prisma.certification.create({ data: parsed.data as any })
-  res.status(201).json(item)
-})
-
-router.put('/certifications/:id', async (req: Request, res: Response) => {
-  const parsed = certSchema.partial().safeParse(req.body)
-  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
-  try {
-    const item = await prisma.certification.update({ where: { id: req.params.id }, data: parsed.data as any })
-    res.json(item)
-  } catch {
-    res.status(404).json({ error: 'Not found' })
-  }
-})
-
-router.delete('/certifications/:id', async (req: Request, res: Response) => {
-  try {
-    await prisma.certification.delete({ where: { id: req.params.id } })
-    res.json({ ok: true })
-  } catch {
-    res.status(404).json({ error: 'Not found' })
-  }
-})
-
-// ── Education ─────────────────────────────────────────────────────────────────
-
 const educationSchema = z.object({
   institution: z.string().trim().min(1).max(180),
   degree: z.string().trim().min(1).max(220),
@@ -211,44 +73,210 @@ const educationSchema = z.object({
   order: z.number().int().default(0),
 })
 
+// ── Projects ──────────────────────────────────────────────────────────────────
+
+router.get('/projects', async (_req: Request, res: Response) => {
+  const doc = await store.getCms()
+  res.json([...doc.projects].sort((a, b) => a.order - b.order))
+})
+
+router.post('/projects', async (req: Request, res: Response) => {
+  const parsed = projectSchema.safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
+  const doc = await store.getCms()
+  const now = new Date().toISOString()
+  const item = { id: newId('proj'), ...parsed.data, createdAt: now, updatedAt: now }
+  doc.projects.push(item as any)
+  await store.saveCms(doc)
+  res.status(201).json(item)
+})
+
+router.put('/projects/:id', async (req: Request, res: Response) => {
+  const parsed = projectSchema.partial().safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
+  const doc = await store.getCms()
+  const idx = doc.projects.findIndex((p) => p.id === req.params.id)
+  if (idx === -1) return res.status(404).json({ error: 'Not found' })
+  doc.projects[idx] = { ...doc.projects[idx], ...(parsed.data as any), updatedAt: new Date().toISOString() }
+  await store.saveCms(doc)
+  res.json(doc.projects[idx])
+})
+
+router.delete('/projects/:id', async (req: Request, res: Response) => {
+  const doc = await store.getCms()
+  const before = doc.projects.length
+  doc.projects = doc.projects.filter((p) => p.id !== req.params.id)
+  if (doc.projects.length === before) return res.status(404).json({ error: 'Not found' })
+  await store.saveCms(doc)
+  res.json({ ok: true })
+})
+
+// ── Experience ────────────────────────────────────────────────────────────────
+
+router.get('/experience', async (_req: Request, res: Response) => {
+  const doc = await store.getCms()
+  res.json([...doc.experience].sort((a, b) => a.order - b.order))
+})
+
+router.post('/experience', async (req: Request, res: Response) => {
+  const parsed = expSchema.safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
+  const doc = await store.getCms()
+  const now = new Date().toISOString()
+  const item = { id: newId('exp'), ...parsed.data, createdAt: now, updatedAt: now }
+  doc.experience.push(item as any)
+  await store.saveCms(doc)
+  res.status(201).json(item)
+})
+
+router.put('/experience/:id', async (req: Request, res: Response) => {
+  const parsed = expSchema.partial().safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
+  const doc = await store.getCms()
+  const idx = doc.experience.findIndex((e) => e.id === req.params.id)
+  if (idx === -1) return res.status(404).json({ error: 'Not found' })
+  doc.experience[idx] = { ...doc.experience[idx], ...(parsed.data as any), updatedAt: new Date().toISOString() }
+  await store.saveCms(doc)
+  res.json(doc.experience[idx])
+})
+
+router.delete('/experience/:id', async (req: Request, res: Response) => {
+  const doc = await store.getCms()
+  const before = doc.experience.length
+  doc.experience = doc.experience.filter((e) => e.id !== req.params.id)
+  if (doc.experience.length === before) return res.status(404).json({ error: 'Not found' })
+  await store.saveCms(doc)
+  res.json({ ok: true })
+})
+
+// ── Skills ────────────────────────────────────────────────────────────────────
+
+router.get('/skills', async (_req: Request, res: Response) => {
+  const doc = await store.getCms()
+  res.json(
+    [...doc.skills].sort(
+      (a, b) => a.category.localeCompare(b.category) || a.order - b.order
+    )
+  )
+})
+
+router.post('/skills', async (req: Request, res: Response) => {
+  const parsed = skillSchema.safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
+  const doc = await store.getCms()
+  const now = new Date().toISOString()
+  const item = { id: newId('sk'), ...parsed.data, createdAt: now, updatedAt: now }
+  doc.skills.push(item as any)
+  await store.saveCms(doc)
+  res.status(201).json(item)
+})
+
+router.put('/skills/:id', async (req: Request, res: Response) => {
+  const parsed = skillSchema.partial().safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
+  const doc = await store.getCms()
+  const idx = doc.skills.findIndex((s) => s.id === req.params.id)
+  if (idx === -1) return res.status(404).json({ error: 'Not found' })
+  doc.skills[idx] = { ...doc.skills[idx], ...(parsed.data as any), updatedAt: new Date().toISOString() }
+  await store.saveCms(doc)
+  res.json(doc.skills[idx])
+})
+
+router.delete('/skills/:id', async (req: Request, res: Response) => {
+  const doc = await store.getCms()
+  const before = doc.skills.length
+  doc.skills = doc.skills.filter((s) => s.id !== req.params.id)
+  if (doc.skills.length === before) return res.status(404).json({ error: 'Not found' })
+  await store.saveCms(doc)
+  res.json({ ok: true })
+})
+
+// ── Certifications & Honors ───────────────────────────────────────────────────
+
+router.get('/certifications', async (_req: Request, res: Response) => {
+  const doc = await store.getCms()
+  res.json([...doc.certifications].sort((a, b) => a.order - b.order))
+})
+
+router.post('/certifications', async (req: Request, res: Response) => {
+  const parsed = certSchema.safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
+  const doc = await store.getCms()
+  const now = new Date().toISOString()
+  const item = { id: newId('cert'), ...parsed.data, createdAt: now, updatedAt: now }
+  doc.certifications.push(item as any)
+  await store.saveCms(doc)
+  res.status(201).json(item)
+})
+
+router.put('/certifications/:id', async (req: Request, res: Response) => {
+  const parsed = certSchema.partial().safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
+  const doc = await store.getCms()
+  const idx = doc.certifications.findIndex((c) => c.id === req.params.id)
+  if (idx === -1) return res.status(404).json({ error: 'Not found' })
+  doc.certifications[idx] = {
+    ...doc.certifications[idx],
+    ...(parsed.data as any),
+    updatedAt: new Date().toISOString(),
+  }
+  await store.saveCms(doc)
+  res.json(doc.certifications[idx])
+})
+
+router.delete('/certifications/:id', async (req: Request, res: Response) => {
+  const doc = await store.getCms()
+  const before = doc.certifications.length
+  doc.certifications = doc.certifications.filter((c) => c.id !== req.params.id)
+  if (doc.certifications.length === before) return res.status(404).json({ error: 'Not found' })
+  await store.saveCms(doc)
+  res.json({ ok: true })
+})
+
+// ── Education ─────────────────────────────────────────────────────────────────
+
 router.get('/education', async (_req: Request, res: Response) => {
-  const items = await prisma.education.findMany({ orderBy: { order: 'asc' } })
-  res.json(items)
+  const doc = await store.getCms()
+  res.json([...doc.education].sort((a, b) => a.order - b.order))
 })
 
 router.post('/education', async (req: Request, res: Response) => {
   const parsed = educationSchema.safeParse(req.body)
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
-  const item = await prisma.education.create({ data: parsed.data as any })
+  const doc = await store.getCms()
+  const now = new Date().toISOString()
+  const item = { id: newId('edu'), ...parsed.data, createdAt: now, updatedAt: now }
+  doc.education.push(item as any)
+  await store.saveCms(doc)
   res.status(201).json(item)
 })
 
 router.put('/education/:id', async (req: Request, res: Response) => {
   const parsed = educationSchema.partial().safeParse(req.body)
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
-  try {
-    const item = await prisma.education.update({ where: { id: req.params.id }, data: parsed.data as any })
-    res.json(item)
-  } catch {
-    res.status(404).json({ error: 'Not found' })
-  }
+  const doc = await store.getCms()
+  const idx = doc.education.findIndex((e) => e.id === req.params.id)
+  if (idx === -1) return res.status(404).json({ error: 'Not found' })
+  doc.education[idx] = { ...doc.education[idx], ...(parsed.data as any), updatedAt: new Date().toISOString() }
+  await store.saveCms(doc)
+  res.json(doc.education[idx])
 })
 
 router.delete('/education/:id', async (req: Request, res: Response) => {
-  try {
-    await prisma.education.delete({ where: { id: req.params.id } })
-    res.json({ ok: true })
-  } catch {
-    res.status(404).json({ error: 'Not found' })
-  }
+  const doc = await store.getCms()
+  const before = doc.education.length
+  doc.education = doc.education.filter((e) => e.id !== req.params.id)
+  if (doc.education.length === before) return res.status(404).json({ error: 'Not found' })
+  await store.saveCms(doc)
+  res.json({ ok: true })
 })
 
-// ── Seed Defaults & Full Backup Export/Import ─────────────────────────────────
+// ── Seed Defaults & Full Backup Export / Import ───────────────────────────────
 
 router.post('/seed-defaults', async (req: Request, res: Response) => {
   try {
     const force = req.body?.force === true
-    await seedDefaultContent(force)
+    await store.seedDefaults(force)
     res.json({ ok: true, force })
   } catch (err) {
     console.error('Seed defaults error:', err)
@@ -257,28 +285,10 @@ router.post('/seed-defaults', async (req: Request, res: Response) => {
 })
 
 router.get('/export', async (_req: Request, res: Response) => {
-  const [settings, experience, skills, projects, certifications, education] = await Promise.all([
-    prisma.siteSetting.findMany(),
-    prisma.experience.findMany({ orderBy: { order: 'asc' } }),
-    prisma.skill.findMany({ orderBy: [{ category: 'asc' }, { order: 'asc' }] }),
-    prisma.project.findMany({ orderBy: { order: 'asc' } }),
-    prisma.certification.findMany({ orderBy: { order: 'asc' } }),
-    prisma.education.findMany({ orderBy: { order: 'asc' } }),
-  ])
-
-  const settingsMap: Record<string, string> = {}
-  settings.forEach((s) => {
-    settingsMap[s.key] = s.value
-  })
-
+  const doc = await store.getCms()
   res.json({
     exportedAt: new Date().toISOString(),
-    settings: settingsMap,
-    experience,
-    skills,
-    projects,
-    certifications,
-    education,
+    ...doc,
   })
 })
 
@@ -296,38 +306,26 @@ router.post('/import', async (req: Request, res: Response) => {
   if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
 
   try {
+    const doc = await store.getCms()
+    const now = new Date().toISOString()
     const data = parsed.data
-    await prisma.$transaction(async (tx) => {
-      if (data.settings) {
-        for (const [key, value] of Object.entries(data.settings)) {
-          await tx.siteSetting.upsert({
-            where: { key },
-            update: { value },
-            create: { key, value },
-          })
-        }
-      }
-      if (data.experience) {
-        await tx.experience.deleteMany()
-        if (data.experience.length) await tx.experience.createMany({ data: data.experience as any })
-      }
-      if (data.skills) {
-        await tx.skill.deleteMany()
-        if (data.skills.length) await tx.skill.createMany({ data: data.skills as any })
-      }
-      if (data.projects) {
-        await tx.project.deleteMany()
-        if (data.projects.length) await tx.project.createMany({ data: data.projects as any })
-      }
-      if (data.certifications) {
-        await tx.certification.deleteMany()
-        if (data.certifications.length) await tx.certification.createMany({ data: data.certifications as any })
-      }
-      if (data.education) {
-        await tx.education.deleteMany()
-        if (data.education.length) await tx.education.createMany({ data: data.education as any })
-      }
-    })
+    if (data.settings) doc.settings = { ...doc.settings, ...data.settings }
+    if (data.experience) {
+      doc.experience = data.experience.map((e) => ({ id: newId('exp'), ...(e as any), createdAt: now, updatedAt: now }))
+    }
+    if (data.skills) {
+      doc.skills = data.skills.map((s) => ({ id: newId('sk'), ...(s as any), createdAt: now, updatedAt: now }))
+    }
+    if (data.projects) {
+      doc.projects = data.projects.map((p) => ({ id: newId('proj'), ...(p as any), createdAt: now, updatedAt: now }))
+    }
+    if (data.certifications) {
+      doc.certifications = data.certifications.map((c) => ({ id: newId('cert'), ...(c as any), createdAt: now, updatedAt: now }))
+    }
+    if (data.education) {
+      doc.education = data.education.map((e) => ({ id: newId('edu'), ...(e as any), createdAt: now, updatedAt: now }))
+    }
+    await store.saveCms(doc)
     res.json({ ok: true })
   } catch (err) {
     console.error('Import error:', err)
@@ -340,46 +338,41 @@ router.post('/import', async (req: Request, res: Response) => {
 const publicRouter = Router()
 
 publicRouter.get('/projects', async (_req, res) => {
-  const items = await prisma.project.findMany({ where: { published: true }, orderBy: { order: 'asc' } })
-  res.json(items)
+  const doc = await store.getCms()
+  res.json([...doc.projects].filter((p) => p.published).sort((a, b) => a.order - b.order))
 })
 
 publicRouter.get('/experience', async (_req, res) => {
-  const items = await prisma.experience.findMany({ orderBy: { order: 'asc' } })
-  res.json(items)
+  const doc = await store.getCms()
+  res.json([...doc.experience].sort((a, b) => a.order - b.order))
 })
 
 publicRouter.get('/skills', async (_req, res) => {
-  const items = await prisma.skill.findMany({ orderBy: [{ category: 'asc' }, { order: 'asc' }] })
-  res.json(items)
+  const doc = await store.getCms()
+  res.json([...doc.skills].sort((a, b) => a.category.localeCompare(b.category) || a.order - b.order))
 })
 
 publicRouter.get('/certifications', async (_req, res) => {
-  const items = await prisma.certification.findMany({ orderBy: { order: 'asc' } })
-  res.json(items)
+  const doc = await store.getCms()
+  res.json([...doc.certifications].sort((a, b) => a.order - b.order))
 })
 
 publicRouter.get('/education', async (_req, res) => {
-  const items = await prisma.education.findMany({ orderBy: { order: 'asc' } })
-  res.json(items)
+  const doc = await store.getCms()
+  res.json([...doc.education].sort((a, b) => a.order - b.order))
 })
 
-// Combined public bundle endpoint so the frontend can hydrate in a single request
 publicRouter.get('/all', async (_req, res) => {
   try {
-    const [settingsRows, experience, skills, projects, certifications, education] = await Promise.all([
-      prisma.siteSetting.findMany(),
-      prisma.experience.findMany({ orderBy: { order: 'asc' } }),
-      prisma.skill.findMany({ orderBy: [{ category: 'asc' }, { order: 'asc' }] }),
-      prisma.project.findMany({ where: { published: true }, orderBy: { order: 'asc' } }),
-      prisma.certification.findMany({ orderBy: { order: 'asc' } }),
-      prisma.education.findMany({ orderBy: { order: 'asc' } }),
-    ])
-    const settings: Record<string, string> = {}
-    settingsRows.forEach((r) => {
-      settings[r.key] = r.value
+    const doc = await store.getCms()
+    res.json({
+      settings: doc.settings,
+      experience: [...doc.experience].sort((a, b) => a.order - b.order),
+      skills: [...doc.skills].sort((a, b) => a.category.localeCompare(b.category) || a.order - b.order),
+      projects: [...doc.projects].filter((p) => p.published).sort((a, b) => a.order - b.order),
+      certifications: [...doc.certifications].sort((a, b) => a.order - b.order),
+      education: [...doc.education].sort((a, b) => a.order - b.order),
     })
-    res.json({ settings, experience, skills, projects, certifications, education })
   } catch (err) {
     console.error('Content all error:', err)
     res.status(500).json({ error: 'Failed to load site content' })

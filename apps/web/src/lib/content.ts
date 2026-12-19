@@ -7,10 +7,10 @@ export function getApiBase(): string {
     const override = window.localStorage.getItem('sk_api_url_override')?.trim()
     if (override) return override.replace(/\/+$/, '')
   }
-  return (process.env.NEXT_PUBLIC_API_URL || '').trim().replace(/\/+$/, '')
+  return (process.env.NEXT_PUBLIC_API_URL || 'https://api.sagarkandel.com').trim().replace(/\/+$/, '')
 }
 
-export const API = (process.env.NEXT_PUBLIC_API_URL || '').trim().replace(/\/+$/, '')
+export const API = (process.env.NEXT_PUBLIC_API_URL || 'https://api.sagarkandel.com').trim().replace(/\/+$/, '')
 
 // ── Shared Types ──────────────────────────────────────────────────────────────
 

@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express'
 import { z } from 'zod'
-import { prisma } from '../db/prisma'
+import { store } from '../db/store'
 
 const router = Router()
 
@@ -9,38 +9,43 @@ const updateLeadSchema = z.object({
   notes: z.string().max(4000).nullable().optional(),
 })
 
-// GET /dashboard/stats — overview stats
+function countBy<T>(items: T[], keyFn: (item: T) => string | null | undefined) {
+  const map: Record<string, number> = {}
+  for (const item of items) {
+    const k = keyFn(item)
+    if (!k) continue
+    map[k] = (map[k] || 0) + 1
+  }
+  return Object.entries(map).sort((a, b) => b[1] - a[1])
+}
+
+// GET /dashboard/stats
 router.get('/stats', async (_req: Request, res: Response) => {
   try {
+    const [analytics, leadsDoc] = await Promise.all([store.getAnalytics(), store.getLeads()])
     const now = new Date()
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-    const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000)
-    const monthAgo = new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000)
+    const todayMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+    const weekAgoMs = todayMs - 7 * 86_400_000
+    const monthAgoMs = todayMs - 30 * 86_400_000
 
-    const [
-      totalViews,
-      viewsToday,
-      viewsWeek,
-      viewsMonth,
-      totalLeads,
-      newLeads,
-      resumeDownloads,
-      resumeDownloadsMonth,
-    ] = await Promise.all([
-      prisma.pageView.count(),
-      prisma.pageView.count({ where: { createdAt: { gte: today } } }),
-      prisma.pageView.count({ where: { createdAt: { gte: weekAgo } } }),
-      prisma.pageView.count({ where: { createdAt: { gte: monthAgo } } }),
-      prisma.lead.count(),
-      prisma.lead.count({ where: { status: 'NEW' } }),
-      prisma.resumeDownload.count(),
-      prisma.resumeDownload.count({ where: { createdAt: { gte: monthAgo } } }),
-    ])
+    const views = analytics.pageViews
+    const downloads = analytics.resumeDownloads
 
     res.json({
-      pageViews: { total: totalViews, today: viewsToday, week: viewsWeek, month: viewsMonth },
-      leads: { total: totalLeads, new: newLeads },
-      resumeDownloads: { total: resumeDownloads, month: resumeDownloadsMonth },
+      pageViews: {
+        total: views.length,
+        today: views.filter((v) => new Date(v.createdAt).getTime() >= todayMs).length,
+        week: views.filter((v) => new Date(v.createdAt).getTime() >= weekAgoMs).length,
+        month: views.filter((v) => new Date(v.createdAt).getTime() >= monthAgoMs).length,
+      },
+      leads: {
+        total: leadsDoc.leads.length,
+        new: leadsDoc.leads.filter((l) => l.status === 'NEW').length,
+      },
+      resumeDownloads: {
+        total: downloads.length,
+        month: downloads.filter((d) => new Date(d.createdAt).getTime() >= monthAgoMs).length,
+      },
     })
   } catch (err) {
     console.error('Stats error:', err)
@@ -48,181 +53,155 @@ router.get('/stats', async (_req: Request, res: Response) => {
   }
 })
 
-// GET /dashboard/views-over-time — daily views for chart (last 30 days)
+// GET /dashboard/views-over-time
 router.get('/views-over-time', async (_req: Request, res: Response) => {
   try {
+    const analytics = await store.getAnalytics()
     const days = 30
-    const since = new Date()
-    since.setDate(since.getDate() - days)
-
-    const views = await prisma.pageView.findMany({
-      where: { createdAt: { gte: since } },
-      select: { createdAt: true },
-    })
-
     const byDay: Record<string, number> = {}
-    views.forEach((v) => {
-      const day = v.createdAt.toISOString().split('T')[0]
+    for (const v of analytics.pageViews) {
+      const day = v.createdAt.slice(0, 10)
       byDay[day] = (byDay[day] || 0) + 1
-    })
+    }
 
     const result = []
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date()
       d.setDate(d.getDate() - i)
-      const key = d.toISOString().split('T')[0]
+      const key = d.toISOString().slice(0, 10)
       result.push({ date: key, views: byDay[key] || 0 })
     }
-
     res.json(result)
-  } catch (err) {
-    console.error('Views over time error:', err)
+  } catch {
     res.status(500).json({ error: 'Failed to fetch views' })
   }
 })
 
-// GET /dashboard/geo — top countries
+// GET /dashboard/geo
 router.get('/geo', async (_req: Request, res: Response) => {
   try {
-    const data = await prisma.pageView.groupBy({
-      by: ['country'],
-      where: { country: { not: null } },
-      _count: { country: true },
-      orderBy: { _count: { country: 'desc' } },
-      take: 10,
-    })
-    res.json(data.map((d) => ({ country: d.country, count: d._count.country })))
+    const analytics = await store.getAnalytics()
+    const top = countBy(analytics.pageViews, (v) => v.country).slice(0, 10)
+    res.json(top.map(([country, count]) => ({ country, count })))
   } catch {
     res.status(500).json({ error: 'Failed to fetch geo' })
   }
 })
 
-// GET /dashboard/devices — device breakdown
+// GET /dashboard/devices
 router.get('/devices', async (_req: Request, res: Response) => {
   try {
-    const data = await prisma.pageView.groupBy({
-      by: ['device'],
-      _count: { device: true },
-    })
-    res.json(data.map((d) => ({ device: d.device || 'unknown', count: d._count.device })))
+    const analytics = await store.getAnalytics()
+    const top = countBy(analytics.pageViews, (v) => v.device || 'unknown')
+    res.json(top.map(([device, count]) => ({ device, count })))
   } catch {
     res.status(500).json({ error: 'Failed to fetch devices' })
   }
 })
 
-// GET /dashboard/leads — all leads
+// GET /dashboard/leads
 router.get('/leads', async (req: Request, res: Response) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1)
     const limit = 25
     const statusParam = req.query.status as string | undefined
-    const validStatuses = ['NEW', 'READ', 'REPLIED', 'ARCHIVED'] as const
-    const status = validStatuses.includes(statusParam as any)
-      ? (statusParam as (typeof validStatuses)[number])
-      : undefined
+    const validStatuses = ['NEW', 'READ', 'REPLIED', 'ARCHIVED']
+    const leadsDoc = await store.getLeads()
 
-    const where = status ? { status } : {}
+    const filtered =
+      statusParam && validStatuses.includes(statusParam)
+        ? leadsDoc.leads.filter((l) => l.status === statusParam)
+        : leadsDoc.leads
 
-    const [leads, total] = await Promise.all([
-      prisma.lead.findMany({
-        where,
-        orderBy: { createdAt: 'desc' },
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      prisma.lead.count({ where }),
-    ])
-
-    res.json({ leads, total, page, pages: Math.ceil(total / limit) })
+    const sorted = [...filtered].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    )
+    const start = (page - 1) * limit
+    res.json({
+      leads: sorted.slice(start, start + limit),
+      total: sorted.length,
+      page,
+      pages: Math.ceil(sorted.length / limit),
+    })
   } catch {
     res.status(500).json({ error: 'Failed to fetch leads' })
   }
 })
 
-// PATCH /dashboard/leads/:id — update lead status or notes
+// PATCH /dashboard/leads/:id
 router.patch('/leads/:id', async (req: Request, res: Response) => {
   const parsed = updateLeadSchema.safeParse(req.body)
-  if (!parsed.success) {
-    return res.status(400).json({ error: parsed.error.flatten() })
-  }
+  if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() })
   try {
-    const lead = await prisma.lead.update({
-      where: { id: req.params.id },
-      data: parsed.data,
-    })
-    res.json(lead)
+    const doc = await store.getLeads()
+    const idx = doc.leads.findIndex((l) => l.id === req.params.id)
+    if (idx === -1) return res.status(404).json({ error: 'Lead not found' })
+    doc.leads[idx] = {
+      ...doc.leads[idx],
+      ...(parsed.data.status !== undefined ? { status: parsed.data.status } : {}),
+      ...(parsed.data.notes !== undefined ? { notes: parsed.data.notes } : {}),
+      updatedAt: new Date().toISOString(),
+    }
+    await store.saveLeads(doc)
+    res.json(doc.leads[idx])
   } catch {
-    res.status(404).json({ error: 'Lead not found' })
+    res.status(500).json({ error: 'Failed to update lead' })
   }
 })
 
-// DELETE /dashboard/leads/:id — remove lead
+// DELETE /dashboard/leads/:id
 router.delete('/leads/:id', async (req: Request, res: Response) => {
   try {
-    await prisma.lead.delete({ where: { id: req.params.id } })
+    const doc = await store.getLeads()
+    const before = doc.leads.length
+    doc.leads = doc.leads.filter((l) => l.id !== req.params.id)
+    if (doc.leads.length === before) return res.status(404).json({ error: 'Lead not found' })
+    await store.saveLeads(doc)
     res.json({ ok: true })
   } catch {
-    res.status(404).json({ error: 'Lead not found' })
+    res.status(500).json({ error: 'Failed to delete lead' })
   }
 })
 
-// GET /dashboard/referrers — top referrers
+// GET /dashboard/referrers
 router.get('/referrers', async (_req: Request, res: Response) => {
   try {
-    const data = await prisma.pageView.groupBy({
-      by: ['referrer'],
-      where: { referrer: { not: null } },
-      _count: { referrer: true },
-      orderBy: { _count: { referrer: 'desc' } },
-      take: 10,
-    })
-    res.json(data.map((d) => ({ referrer: d.referrer, count: d._count.referrer })))
+    const analytics = await store.getAnalytics()
+    const top = countBy(analytics.pageViews, (v) => v.referrer).slice(0, 10)
+    res.json(top.map(([referrer, count]) => ({ referrer, count })))
   } catch {
     res.status(500).json({ error: 'Failed to fetch referrers' })
   }
 })
 
-// GET /dashboard/browsers — browser breakdown
+// GET /dashboard/browsers
 router.get('/browsers', async (_req: Request, res: Response) => {
   try {
-    const data = await prisma.pageView.groupBy({
-      by: ['browser'],
-      _count: { browser: true },
-      orderBy: { _count: { browser: 'desc' } },
-    })
-    res.json(data.map((d) => ({ browser: d.browser || 'Unknown', count: d._count.browser })))
+    const analytics = await store.getAnalytics()
+    const top = countBy(analytics.pageViews, (v) => v.browser || 'Unknown')
+    res.json(top.map(([browser, count]) => ({ browser, count })))
   } catch {
     res.status(500).json({ error: 'Failed to fetch browsers' })
   }
 })
 
-// GET /dashboard/pages — top pages by views
+// GET /dashboard/pages
 router.get('/pages', async (_req: Request, res: Response) => {
   try {
-    const monthAgo = new Date()
-    monthAgo.setDate(monthAgo.getDate() - 30)
-    const [data, monthData] = await Promise.all([
-      prisma.pageView.groupBy({
-        by: ['page'],
-        _count: { page: true },
-        orderBy: { _count: { page: 'desc' } },
-        take: 15,
-      }),
-      prisma.pageView.groupBy({
-        by: ['page'],
-        where: { createdAt: { gte: monthAgo } },
-        _count: { page: true },
-      }),
-    ])
-    const monthMap: Record<string, number> = {}
-    monthData.forEach((d) => {
-      monthMap[d.page] = d._count.page
-    })
+    const analytics = await store.getAnalytics()
+    const monthAgoMs = Date.now() - 30 * 86_400_000
+    const totalByPage = countBy(analytics.pageViews, (v) => v.page).slice(0, 15)
+    const monthByPage = Object.fromEntries(
+      countBy(
+        analytics.pageViews.filter((v) => new Date(v.createdAt).getTime() >= monthAgoMs),
+        (v) => v.page
+      )
+    )
     res.json(
-      data.map((d) => ({
-        page: d.page,
-        total: d._count.page,
-        month: monthMap[d.page] || 0,
+      totalByPage.map(([page, total]) => ({
+        page,
+        total,
+        month: monthByPage[page] || 0,
       }))
     )
   } catch {
@@ -230,14 +209,14 @@ router.get('/pages', async (_req: Request, res: Response) => {
   }
 })
 
-// GET /dashboard/realtime — active sessions in last 5 min
+// GET /dashboard/realtime
 router.get('/realtime', async (_req: Request, res: Response) => {
   try {
-    const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000)
-    const active = await prisma.activeSession.findMany({
-      where: { lastSeen: { gte: fiveMinAgo } },
-      orderBy: { lastSeen: 'desc' },
-    })
+    const analytics = await store.getAnalytics()
+    const fiveMinAgo = Date.now() - 5 * 60 * 1000
+    const active = Object.values(analytics.activeSessions)
+      .filter((s) => new Date(s.lastSeen).getTime() >= fiveMinAgo)
+      .sort((a, b) => new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime())
     res.json({ count: active.length, sessions: active })
   } catch {
     res.status(500).json({ error: 'Failed to fetch realtime' })
