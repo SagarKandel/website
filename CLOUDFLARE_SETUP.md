@@ -1,68 +1,29 @@
-# Cloudflare DNS & SSL Setup Guide
+# Cloudflare Pages, DNS & SSL Setup
 
-## 1. Add both domains to Cloudflare
-Go to dash.cloudflare.com → Add Site for each domain:
-- sagarkandel.com
-- sagar-kandel.com.np
+## 1. Domains on Cloudflare
+Add your domains to Cloudflare:
+- `sagarkandel.com` (Primary)
+- `sagar-kandel.com.np` (301 redirect to `https://sagarkandel.com`)
 
-## 2. DNS Records for sagarkandel.com
+## 2. Frontend — Cloudflare Pages (`sagarkandel.com`)
+Connect `SagarKandel/website` (`main` branch) in **Cloudflare Dashboard → Workers & Pages → Pages**:
+- **Root directory:** `apps/web`
+- **Build command:** `npm install && npm run build`
+- **Build output directory:** `out`
+- **Environment variable:** `NEXT_PUBLIC_API_URL=https://api.sagarkandel.com` (or your Railway/Vercel URL)
+- Attach custom domains `sagarkandel.com` and `www.sagarkandel.com` directly in Cloudflare Pages (Cloudflare automatically manages the CNAME records and SSL).
 
-### Frontend (Vercel)
-| Type  | Name | Value                     | Proxy |
-|-------|------|---------------------------|-------|
-| A     | @    | 76.76.19.61               | ✅    |
-| A     | www  | 76.76.19.61               | ✅    |
-| CNAME | www  | cname.vercel-dns.com      | ✅    |
+## 3. Backend API DNS (Railway or Vercel)
+| Type | Name | Value | Proxy |
+| :--- | :--- | :--- | :--- |
+| CNAME | `api` | `<your-service>.up.railway.app` (or Vercel target) | DNS only (grey cloud) while issuing SSL, then Proxied if desired |
 
-> Get exact Vercel IP from your Vercel project settings → Domains
+## 4. Redirect `sagar-kandel.com.np` → `sagarkandel.com`
+Create a Cloudflare **Redirect Rule**:
+- When hostname equals `sagar-kandel.com.np` (or `www.sagar-kandel.com.np`)
+- Static 301 redirect to `https://sagarkandel.com`
 
-### Backend API (Railway)
-| Type  | Name | Value                           | Proxy |
-|-------|------|---------------------------------|-------|
-| CNAME | api  | your-service.railway.app        | ✅    |
-
-> Replace with your Railway service domain
-
-### Email (Gmail MX — optional if using custom email)
-| Type | Name | Value                        | Priority |
-|------|------|------------------------------|----------|
-| MX   | @    | aspmx.l.google.com           | 1        |
-| MX   | @    | alt1.aspmx.l.google.com      | 5        |
-
-## 3. DNS Records for sagar-kandel.com.np
-
-Redirect this domain to your primary domain:
-| Type     | Name | Value                    | Proxy |
-|----------|------|--------------------------|-------|
-| CNAME    | @    | sagarkandel.com          | ✅    |
-
-Then in Cloudflare → Rules → Redirect Rules:
-- If hostname equals sagar-kandel.com.np
-- Then Redirect to https://sagarkandel.com (301)
-
-## 4. SSL/TLS Settings
-In Cloudflare → SSL/TLS:
-- Mode: Full (strict)
-- Always Use HTTPS: ON
-- HSTS: enabled (max-age: 1 year)
-
-## 5. Speed Optimizations (free tier)
-- Auto Minify: JS ✅, CSS ✅, HTML ✅
-- Brotli compression: ON
-- Early Hints: ON
-
-## 6. Security
-- Bot Fight Mode: ON
-- Browser Integrity Check: ON
-- Security Level: Medium
-
-## 7. Vercel Domain Setup
-In Vercel project → Settings → Domains:
-- Add sagarkandel.com
-- Add www.sagarkandel.com
-- Vercel auto-provisions Let's Encrypt SSL
-
-## 8. Railway Custom Domain
-In Railway → Service → Settings → Domains:
-- Add api.sagarkandel.com
-- Railway provides SSL automatically
+## 5. SSL/TLS & Security
+- SSL/TLS Mode: **Full (strict)**
+- Always Use HTTPS: **ON**
+- Security headers are automatically applied from `apps/web/public/_headers`.

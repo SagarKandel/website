@@ -1,81 +1,85 @@
 'use client'
 
 import { Reveal, SectionHead } from '@/components/ui/Reveal'
-import { useList } from '@/lib/content'
-
-type Experience = {
-  id: string; company: string; role: string; startDate: string
-  endDate?: string | null; description: string; tech: string[]; order: number
-}
-
-const fallback: Experience[] = [
-  {
-    id: 's1', company: 'Blockhead VFX', role: 'Senior Systems & Network Engineer', startDate: '2019', endDate: null, order: 0,
-    description: [
-      'Designed and operate a 100 Gbps spine-leaf studio backbone serving render farms, on-set DIT and remote production at the same time.',
-      'Engineered dark fibre WAN links with CWDM/DWDM multiplexing between facilities, removing ISP dependency for inter-site traffic.',
-      'Run BGP and OSPF at ISP interconnect level — full tables, route policy, AS-path manipulation and community tagging.',
-      'Built and maintain the Fortigate estate — active-passive HA, DPI policies, SSL VPN and IPsec site-to-site tunnels.',
-      'Proxmox VE clusters with Ceph, and TrueNAS SCALE storage serving iSCSI, NFS and SMB to render workloads.',
-      'Self-hosted AI inference with Ollama and vLLM on local GPU nodes, plus AYON / NIM pipeline and RMM fleet management.',
-    ].join('\n'),
-    tech: ['100GbE', 'Dark Fibre', 'CWDM/DWDM', 'BGP', 'OSPF', 'Fortigate', 'Proxmox VE', 'TrueNAS', 'ZFS', 'Docker', 'Ollama', 'AWS'],
-  },
-  {
-    id: 's2', company: 'Victoria University', role: 'Bachelor of Information Technology', startDate: '2016', endDate: '2019', order: 1,
-    description: [
-      'Majored in Network and System Computing — networking, security and systems administration.',
-      'Capstone: a high-availability network architecture for media production environments (Distinction).',
-    ].join('\n'),
-    tech: ['Network Engineering', 'Systems Admin', 'Security', 'Python', 'Linux'],
-  },
-]
-
-const year = (d?: string | null) => (d ? d.match(/\d{4}/)?.[0] ?? d : 'Now')
+import { useSiteContent } from '@/lib/content'
 
 export default function ExperienceSection() {
-  const items = useList<Experience>('/content/experience', fallback)
-  const sorted = [...items].sort((a, b) => a.order - b.order)
+  const { experience } = useSiteContent()
+  const sorted = [...experience].sort((a, b) => a.order - b.order)
 
   return (
-    <section id="work" className="bg-paper py-28 md:py-40">
+    <section id="experience" className="border-b border-line/10 bg-surface py-24 md:py-32">
       <div className="wrap">
-        <SectionHead index="02" label="Work" title={<>Where I&apos;ve <em className="text-accent">been.</em></>} />
+        <SectionHead
+          index="02"
+          label="Experience"
+          title="Production track record across MSP & VFX infrastructure."
+          subtitle="Hands-on ownership of enterprise networks, hybrid servers, identity & security controls, and L3 escalations."
+        />
 
-        <div className="border-t border-line/15">
-          {sorted.map((exp, i) => {
-            const current = !exp.endDate
-            const bullets = exp.description.split('\n').map((b) => b.trim()).filter(Boolean)
+        <div className="space-y-6">
+          {sorted.map((exp, idx) => {
+            const isCurrent = !exp.endDate
+            const bullets = exp.description
+              .split('\n')
+              .map((line) => line.replace(/^[•\-*]\s*/, '').trim())
+              .filter(Boolean)
+
             return (
-              <Reveal key={exp.id} delay={i * 0.05}>
-                <article className="group grid gap-6 border-b border-line/15 py-12 md:grid-cols-12 md:gap-10 md:py-16">
-                  <div className="md:col-span-3">
-                    <p className="font-mono text-sm text-ink-2">
-                      {year(exp.startDate)} — <span className={current ? 'text-accent' : ''}>{year(exp.endDate)}</span>
-                    </p>
-                    {current && (
-                      <p className="label mt-3 inline-flex items-center gap-2 text-forest">
-                        <span className="h-1.5 w-1.5 animate-blink rounded-full bg-forest" /> Current
+              <Reveal key={exp.id} delay={idx * 0.06}>
+                <article className="infra-panel-hover rounded-lg p-6 sm:p-8">
+                  <div className="grid gap-6 lg:grid-cols-12 lg:gap-10">
+                    {/* Left metadata column */}
+                    <div className="lg:col-span-4">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="font-mono text-xs text-ink-2">
+                          {exp.startDate} —{' '}
+                          <span className={isCurrent ? 'text-accent' : 'text-ink-2'}>
+                            {exp.endDate || 'Present'}
+                          </span>
+                        </span>
+                        {isCurrent && (
+                          <span className="rounded border border-ok/30 bg-ok/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ok">
+                            Active
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="display mt-3 text-2xl font-semibold text-ink">
+                        {exp.role}
+                      </h3>
+                      <p className="mt-1 font-display text-base font-medium text-accent">
+                        {exp.company}
                       </p>
-                    )}
-                  </div>
+                      {exp.location && (
+                        <p className="mt-1 font-mono text-xs text-muted">{exp.location}</p>
+                      )}
 
-                  <div className="md:col-span-9">
-                    <h3 className="display text-4xl transition-transform duration-700 group-hover:translate-x-2 md:text-6xl">{exp.role}</h3>
-                    <p className="mt-2 font-serif text-2xl italic text-accent md:text-3xl">{exp.company}</p>
+                      {exp.tech.length > 0 && (
+                        <div className="mt-5 flex flex-wrap gap-1.5">
+                          {exp.tech.map((t) => (
+                            <span key={t} className="tech-chip">
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
 
-                    <ul className="mt-8 grid gap-x-10 gap-y-4 lg:grid-cols-2">
-                      {bullets.map((b, j) => (
-                        <li key={j} className="flex gap-3 leading-relaxed text-ink-2">
-                          <span className="mt-[0.6em] h-px w-4 shrink-0 bg-accent" />
-                          {b}
-                        </li>
-                      ))}
-                    </ul>
-
-                    {exp.tech.length > 0 && (
-                      <p className="label mt-8 leading-loose">{exp.tech.join('  ·  ')}</p>
-                    )}
+                    {/* Right responsibilities column */}
+                    <div className="border-t border-line/10 pt-6 lg:col-span-8 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+                      <ul className="space-y-3">
+                        {bullets.map((b, bi) => (
+                          <li
+                            key={bi}
+                            className="flex gap-3 text-sm leading-relaxed text-ink-2 sm:text-[15px]"
+                          >
+                            <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent/80" />
+                            <span>{b}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
                 </article>
               </Reveal>

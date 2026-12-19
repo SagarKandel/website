@@ -1,53 +1,83 @@
 'use client'
 
-import { motion } from 'framer-motion'
 import { ReactNode, useEffect, useState } from 'react'
+import { motion } from 'framer-motion'
 
 export const ease = [0.22, 1, 0.36, 1] as const
 
-export function Reveal({ children, delay = 0, className = '' }: { children: ReactNode; delay?: number; className?: string }) {
+export function Reveal({
+  children,
+  className,
+  delay = 0,
+}: {
+  children: ReactNode
+  className?: string
+  delay?: number
+}) {
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y: 32 }}
+      initial={{ opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-10% 0px' }}
-      transition={{ duration: 0.9, delay, ease }}
+      viewport={{ once: true, margin: '-40px' }}
+      transition={{ duration: 0.65, delay, ease }}
     >
       {children}
     </motion.div>
   )
 }
 
-export function SectionHead({ index, label, title }: { index: string; label: string; title: ReactNode }) {
+export function SectionHead({
+  index,
+  label,
+  title,
+  subtitle,
+}: {
+  index: string
+  label: string
+  title: ReactNode
+  subtitle?: string
+}) {
   return (
-    <div className="mb-16 md:mb-24">
+    <div className="mb-14 md:mb-16">
       <Reveal>
-        <p className="label mb-6">
-          <span className="text-accent">{index}</span> — {label}
-        </p>
+        <div className="mb-4 flex items-center gap-3">
+          <span className="font-mono text-xs text-accent">{index}</span>
+          <span className="h-px w-8 bg-line/20" />
+          <span className="mono-label">{label}</span>
+        </div>
       </Reveal>
-      <Reveal delay={0.08}>
-        <h2 className="display text-[clamp(3rem,8vw,7.5rem)]">{title}</h2>
+      <Reveal delay={0.05}>
+        <h2 className="display max-w-3xl text-3xl font-semibold text-ink sm:text-4xl md:text-5xl">
+          {title}
+        </h2>
       </Reveal>
+      {subtitle && (
+        <Reveal delay={0.1}>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-2">
+            {subtitle}
+          </p>
+        </Reveal>
+      )}
     </div>
   )
 }
 
-function timeIn(zone: string) {
-  return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: zone }).format(new Date())
-}
+export function useSydneyClock() {
+  const [time, setTime] = useState<string>('')
 
-export function useClock() {
-  const [now, setNow] = useState<{ sydney: string; kathmandu: string; sydneyHour: number } | null>(null)
   useEffect(() => {
-    const tick = () => {
-      const sydney = timeIn('Australia/Sydney')
-      setNow({ sydney, kathmandu: timeIn('Asia/Kathmandu'), sydneyHour: parseInt(sydney.slice(0, 2), 10) })
-    }
-    tick()
-    const id = setInterval(tick, 15000)
+    const fmt = new Intl.DateTimeFormat('en-AU', {
+      timeZone: 'Australia/Sydney',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })
+    const update = () => setTime(fmt.format(new Date()))
+    update()
+    const id = setInterval(update, 30_000)
     return () => clearInterval(id)
   }, [])
-  return now
+
+  return time
 }

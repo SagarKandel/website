@@ -1,27 +1,29 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
-
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
+import { useEffect } from 'react'
+import { getApiBase } from '@/lib/content'
 
 function getSessionId(): string {
-  let id = sessionStorage.getItem('sk_session')
-  if (!id) {
-    id = Math.random().toString(36).slice(2) + Date.now().toString(36)
-    sessionStorage.setItem('sk_session', id)
+  try {
+    let id = sessionStorage.getItem('sk_session')
+    if (!id) {
+      id = Math.random().toString(36).slice(2) + Date.now().toString(36)
+      sessionStorage.setItem('sk_session', id)
+    }
+    return id
+  } catch {
+    return Math.random().toString(36).slice(2)
   }
-  return id
 }
 
 export default function AnalyticsTracker() {
-  const sessionId = useRef(typeof window !== 'undefined' ? getSessionId() : '')
-
   useEffect(() => {
-    const sid = getSessionId()
-    sessionId.current = sid
+    const base = getApiBase()
+    if (!base) return
 
-    // Track initial page view
-    fetch(`${API}/track/pageview`, {
+    const sid = getSessionId()
+
+    fetch(`${base}/track/pageview`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -34,9 +36,8 @@ export default function AnalyticsTracker() {
       }),
     }).catch(() => {})
 
-    // Heartbeat every 30s for realtime tracking
     const heartbeat = () => {
-      fetch(`${API}/track/heartbeat`, {
+      fetch(`${base}/track/heartbeat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sessionId: sid, page: window.location.pathname }),
@@ -44,7 +45,7 @@ export default function AnalyticsTracker() {
     }
 
     heartbeat()
-    const interval = setInterval(heartbeat, 30000)
+    const interval = setInterval(heartbeat, 30_000)
     return () => clearInterval(interval)
   }, [])
 

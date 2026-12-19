@@ -1,114 +1,235 @@
 'use client'
 
+import { useState } from 'react'
+import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { ArrowDown, ArrowUpRight } from 'lucide-react'
-import Mountains from '@/components/ui/Mountains'
-import { ease, useClock } from '@/components/ui/Reveal'
+import { ArrowUpRight, ChevronRight, FileText, Mail, MapPin } from 'lucide-react'
+import { ease } from '@/components/ui/Reveal'
 import { trackResume, useSettings } from '@/lib/content'
 
-function Letters({ text, delay }: { text: string; delay: number }) {
-  return (
-    <>
-      {Array.from(text).map((ch, i) => (
-        <motion.span
-          key={i}
-          className="inline-block"
-          initial={{ y: '110%' }}
-          animate={{ y: '0%' }}
-          transition={{ duration: 1.1, delay: delay + i * 0.045, ease }}
-        >
-          {ch === ' ' ? ' ' : ch}
-        </motion.span>
-      ))}
-    </>
-  )
+interface ArchLayer {
+  title: string
+  stack: string
+  summary: string
 }
 
-const fade = (delay: number) => ({
-  initial: { opacity: 0, y: 16 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.9, delay, ease },
-})
+function parseLayers(raw: string): ArchLayer[] {
+  return raw
+    .split('\n')
+    .map((line) => line.split('|').map((p) => p.trim()))
+    .filter(([title]) => Boolean(title))
+    .map(([title, stack = '', summary = '']) => ({ title, stack, summary }))
+}
 
 export default function HeroSection() {
   const s = useSettings()
-  const clock = useClock()
+  const layers = parseLayers(s.arch_layers)
+  const [activeLayer, setActiveLayer] = useState(0)
+  const current = layers[activeLayer] ?? layers[0]
 
-  const parts = s.hero_name.trim().split(/\s+/)
-  const last = parts.length > 1 ? parts.pop()! : ''
-  const first = parts.join(' ')
-  const daytime = clock ? clock.sydneyHour >= 6 && clock.sydneyHour < 19 : true
+  const resumeHref = s.resume_url?.trim() || '/resume'
+  const isExternalResume = /^https?:\/\//.test(resumeHref)
+
+  const stats = [
+    { value: s.hero_stat1_value, label: s.hero_stat1_label },
+    { value: s.hero_stat2_value, label: s.hero_stat2_label },
+    { value: s.hero_stat3_value, label: s.hero_stat3_label },
+    { value: s.hero_stat4_value, label: s.hero_stat4_label },
+  ]
 
   return (
-    <section className="grain relative flex min-h-[100svh] flex-col overflow-hidden pt-16">
-      <div className="wrap relative z-10 flex flex-1 flex-col pt-8 md:pt-12">
-        <div className="grid gap-4 md:grid-cols-3 md:items-start">
-          <motion.p {...fade(0.2)} className="label">
-            <span lang="ne" className="font-sans normal-case tracking-normal text-accent">नमस्ते</span> → Hello, I&apos;m
-          </motion.p>
-
-          <motion.div {...fade(0.3)} className="label md:text-center">
-            <p className="text-ink">
-              <span className="mr-2 inline-block h-1.5 w-1.5 animate-blink rounded-full bg-forest align-middle" />
-              Sydney {clock?.sydney ?? '--:--'} <span className="text-muted">/</span> Kathmandu {clock?.kathmandu ?? '--:--'}
-            </p>
-            <p className="mt-1 text-muted">{daytime ? "Sun's up in Sydney" : 'Stars out over Sydney'}</p>
-          </motion.div>
-
-          {s.hero_available === 'true' && (
-            <motion.div {...fade(0.4)} className="md:text-right">
-              <span className="label inline-flex items-center gap-2 rounded-full border border-forest/30 px-3 py-1.5 text-forest">
-                <span className="h-1.5 w-1.5 animate-blink rounded-full bg-forest" />
-                {s.hero_available_text}
+    <section id="top" className="hero-ambient relative border-b border-line/10 pt-28 pb-16 md:pt-36 md:pb-24">
+      <div className="wrap">
+        <div className="grid items-start gap-12 lg:grid-cols-12 lg:gap-10">
+          {/* Primary identity & positioning */}
+          <div className="lg:col-span-7">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, ease }}
+              className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-muted"
+            >
+              <span className="text-accent">{s.hero_status_code}</span>
+              <span className="text-line/20">/</span>
+              <span className="inline-flex items-center gap-1.5 text-ink-2">
+                <MapPin size={12} className="text-muted" />
+                {s.hero_location}
               </span>
+              {s.hero_available === 'true' && (
+                <>
+                  <span className="text-line/20">/</span>
+                  <span className="text-ok">{s.hero_available_text}</span>
+                </>
+              )}
             </motion.div>
-          )}
-        </div>
 
-        <h1 className="display mt-12 text-[clamp(4.5rem,17vw,17rem)] md:mt-16" aria-label={s.hero_name}>
-          <span className="block overflow-hidden pb-[0.06em]" aria-hidden>
-            <Letters text={first || s.hero_name} delay={0.35} />
-          </span>
-          {last && (
-            <span className="-mt-[0.08em] block overflow-hidden pb-[0.12em] pl-[10vw] pr-[0.2em] italic" aria-hidden>
-              <Letters text={last} delay={0.6} />
-              <motion.span
-                className="inline-block text-accent"
-                initial={{ y: '110%' }}
-                animate={{ y: '0%' }}
-                transition={{ duration: 1.1, delay: 0.6 + last.length * 0.045, ease }}
-              >
-                .
-              </motion.span>
-            </span>
-          )}
-        </h1>
+            <motion.h1
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.06, ease }}
+              className="display text-5xl font-semibold text-ink sm:text-6xl lg:text-[4.5rem]"
+            >
+              {s.hero_name}
+            </motion.h1>
 
-        <div className="mt-8 grid gap-8 pb-10 md:mt-auto md:grid-cols-12 md:items-end">
-          <motion.div {...fade(1)} className="md:col-span-5">
-            <p className="label text-ink">{s.hero_role}</p>
-            <p className="label mt-1">{s.hero_employer} · {s.hero_location}</p>
-          </motion.div>
+            <motion.p
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.12, ease }}
+              className="mt-4 font-display text-xl font-medium tracking-tight text-ink-2 sm:text-2xl"
+            >
+              {s.hero_role} <span className="text-muted">—</span>{' '}
+              <span className="text-ink">{s.hero_employer}</span>
+            </motion.p>
 
-          <motion.div {...fade(1.1)} className="md:col-span-6 md:col-start-7">
-            <p className="text-lg leading-relaxed text-ink-2 md:text-xl">{s.hero_bio}</p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <a href="#contact" className="btn-ink">Say hi <ArrowUpRight size={15} /></a>
-              {s.resume_url && (
-                <a href={s.resume_url} target="_blank" rel="noopener noreferrer" onClick={trackResume} className="btn-line">
-                  Résumé <ArrowUpRight size={15} />
+            <motion.p
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.18, ease }}
+              className="mt-6 max-w-2xl text-base leading-relaxed text-ink-2 sm:text-[17px]"
+            >
+              {s.hero_bio}
+            </motion.p>
+
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.24, ease }}
+              className="mt-8 flex flex-wrap items-center gap-3"
+            >
+              <a href="#contact" className="btn-primary">
+                <Mail size={15} />
+                {s.hero_primary_cta}
+              </a>
+
+              {isExternalResume ? (
+                <a
+                  href={resumeHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={trackResume}
+                  className="btn-secondary"
+                >
+                  <FileText size={15} />
+                  {s.hero_secondary_cta}
+                  <ArrowUpRight size={14} />
+                </a>
+              ) : (
+                <Link href={resumeHref} onClick={trackResume} className="btn-secondary">
+                  <FileText size={15} />
+                  {s.hero_secondary_cta}
+                  <ArrowUpRight size={14} />
+                </Link>
+              )}
+
+              {s.social_linkedin && (
+                <a
+                  href={s.social_linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-ghost px-3 py-2.5 text-sm"
+                >
+                  LinkedIn <ArrowUpRight size={14} />
                 </a>
               )}
-            </div>
-          </motion.div>
-        </div>
-      </div>
+              {s.social_github && (
+                <a
+                  href={s.social_github}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-ghost px-3 py-2.5 text-sm"
+                >
+                  GitHub <ArrowUpRight size={14} />
+                </a>
+              )}
+            </motion.div>
+          </div>
 
-      <div className="relative">
-        <Mountains />
-        <a href="#story" className="label absolute bottom-3 left-6 z-10 flex items-center gap-2 text-bg/80 hover:text-bg md:left-12">
-          <ArrowDown size={12} /> Scroll, it gets better
-        </a>
+          {/* Interactive Infrastructure Stack Specification Panel */}
+          {layers.length > 0 && (
+            <motion.aside
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.7, delay: 0.2, ease }}
+              className="infra-panel rounded-lg p-5 sm:p-6 lg:col-span-5"
+              aria-label="Infrastructure architecture stack"
+            >
+              <div className="mb-4 flex items-center justify-between border-b border-line/10 pb-3">
+                <span className="mono-label text-ink-2">Infrastructure Stack</span>
+                <span className="font-mono text-[11px] text-accent">
+                  L{layers.length}–L1 // PROD
+                </span>
+              </div>
+
+              <div className="space-y-1.5" role="tablist" aria-label="Infrastructure layers">
+                {layers.map((layer, idx) => {
+                  const selected = idx === activeLayer
+                  return (
+                    <button
+                      key={layer.title}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setActiveLayer(idx)}
+                      className={`group flex w-full items-center justify-between rounded-md px-3.5 py-2.5 text-left transition-all ${
+                        selected
+                          ? 'bg-bg/95 text-ink ring-1 ring-line/15'
+                          : 'bg-transparent text-ink-2 hover:bg-bg/50 hover:text-ink'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={`font-mono text-[11px] ${
+                            selected ? 'text-accent' : 'text-muted'
+                          }`}
+                        >
+                          0{idx + 1}
+                        </span>
+                        <span className="truncate font-display text-sm font-medium">
+                          {layer.title}
+                        </span>
+                      </div>
+                      <ChevronRight
+                        size={14}
+                        className={`shrink-0 transition-transform ${
+                          selected ? 'translate-x-0.5 text-accent' : 'text-muted group-hover:text-ink-2'
+                        }`}
+                      />
+                    </button>
+                  )
+                })}
+              </div>
+
+              {current && (
+                <div className="mt-4 rounded-md border border-line/10 bg-bg/80 p-4">
+                  <p className="font-mono text-[11px] uppercase tracking-wider text-accent">
+                    {current.stack}
+                  </p>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-2">
+                    {current.summary}
+                  </p>
+                </div>
+              )}
+            </motion.aside>
+          )}
+        </div>
+
+        {/* Key metrics bar */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.3, ease }}
+          className="mt-16 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line/10 bg-line/10 md:mt-20 md:grid-cols-4"
+        >
+          {stats.map((st, idx) => (
+            <div key={idx} className="bg-surface px-5 py-5 sm:px-6 sm:py-6">
+              <p className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+                {st.value}
+              </p>
+              <p className="mt-1.5 font-mono text-[11px] text-muted">{st.label}</p>
+            </div>
+          ))}
+        </motion.div>
       </div>
     </section>
   )

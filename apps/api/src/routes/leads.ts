@@ -1,18 +1,27 @@
 import { Router, Request, Response } from 'express'
-import { PrismaClient } from '@prisma/client'
 import { z } from 'zod'
 import nodemailer from 'nodemailer'
 import geoip from 'geoip-lite'
+import { prisma } from '../db/prisma'
+import { env } from '../config/env'
 
 const router = Router()
-const prisma = new PrismaClient()
 
 const leadSchema = z.object({
-  name: z.string().min(2).max(100),
-  email: z.string().email(),
-  subject: z.string().min(3).max(200),
-  message: z.string().min(10).max(5000),
+  name: z.string().trim().min(2).max(100),
+  email: z.string().trim().email().max(160),
+  subject: z.string().trim().min(3).max(200),
+  message: z.string().trim().min(10).max(5000),
 })
+
+function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
 
 function getIP(req: Request): string {
   return (
@@ -24,12 +33,12 @@ function getIP(req: Request): string {
 
 const createTransporter = () =>
   nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT) || 587,
-    secure: false,
+    host: env.smtpHost,
+    port: env.smtpPort,
+    secure: env.smtpPort === 465,
     auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
+      user: env.smtpUser,
+      pass: env.smtpPass,
     },
   })
 
@@ -56,49 +65,50 @@ router.post('/', async (req: Request, res: Response) => {
       },
     })
 
-    // Send notification email to Sagar
-    if (process.env.SMTP_HOST && process.env.NOTIFY_EMAIL) {
+    // Optional SMTP notifications (never exposes credentials, all fields HTML-escaped)
+    if (env.smtpHost && env.smtpUser && env.smtpPass && env.notifyEmail) {
+      const safeName = escapeHtml(name)
+      const safeEmail = escapeHtml(email)
+      const safeSubject = escapeHtml(subject)
+      const safeMessage = escapeHtml(message)
+      const safeCountry = escapeHtml(geo?.country || 'Unknown')
+      const safeFirst = escapeHtml(name.split(' ')[0])
+
       try {
         const transporter = createTransporter()
         await transporter.sendMail({
-          from: `"Portfolio Contact" <${process.env.SMTP_USER}>`,
-          to: process.env.NOTIFY_EMAIL,
-          subject: `[Portfolio] New Lead: ${subject}`,
+          from: `"Sagar Kandel Portfolio" <${env.smtpUser}>`,
+          to: env.notifyEmail,
+          replyTo: email,
+          subject: `[sagarkandel.com] New inquiry: ${subject}`,
           html: `
-            <div style="font-family: monospace; background: #020c06; color: #b4ffda; padding: 24px; border: 1px solid #0d3320;">
-              <h2 style="color: #00ff7f;">New Contact Form Submission</h2>
-              <table style="width:100%; border-collapse:collapse;">
-                <tr><td style="color:#4a7a5e; padding:8px 0;">Name:</td><td style="color:#b4ffda;">${name}</td></tr>
-                <tr><td style="color:#4a7a5e; padding:8px 0;">Email:</td><td style="color:#00ff7f;">${email}</td></tr>
-                <tr><td style="color:#4a7a5e; padding:8px 0;">Subject:</td><td style="color:#b4ffda;">${subject}</td></tr>
-                <tr><td style="color:#4a7a5e; padding:8px 0;">Country:</td><td style="color:#b4ffda;">${geo?.country || 'Unknown'}</td></tr>
-                <tr><td style="color:#4a7a5e; padding:8px 0;">Lead ID:</td><td style="color:#ffb800;">${lead.id}</td></tr>
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0a0c0f; color: #f3f5f8; padding: 28px; border: 1px solid #1f2630; max-width: 600px;">
+              <p style="font-family: monospace; font-size: 11px; letter-spacing: 0.12em; color: #38bdf8; margin: 0 0 8px;">PORTFOLIO // NEW LEAD</p>
+              <h2 style="margin: 0 0 20px; font-weight: 600;">${safeSubject}</h2>
+              <table style="width:100%; border-collapse:collapse; font-size: 14px;">
+                <tr><td style="color:#8b95a5; padding:6px 0; width: 90px;">From</td><td>${safeName} (${safeEmail})</td></tr>
+                <tr><td style="color:#8b95a5; padding:6px 0;">Country</td><td>${safeCountry}</td></tr>
+                <tr><td style="color:#8b95a5; padding:6px 0;">Lead ID</td><td style="font-family: monospace; color:#38bdf8;">${lead.id}</td></tr>
               </table>
-              <div style="margin-top:16px; padding:16px; border:1px solid #0d3320;">
-                <p style="color:#4a7a5e; margin:0 0 8px;">Message:</p>
-                <p style="color:#b4ffda; white-space:pre-wrap;">${message}</p>
-              </div>
-              <p style="color:#4a7a5e; margin-top:16px; font-size:12px;">
-                View in dashboard: <a href="https://sagarkandel.com/admin" style="color:#00ff7f;">sagarkandel.com/admin</a>
+              <div style="margin-top:20px; padding:16px; background:#111419; border:1px solid #1f2630; white-space:pre-wrap; line-height:1.6;">${safeMessage}</div>
+              <p style="color:#8b95a5; margin-top:20px; font-size:12px;">
+                Manage in Admin Console: <a href="https://sagarkandel.com/admin" style="color:#38bdf8;">sagarkandel.com/admin</a>
               </p>
             </div>
           `,
         })
 
-        // Send confirmation to sender
         await transporter.sendMail({
-          from: `"Sagar Kandel" <${process.env.SMTP_USER}>`,
+          from: `"Sagar Kandel" <${env.smtpUser}>`,
           to: email,
-          subject: `Got your message, ${name.split(' ')[0]}!`,
+          subject: `Message received — ${subject}`,
           html: `
-            <div style="font-family: monospace; background: #020c06; color: #b4ffda; padding: 24px; border: 1px solid #0d3320;">
-              <h2 style="color: #00ff7f;">Thanks for reaching out!</h2>
-              <p>Hi ${name.split(' ')[0]},</p>
-              <p>I've received your message and will get back to you as soon as possible — usually within 24-48 hours.</p>
-              <p style="color:#4a7a5e; font-size:12px;">Your message summary:</p>
-              <p style="color:#00ff7f;">Subject: ${subject}</p>
-              <hr style="border-color:#0d3320;">
-              <p style="color:#4a7a5e;">— Sagar Kandel<br>Network & Systems Engineer<br>sagarkandel.com</p>
+            <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0a0c0f; color: #f3f5f8; padding: 28px; border: 1px solid #1f2630; max-width: 600px;">
+              <p style="font-family: monospace; font-size: 11px; letter-spacing: 0.12em; color: #38bdf8; margin: 0 0 8px;">CONFIRMATION</p>
+              <h2 style="margin: 0 0 16px; font-weight: 600;">Thanks for reaching out, ${safeFirst}.</h2>
+              <p style="color:#c4ccd8; line-height:1.6;">I've received your message regarding <strong>${safeSubject}</strong> and will get back to you within 24–48 hours.</p>
+              <hr style="border:none; border-top:1px solid #1f2630; margin:20px 0;">
+              <p style="color:#8b95a5; font-size:13px; margin:0;">Sagar Kandel — Network &amp; Systems Engineer<br>Sydney, NSW, Australia · sagarkandel.com</p>
             </div>
           `,
         })

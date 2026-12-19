@@ -1,45 +1,68 @@
-# Deployment
+# Deployment Guide
 
-| Piece     | Host                         | Cost | Deploys on            |
-|-----------|------------------------------|------|-----------------------|
-| Frontend  | Cloudflare Pages (`apps/web`) | Free | push to `main`        |
-| API       | Render (`apps/api`, `render.yaml`) | Free | push to `main` touching `apps/api` |
-| Database  | Neon or Supabase Postgres    | Free | —                     |
-| Keep-alive| GitHub Actions (`.github/workflows/keepalive.yml`) | Free | every 10 min |
+| Layer | Host | Auto-deploys on |
+| :--- | :--- | :--- |
+| **Frontend** (`apps/web`) | **Cloudflare Pages** (`sagarkandel.com`) | Push to `main` |
+| **Backend API** (`apps/api`) | **Railway** (recommended) or **Vercel** | Push to `main` |
+| **Database** | **PostgreSQL** (Railway managed Postgres, Neon, or Supabase) | — |
 
-## Database
+> **Security:** Never commit `.env` files, database connection strings, JWT secrets, or admin passwords to git. Always inject them through your host's encrypted Environment Variables panel.
 
-Any Postgres works — only `DATABASE_URL` matters. Tables are created automatically
-on API start (`prisma db push`), and the admin account is created on first start
-from `ADMIN_EMAIL` / `ADMIN_PASSWORD` if none exists.
+---
 
-- **Neon** (recommended — never permanently pauses): create a project, copy the
-  *direct* (non-pooled) connection string.
-- **Supabase**: use the *session pooler* string (port 5432). URL-encode special
-  characters in the password (`&` → `%26`, `^` → `%5E`, `@` → `%40`).
+## 1. Frontend on Cloudflare Pages (`sagarkandel.com`)
 
-## API on Render
+Already connected to `SagarKandel/website` (`main`):
 
-1. render.com → **New → Blueprint** → pick `SagarKandel/website` (reads `render.yaml`).
-2. When prompted, fill `DATABASE_URL` and `ADMIN_PASSWORD`.
-3. Optional email notifications for contact-form leads: add `SMTP_HOST`,
-   `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `NOTIFY_EMAIL` in the service's Environment tab.
-4. Check `https://<service>.onrender.com/health` returns `{"status":"ok","db":"ok"}`.
+- **Root directory:** `apps/web`
+- **Build command:** `npm install && npm run build`
+- **Output directory:** `out`
+- **Environment variable:** `NEXT_PUBLIC_API_URL=https://<your-railway-or-vercel-api-url>`
 
-If the service URL isn't `https://sagarkandel-api.onrender.com`, set a GitHub repo
-variable `API_URL` to it (Settings → Secrets and variables → Actions → Variables)
-so the keep-alive pings the right place.
+> Cloudflare Pages bakes `NEXT_PUBLIC_API_URL` at build time. After adding or changing it, trigger a new deployment so the live bundle picks it up.
 
-## Frontend on Cloudflare Pages
+---
 
-Root directory `apps/web`, build `npm install && npm run build`, output `out`.
-Environment variable: `NEXT_PUBLIC_API_URL=<Render URL>`. Env changes only apply
-to a *new* build — push a commit rather than using "Retry deployment".
+## 2. Backend API + Postgres on Railway (Recommended)
 
-## Checks
+1. In [Railway](https://railway.app), click **New Project → Deploy from GitHub repo** and pick `SagarKandel/website`.
+2. Add a **PostgreSQL** database service to the same Railway project.
+3. On the API service:
+   - Set **Root Directory** to `apps/api` (Railway reads `apps/api/railway.toml`).
+   - Add Environment Variables:
+     - `DATABASE_URL` → reference your Railway Postgres `${{Postgres.DATABASE_URL}}`
+     - `JWT_SECRET` → generate a 64-char random hex secret (`openssl rand -hex 32`)
+     - `ADMIN_EMAIL` → `admin@sagarkandel.com` (or your preferred email)
+     - `ADMIN_PASSWORD` → strong password (min 10 characters)
+     - `FRONTEND_URL` → `https://sagarkandel.com`
+     - `NODE_ENV` → `production`
+     - *(Optional email alerts)* `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `NOTIFY_EMAIL`
+4. Generate a public domain on Railway (or map `api.sagarkandel.com` via Cloudflare DNS CNAME).
+5. On first boot, the API automatically:
+   - Runs `prisma db push` to create all tables
+   - Creates your admin account (only if no admin exists yet)
+   - Seeds your 2025 resume data into empty CMS tables so `/admin` is immediately editable
+6. Verify `https://<api-domain>/health` returns `{"status":"ok","db":"ok"}`.
+7. Set `NEXT_PUBLIC_API_URL=https://<api-domain>` in Cloudflare Pages and redeploy (you can also test it immediately inside `sagarkandel.com/admin` using the endpoint box).
 
-- [ ] `sagarkandel.com` loads
-- [ ] `<api>/health` → `{"status":"ok","db":"ok"}`
-- [ ] `sagarkandel.com/admin` login works
-- [ ] Contact form creates a lead in admin
-- [ ] Settings tab edits show on the homepage after refresh
+---
+
+## 3. Alternative: Backend API on Vercel
+
+`apps/api/vercel.json` and `apps/api/api/index.ts` are ready for Vercel Serverless:
+
+1. Import `SagarKandel/website` in Vercel with **Root Directory** set to `apps/api`.
+2. Connect an external PostgreSQL database (Neon or Supabase) and run `npx prisma db push` once locally or via CI against `DATABASE_URL`.
+3. Add the same environment variables (`DATABASE_URL`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `FRONTEND_URL`, `NODE_ENV=production`).
+
+---
+
+## 4. Post-Deploy Verification Checklist
+
+- [ ] `https://sagarkandel.com` loads the dark infrastructure portfolio
+- [ ] `https://sagarkandel.com/resume` renders the print-ready résumé
+- [ ] `https://<api-domain>/health` returns `{"status":"ok","db":"ok"}`
+- [ ] `https://sagarkandel.com/admin` logs in and shows all CMS tabs pre-populated
+- [ ] Edits in `/admin` (Site Content, Theme Accent, Experience, Skills, Projects, Certifications, Education) reflect on `sagarkandel.com` on refresh
+- [ ] Contact form creates a lead visible in `/admin → Leads Inbox`
+- [ ] Rotate password or download a JSON backup from `/admin → System & Security`

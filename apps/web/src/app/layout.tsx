@@ -1,49 +1,79 @@
 import type { Metadata } from 'next'
-import { Inter, Instrument_Serif, JetBrains_Mono } from 'next/font/google'
 import './globals.css'
 import { Toaster } from 'sonner'
-
-const sans = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap' })
-const serif = Instrument_Serif({ subsets: ['latin'], variable: '--font-serif', display: 'swap', weight: '400', style: ['normal', 'italic'] })
-const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', display: 'swap', weight: ['400', '500'] })
+import { SiteContentProvider } from '@/lib/content'
 
 export const metadata: Metadata = {
   title: 'Sagar Kandel — Network & Systems Engineer',
   description:
-    'From Nepal, living in Sydney. Senior Network & Systems Engineer at Blockhead VFX — 100G networking, dark fibre, BGP, Proxmox, self-hosted AI.',
-  keywords: ['Sagar Kandel', 'Network Engineer', 'Systems Engineer', 'AWS', 'BGP', 'Fortigate', 'Proxmox', 'Dark Fibre', 'Sydney', 'Nepal', 'Blockhead VFX'],
+    'Network and Systems Engineer in Sydney, Australia with 4.5+ years across MSP and VFX production infrastructure — L2/L3 routing (BGP/OSPF/EIGRP), virtualization, AWS/Azure/GCP, 802.1X/SIEM security, and render systems.',
+  keywords: [
+    'Sagar Kandel',
+    'Network Engineer',
+    'Systems Engineer',
+    'Sydney',
+    'Blockhead VFX',
+    'BGP',
+    'OSPF',
+    'Cisco',
+    'Fortinet NSE',
+    'AWS Solutions Architect',
+    'Hyper-V',
+    'VMware ESXi',
+    'Proxmox',
+    'SIEM',
+  ],
   authors: [{ name: 'Sagar Kandel' }],
   creator: 'Sagar Kandel',
   openGraph: {
-    type: 'website', locale: 'en_AU', url: 'https://sagarkandel.com',
-    title: 'Sagar Kandel — from Nepal, building networks in Sydney',
-    description: 'Senior Network & Systems Engineer at Blockhead VFX',
+    type: 'website',
+    locale: 'en_AU',
+    url: 'https://sagarkandel.com',
+    title: 'Sagar Kandel — Network & Systems Engineer',
+    description:
+      'Designing resilient enterprise networks, virtualization clusters, and high-throughput VFX production systems in Sydney, Australia.',
     siteName: 'Sagar Kandel',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Sagar Kandel — Network & Systems Engineer',
-    description: 'From Nepal, building networks in Sydney',
+    description: 'Enterprise networking, virtualization, cloud & VFX infrastructure — Sydney, Australia.',
   },
-  robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large' } },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large' },
+  },
   metadataBase: new URL('https://sagarkandel.com'),
 }
 
-const themeInit = `try{if(localStorage.getItem('sk-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}`
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
+    <html lang="en" data-accent="cyan" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInit }} />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
       </head>
       <body>
-        {children}
-        <Toaster
-          toastOptions={{
-            style: { background: 'rgb(var(--paper))', border: '1px solid rgb(var(--line) / 0.15)', color: 'rgb(var(--ink))', fontFamily: 'var(--font-sans)' },
-          }}
-        />
+        <SiteContentProvider>
+          {children}
+          <Toaster
+            theme="dark"
+            position="bottom-right"
+            toastOptions={{
+              style: {
+                background: 'rgb(var(--panel))',
+                border: '1px solid rgb(var(--line) / 0.14)',
+                color: 'rgb(var(--ink))',
+                fontFamily: 'var(--font-sans)',
+              },
+            }}
+          />
+        </SiteContentProvider>
       </body>
     </html>
   )

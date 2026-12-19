@@ -1,39 +1,43 @@
 /** @type {import('tailwindcss').Config} */
-const v = (name) => `rgb(var(--${name}) / <alpha-value>)`
-
 module.exports = {
-  content: [
-    './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
-    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
-    './src/app/**/*.{js,ts,jsx,tsx,mdx}',
-  ],
+  content: ['./src/**/*.{js,ts,jsx,tsx,mdx}'],
   theme: {
     extend: {
-      fontFamily: {
-        sans:  ['var(--font-sans)', 'system-ui', 'sans-serif'],
-        serif: ['var(--font-serif)', 'Georgia', 'serif'],
-        mono:  ['var(--font-mono)', 'ui-monospace', 'monospace'],
+      opacity: {
+        8: '0.08',
+        12: '0.12',
       },
       colors: {
-        bg:     v('bg'),
-        paper:  v('paper'),
-        ink:    v('ink'),
-        'ink-2': v('ink-2'),
-        muted:  v('muted'),
-        line:   v('line'),
-        accent: v('accent'),
-        forest: v('forest'),
-        sun:    v('sun'),
+        bg: 'rgb(var(--bg) / <alpha-value>)',
+        surface: 'rgb(var(--surface) / <alpha-value>)',
+        panel: 'rgb(var(--panel) / <alpha-value>)',
+        ink: 'rgb(var(--ink) / <alpha-value>)',
+        'ink-2': 'rgb(var(--ink-2) / <alpha-value>)',
+        muted: 'rgb(var(--muted) / <alpha-value>)',
+        accent: 'rgb(var(--accent) / <alpha-value>)',
+        ok: 'rgb(var(--ok) / <alpha-value>)',
+        warn: 'rgb(var(--warn) / <alpha-value>)',
+        danger: 'rgb(var(--danger) / <alpha-value>)',
+        line: 'rgb(var(--line) / <alpha-value>)',
+      },
+      fontFamily: {
+        display: ['var(--font-display)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-sans)', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-mono)', 'ui-monospace', 'monospace'],
       },
       keyframes: {
-        marquee: { from: { transform: 'translateX(0)' }, to: { transform: 'translateX(-50%)' } },
-        sway:    { from: { transform: 'rotate(-7deg)' }, to: { transform: 'rotate(7deg)' } },
-        blink:   { '0%,100%': { opacity: 1 }, '50%': { opacity: 0.25 } },
+        marquee: {
+          '0%': { transform: 'translateX(0)' },
+          '100%': { transform: 'translateX(-50%)' },
+        },
+        fadeUp: {
+          '0%': { opacity: '0', transform: 'translateY(12px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
       },
       animation: {
-        marquee: 'marquee 40s linear infinite',
-        sway:    'sway 2.8s ease-in-out infinite alternate',
-        blink:   'blink 2s ease-in-out infinite',
+        marquee: 'marquee 46s linear infinite',
+        'fade-up': 'fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards',
       },
     },
   },

@@ -2,9 +2,9 @@
 
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { ArrowUpRight } from 'lucide-react'
-import { Reveal } from '@/components/ui/Reveal'
-import { API, useSettings } from '@/lib/content'
+import { ArrowUpRight, CheckCircle2, Mail, Send } from 'lucide-react'
+import { Reveal, SectionHead } from '@/components/ui/Reveal'
+import { getApiBase, useSettings } from '@/lib/content'
 
 const empty = { name: '', email: '', subject: '', message: '' }
 
@@ -14,89 +14,218 @@ export default function ContactSection() {
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
 
-  const set = (k: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-    setForm({ ...form, [k]: e.target.value })
+  const set =
+    (k: keyof typeof empty) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setForm({ ...form, [k]: e.target.value })
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
+    const base = getApiBase()
+
+    // Graceful mailto fallback when API backend is not yet connected
+    if (!base) {
+      const mailto = `mailto:${encodeURIComponent(s.social_email)}?subject=${encodeURIComponent(
+        form.subject
+      )}&body=${encodeURIComponent(`From: ${form.name} (${form.email})\n\n${form.message}`)}`
+      window.location.href = mailto
+      toast.info(`Opening your email client to contact ${s.social_email}`)
+      return
+    }
+
     setLoading(true)
     try {
-      const res = await fetch(`${API}/leads`, {
+      const res = await fetch(`${base}/leads`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       })
-      if (!res.ok) throw new Error()
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err.error || 'Submission failed')
+      }
       setSent(true)
       setForm(empty)
-      toast.success("Message sent — I'll be in touch soon.")
-    } catch {
-      toast.error(`Something went wrong. Email me at ${s.social_email}`)
+      toast.success("Message received — I'll respond shortly.")
+    } catch (err: any) {
+      toast.error(err?.message || `Unable to reach API. Email me directly at ${s.social_email}`)
     } finally {
       setLoading(false)
     }
   }
 
-  const socials = [
+  const channels = [
     { label: 'Email', href: `mailto:${s.social_email}`, value: s.social_email },
-    { label: 'LinkedIn', href: s.social_linkedin, value: s.social_linkedin.replace(/^https?:\/\/(www\.)?/, '') },
-    { label: 'GitHub', href: s.social_github, value: s.social_github.replace(/^https?:\/\/(www\.)?/, '') },
-  ]
+    s.social_linkedin && {
+      label: 'LinkedIn',
+      href: s.social_linkedin,
+      value: s.social_linkedin.replace(/^https?:\/\/(www\.)?/, ''),
+    },
+    s.social_github && {
+      label: 'GitHub',
+      href: s.social_github,
+      value: s.social_github.replace(/^https?:\/\/(www\.)?/, ''),
+    },
+    s.social_phone && {
+      label: 'Phone',
+      href: `tel:${s.social_phone.replace(/\s+/g, '')}`,
+      value: s.social_phone,
+    },
+  ].filter(Boolean) as { label: string; href: string; value: string }[]
 
   return (
-    <section id="contact" className="py-28 md:py-40">
+    <section id="contact" className="bg-surface py-24 md:py-32">
       <div className="wrap">
-        <Reveal>
-          <p className="label mb-10"><span className="text-accent">05</span> — Say hi</p>
-        </Reveal>
-        <Reveal delay={0.08}>
-          <h2 className="display text-[clamp(4rem,13vw,12rem)]">
-            Let&apos;s <em className="text-accent">talk.</em>
-          </h2>
-        </Reveal>
-        <Reveal delay={0.16}>
-          <a href={`mailto:${s.social_email}`} className="link-underline mt-6 inline-block font-serif text-3xl italic md:text-5xl">
-            {s.social_email}
-          </a>
-        </Reveal>
+        <SectionHead
+          index="06"
+          label="Contact"
+          title={s.contact_heading}
+          subtitle={s.contact_subtitle}
+        />
 
-        <div className="mt-20 grid gap-16 lg:grid-cols-12">
-          <Reveal className="lg:col-span-4">
-            <div className="space-y-8">
-              {socials.map((x) => (
-                <a key={x.label} href={x.href} target={x.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer"
-                  className="group block border-b border-line/15 pb-4">
-                  <p className="label mb-1">{x.label}</p>
-                  <p className="flex items-center justify-between gap-3 text-lg">
-                    <span className="truncate">{x.value}</span>
-                    <ArrowUpRight size={18} className="shrink-0 text-muted transition-all duration-500 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-accent" />
-                  </p>
-                </a>
-              ))}
-              <p className="label">{s.hero_location} · {s.hero_timezone}</p>
+        <div className="grid gap-10 lg:grid-cols-12">
+          {/* Direct Channels */}
+          <Reveal className="lg:col-span-5">
+            <div className="infra-panel h-full rounded-lg p-6 sm:p-7">
+              <p className="mono-label mb-5 text-accent">Direct Channels</p>
+              <div className="divide-y divide-line/10">
+                {channels.map((c) => (
+                  <a
+                    key={c.label}
+                    href={c.href}
+                    target={c.href.startsWith('http') ? '_blank' : undefined}
+                    rel={c.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                    className="group flex items-center justify-between gap-4 py-4 first:pt-0"
+                  >
+                    <div className="min-w-0">
+                      <p className="mono-label">{c.label}</p>
+                      <p className="mt-1 truncate text-sm font-medium text-ink transition-colors group-hover:text-accent">
+                        {c.value}
+                      </p>
+                    </div>
+                    <ArrowUpRight
+                      size={16}
+                      className="shrink-0 text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent"
+                    />
+                  </a>
+                ))}
+              </div>
+
+              <div className="mt-6 rounded-md border border-line/10 bg-bg/70 p-4">
+                <p className="mono-label">Base & Availability</p>
+                <p className="mt-1 text-sm text-ink">{s.hero_location}</p>
+                <p className="mt-0.5 font-mono text-xs text-muted">{s.hero_timezone}</p>
+              </div>
             </div>
           </Reveal>
 
-          <Reveal delay={0.1} className="lg:col-span-7 lg:col-start-6">
-            {sent ? (
-              <div className="py-10">
-                <p className="display text-5xl">Thank you<span className="text-accent">.</span></p>
-                <p className="mt-4 text-lg text-ink-2">Your message landed. I&apos;ll reply as soon as I can.</p>
-                <button onClick={() => setSent(false)} className="btn-line mt-8">Send another</button>
-              </div>
-            ) : (
-              <form onSubmit={submit} className="space-y-8">
-                <div className="grid gap-8 sm:grid-cols-2">
-                  <input required className="field" placeholder="Your name" value={form.name} onChange={set('name')} aria-label="Your name" />
-                  <input required type="email" className="field" placeholder="Email address" value={form.email} onChange={set('email')} aria-label="Email address" />
+          {/* Inquiry Form */}
+          <Reveal delay={0.08} className="lg:col-span-7">
+            <div className="infra-panel rounded-lg p-6 sm:p-8">
+              {sent ? (
+                <div className="py-10 text-center">
+                  <CheckCircle2 size={36} className="mx-auto text-ok" />
+                  <h3 className="display mt-4 text-2xl font-semibold text-ink">
+                    Message sent
+                  </h3>
+                  <p className="mx-auto mt-2 max-w-md text-sm text-ink-2">
+                    Thanks for reaching out. Your inquiry has been logged and I&apos;ll get back to you within 24–48 hours.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSent(false)}
+                    className="btn-secondary mt-6"
+                  >
+                    Send another message
+                  </button>
                 </div>
-                <input required className="field" placeholder="What's it about?" value={form.subject} onChange={set('subject')} aria-label="Subject" />
-                <textarea required rows={4} className="field resize-none" placeholder="Tell me a little more…" value={form.message} onChange={set('message')} aria-label="Message" />
-                <button type="submit" disabled={loading} className="btn-ink disabled:opacity-60">
-                  {loading ? 'Sending…' : 'Send message'} <ArrowUpRight size={15} />
-                </button>
-              </form>
-            )}
+              ) : (
+                <form onSubmit={submit} className="space-y-5">
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="contact-name" className="mono-label mb-2 block">
+                        Name
+                      </label>
+                      <input
+                        id="contact-name"
+                        required
+                        minLength={2}
+                        maxLength={100}
+                        placeholder="Your name"
+                        value={form.name}
+                        onChange={set('name')}
+                        className="input-field"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="contact-email" className="mono-label mb-2 block">
+                        Email
+                      </label>
+                      <input
+                        id="contact-email"
+                        required
+                        type="email"
+                        maxLength={160}
+                        placeholder="you@company.com"
+                        value={form.email}
+                        onChange={set('email')}
+                        className="input-field"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="contact-subject" className="mono-label mb-2 block">
+                      Subject
+                    </label>
+                    <input
+                      id="contact-subject"
+                      required
+                      minLength={3}
+                      maxLength={200}
+                      placeholder="Role opportunity, consulting, or technical inquiry"
+                      value={form.subject}
+                      onChange={set('subject')}
+                      className="input-field"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="contact-message" className="mono-label mb-2 block">
+                      Message
+                    </label>
+                    <textarea
+                      id="contact-message"
+                      required
+                      minLength={10}
+                      maxLength={5000}
+                      rows={5}
+                      placeholder="Share details about the role, team, or infrastructure challenge…"
+                      value={form.message}
+                      onChange={set('message')}
+                      className="input-field resize-y"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
+                    <a
+                      href={`mailto:${s.social_email}`}
+                      className="inline-flex items-center gap-1.5 text-xs text-muted transition-colors hover:text-ink-2"
+                    >
+                      <Mail size={13} /> Prefer direct email? {s.social_email}
+                    </a>
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="btn-primary disabled:opacity-60"
+                    >
+                      <Send size={14} />
+                      {loading ? 'Sending…' : 'Send message'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
           </Reveal>
         </div>
       </div>

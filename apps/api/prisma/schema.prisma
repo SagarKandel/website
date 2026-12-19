@@ -75,9 +75,11 @@ enum LeadStatus {
 model Project {
   id          String   @id @default(cuid())
   title       String
+  category    String   @default("Infrastructure")
   description String
   longDesc    String?
-  tech        String[] // array of tech tags
+  metrics     String?
+  tech        String[]
   github      String?
   demo        String?
   image       String?
@@ -94,7 +96,8 @@ model Experience {
   id          String   @id @default(cuid())
   company     String
   role        String
-  startDate   String   // e.g. "Jan 2022"
+  location    String?
+  startDate   String   // e.g. "Dec 2023"
   endDate     String?  // null = present
   description String
   tech        String[]
@@ -108,7 +111,7 @@ model Experience {
 model Skill {
   id        String   @id @default(cuid())
   name      String
-  category  String   // e.g. "Networking", "Cloud", "Scripting"
+  category  String   // e.g. "Networking", "Virtualization", "Cloud Platforms"
   level     Int      @default(80) // 0-100
   order     Int      @default(0)
   createdAt DateTime @default(now())
@@ -117,17 +120,47 @@ model Skill {
   @@index([category])
 }
 
-model BlogPost {
+model Certification {
+  id            String   @id @default(cuid())
+  name          String
+  issuer        String
+  issuedDate    String
+  credentialId  String?
+  credentialUrl String?
+  category      String   @default("Certification") // Certification | Honor | Membership
+  order         Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([order])
+}
+
+model Education {
   id          String   @id @default(cuid())
-  title       String
-  slug        String   @unique
-  excerpt     String
-  content     String   // markdown
-  tags        String[]
-  published   Boolean  @default(false)
-  publishedAt DateTime?
+  institution String
+  degree      String
+  location    String?
+  startDate   String
+  endDate     String?
+  details     String?
+  order       Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([order])
+}
+
+model BlogPost {
+  id          String    @id @default(cuid())
+  title       String
+  slug        String    @unique
+  excerpt     String
+  content     String    // markdown
+  tags        String[]
+  published   Boolean   @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   @@index([published])
   @@index([slug])
@@ -140,11 +173,11 @@ model SiteSetting {
 }
 
 model ActiveSession {
-  sessionId   String   @id
-  page        String
-  lastSeen    DateTime @default(now())
-  country     String?
-  device      String?
+  sessionId String   @id
+  page      String
+  lastSeen  DateTime @default(now())
+  country   String?
+  device    String?
 
   @@index([lastSeen])
 }

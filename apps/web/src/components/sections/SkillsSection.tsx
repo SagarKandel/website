@@ -1,88 +1,128 @@
 'use client'
 
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { ease, Reveal, SectionHead } from '@/components/ui/Reveal'
-import { useList, useSettings } from '@/lib/content'
-
-type Skill = { id: string; name: string; category: string; level: number; order: number }
-
-const s = (id: string, category: string, name: string, level: number, order: number): Skill => ({ id, category, name, level, order })
-
-const fallback: Skill[] = [
-  s('a1', 'Network Engineering', '100 GbE switching & routing', 95, 0),
-  s('a2', 'Network Engineering', 'BGP / OSPF', 92, 1),
-  s('a3', 'Network Engineering', 'Dark fibre / CWDM / DWDM', 88, 2),
-  s('a4', 'Network Engineering', 'Fortigate design & HA', 90, 3),
-  s('a5', 'Network Engineering', 'IPsec / SSL VPN', 88, 4),
-  s('b1', 'Systems & Virtualisation', 'Proxmox VE clustering', 90, 0),
-  s('b2', 'Systems & Virtualisation', 'Linux administration', 92, 1),
-  s('b3', 'Systems & Virtualisation', 'TrueNAS / ZFS', 88, 2),
-  s('b4', 'Systems & Virtualisation', 'Docker / Portainer', 90, 3),
-  s('b5', 'Systems & Virtualisation', 'Ceph storage', 82, 4),
-  s('c1', 'Cloud, AI & Automation', 'AWS (SAA-C03)', 82, 0),
-  s('c2', 'Cloud, AI & Automation', 'Ollama / vLLM', 85, 1),
-  s('c3', 'Cloud, AI & Automation', 'RMM & deployment', 88, 2),
-  s('c4', 'Cloud, AI & Automation', 'Python / Bash', 78, 3),
-  s('c5', 'Cloud, AI & Automation', 'AYON / NIM pipeline', 85, 4),
-]
+import { useSiteContent } from '@/lib/content'
 
 export default function SkillsSection() {
-  const settings = useSettings()
-  const skills = useList<Skill>('/content/skills', fallback)
+  const { settings, skills } = useSiteContent()
+  const [selectedCategory, setSelectedCategory] = useState<string>('All')
 
   const specialisms = settings.specialisms
     .split('\n')
     .map((line) => line.split('|').map((x) => x.trim()))
-    .filter(([title]) => title)
+    .filter(([title]) => Boolean(title))
 
-  const groups = skills.reduce<Record<string, Skill[]>>((acc, sk) => {
-    (acc[sk.category] ||= []).push(sk)
+  const groups = skills.reduce<Record<string, typeof skills>>((acc, sk) => {
+    ;(acc[sk.category] ||= []).push(sk)
     return acc
   }, {})
 
+  const categories = Object.keys(groups)
+  const visibleEntries =
+    selectedCategory === 'All'
+      ? Object.entries(groups)
+      : Object.entries(groups).filter(([cat]) => cat === selectedCategory)
+
   return (
-    <section id="craft" className="py-28 md:py-40">
+    <section id="skills" className="border-b border-line/10 bg-bg py-24 md:py-32">
       <div className="wrap">
-        <SectionHead index="03" label="Craft" title={<>What I <em className="text-accent">do.</em></>} />
+        <SectionHead
+          index="03"
+          label="Capabilities"
+          title="Core infrastructure domains & technical matrix."
+          subtitle="Full-stack systems engineering spanning physical network hardware, dynamic routing, virtualization, cloud, and production operations."
+        />
 
-        <div className="grid border-t border-line/15 sm:grid-cols-2 lg:grid-cols-3">
-          {specialisms.map(([title, desc], i) => (
-            <Reveal key={title} delay={(i % 3) * 0.08}>
-              <div className="group h-full border-b border-line/15 py-10 pr-8 transition-colors duration-500">
-                <p className="font-mono text-xs text-accent">{String(i + 1).padStart(2, '0')}</p>
-                <h3 className="mt-4 font-serif text-3xl leading-tight transition-transform duration-500 group-hover:translate-x-1.5">{title}</h3>
-                {desc && <p className="mt-3 leading-relaxed text-ink-2">{desc}</p>}
+        {/* 6 Engineering Pillars */}
+        {specialisms.length > 0 && (
+          <div className="grid gap-px overflow-hidden rounded-lg border border-line/10 bg-line/10 sm:grid-cols-2 lg:grid-cols-3">
+            {specialisms.map(([title, desc], i) => (
+              <Reveal key={title} delay={(i % 3) * 0.05} className="bg-surface p-6 sm:p-7">
+                <span className="font-mono text-xs text-accent">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <h3 className="display mt-3 text-lg font-semibold text-ink">
+                  {title}
+                </h3>
+                {desc && (
+                  <p className="mt-2.5 text-sm leading-relaxed text-ink-2">
+                    {desc}
+                  </p>
+                )}
+              </Reveal>
+            ))}
+          </div>
+        )}
+
+        {/* Filterable Technical Matrix */}
+        {categories.length > 0 && (
+          <div className="mt-16">
+            <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+              <p className="mono-label text-ink-2">Technical Proficiency Matrix</p>
+              <div className="flex flex-wrap gap-2">
+                {['All', ...categories].map((cat) => {
+                  const active = selectedCategory === cat
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setSelectedCategory(cat)}
+                      className={`rounded-md border px-3 py-1.5 font-mono text-[11px] transition-colors ${
+                        active
+                          ? 'border-accent/60 bg-accent/10 text-accent'
+                          : 'border-line/10 bg-surface text-ink-2 hover:border-line/20 hover:text-ink'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  )
+                })}
               </div>
-            </Reveal>
-          ))}
-        </div>
+            </div>
 
-        <div className="mt-24 grid gap-14 md:grid-cols-3">
-          {Object.entries(groups).map(([category, list], gi) => (
-            <Reveal key={category} delay={gi * 0.1}>
-              <h3 className="font-serif text-3xl italic">{category}</h3>
-              <ul className="mt-6 space-y-5">
-                {[...list].sort((a, b) => a.order - b.order).map((sk, i) => (
-                  <li key={sk.id}>
-                    <div className="flex items-baseline justify-between gap-4">
-                      <span className="text-ink-2">{sk.name}</span>
-                      <span className="font-mono text-xs text-muted">{sk.level}</span>
+            <div className="grid gap-6 md:grid-cols-2">
+              {visibleEntries.map(([category, list], gi) => (
+                <Reveal key={category} delay={gi * 0.05}>
+                  <div className="infra-panel h-full rounded-lg p-6">
+                    <div className="mb-5 flex items-center justify-between border-b border-line/10 pb-3">
+                      <h3 className="font-display text-base font-semibold text-ink">
+                        {category}
+                      </h3>
+                      <span className="font-mono text-[11px] text-muted">
+                        {list.length} items
+                      </span>
                     </div>
-                    <div className="mt-2 h-px w-full bg-line/15">
-                      <motion.div
-                        className="h-px bg-accent"
-                        initial={{ width: 0 }}
-                        whileInView={{ width: `${sk.level}%` }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 1.4, delay: 0.2 + i * 0.06, ease }}
-                      />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </Reveal>
-          ))}
-        </div>
+                    <ul className="space-y-4">
+                      {[...list]
+                        .sort((a, b) => a.order - b.order)
+                        .map((sk, idx) => (
+                          <li key={sk.id}>
+                            <div className="flex items-baseline justify-between gap-3">
+                              <span className="text-sm text-ink-2">{sk.name}</span>
+                              <span className="font-mono text-[11px] text-muted">
+                                {sk.level}%
+                              </span>
+                            </div>
+                            <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-bg">
+                              <motion.div
+                                className="h-full rounded-full bg-accent/85"
+                                initial={{ width: 0 }}
+                                whileInView={{ width: `${sk.level}%` }}
+                                viewport={{ once: true }}
+                                transition={{ duration: 0.9, delay: 0.08 + idx * 0.04, ease }}
+                              />
+                            </div>
+                          </li>
+                        ))}
+                    </ul>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   )

@@ -1,9 +1,46 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { DEFAULT_SETTINGS } from '@/lib/content'
-
-const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
+import Link from 'next/link'
+import { toast } from 'sonner'
+import {
+  Activity,
+  Award,
+  Briefcase,
+  Cpu,
+  Download,
+  ExternalLink,
+  FolderGit2,
+  GraduationCap,
+  Inbox,
+  KeyRound,
+  LogOut,
+  Plus,
+  RefreshCw,
+  Server,
+  ShieldCheck,
+  Sliders,
+  Trash2,
+  Upload,
+} from 'lucide-react'
+import {
+  CertificationItem,
+  DEFAULT_SETTINGS,
+  EducationItem,
+  ExperienceItem,
+  getApiBase,
+  ProjectItem,
+  SkillItem,
+  useSiteContent,
+} from '@/lib/content'
+import {
+  CertificationForm,
+  EducationForm,
+  ExperienceForm,
+  ProjectForm,
+  SkillForm,
+} from '@/components/admin/CmsForms'
+import { SettingsEditor } from '@/components/admin/SettingsEditor'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -18,940 +55,1273 @@ interface DeviceData { device: string; count: number }
 interface BrowserData { browser: string; count: number }
 interface ReferrerData { referrer: string; count: number }
 interface PageData { page: string; total: number; month: number }
-interface RealtimeSession { sessionId: string; page: string; lastSeen: string; country: string | null; device: string | null }
+interface RealtimeSession {
+  sessionId: string
+  page: string
+  lastSeen: string
+  country: string | null
+  device: string | null
+}
 interface Lead {
-  id: string; name: string; email: string; subject: string
-  message: string; status: string; country: string | null; createdAt: string
-}
-interface Project {
-  id: string; title: string; description: string; longDesc: string | null
-  tech: string[]; github: string | null; demo: string | null
-  featured: boolean; order: number; published: boolean
-}
-interface Experience {
-  id: string; company: string; role: string; startDate: string
-  endDate: string | null; description: string; tech: string[]; order: number
-}
-interface Skill {
-  id: string; name: string; category: string; level: number; order: number
-}
-interface BlogPost {
-  id: string; title: string; slug: string; excerpt: string; content: string
-  tags: string[]; published: boolean; publishedAt: string | null; createdAt: string
+  id: string
+  name: string
+  email: string
+  subject: string
+  message: string
+  status: 'NEW' | 'READ' | 'REPLIED' | 'ARCHIVED'
+  notes: string | null
+  country: string | null
+  createdAt: string
 }
 
-// ── Shared UI ─────────────────────────────────────────────────────────────────
+type AdminTab =
+  | 'overview'
+  | 'leads'
+  | 'settings'
+  | 'experience'
+  | 'projects'
+  | 'skills'
+  | 'certifications'
+  | 'education'
+  | 'system'
 
-function StatCard({ label, value, sub, highlight }: { label: string; value: number | string; sub?: string; highlight?: boolean }) {
+function MetricCard({
+  label,
+  value,
+  sub,
+  accent,
+}: {
+  label: string
+  value: number | string
+  sub?: string
+  accent?: boolean
+}) {
   return (
-    <div className={`bg-[#041209] border p-6 ${highlight ? 'border-[#00ff7f]/60' : 'border-[#0d3320]'}`}>
-      <p className="text-[#4a7a5e] text-xs font-mono tracking-widest mb-2">{label}</p>
-      <p className={`font-mono text-4xl ${highlight ? 'text-[#00ffcc]' : 'text-[#00ff7f]'}`}
-        style={{ textShadow: `0 0 20px rgba(0,255,${highlight ? '200' : '127'},0.5)` }}>
+    <div className="infra-panel rounded-lg p-5">
+      <p className="mono-label">{label}</p>
+      <p className={`display mt-2 text-3xl font-semibold ${accent ? 'text-accent' : 'text-ink'}`}>
         {value}
       </p>
-      {sub && <p className="text-[#4a7a5e] text-xs mt-1">{sub}</p>}
+      {sub && <p className="mt-1 text-xs text-muted">{sub}</p>}
     </div>
   )
 }
 
-function Tab({ label, active, onClick, badge }: { label: string; active: boolean; onClick: () => void; badge?: string | number }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`text-xs px-4 py-2 border tracking-widest uppercase transition-all ${
-        active ? 'border-[#00ff7f] text-[#00ff7f] bg-[#041209]' : 'border-[#0d3320] text-[#4a7a5e] hover:border-[#00ff7f]/50'
-      }`}
-    >
-      {label}
-      {badge ? <span className="ml-2 text-[#ff3333]">[{badge}]</span> : null}
-    </button>
-  )
-}
-
-function BarList({ items, labelKey, valueKey }: { items: any[]; labelKey: string; valueKey: string }) {
+function BarList({
+  items,
+  labelKey,
+  valueKey,
+}: {
+  items: any[]
+  labelKey: string
+  valueKey: string
+}) {
   const max = Math.max(...items.map((i) => i[valueKey]), 1)
+  if (!items.length) {
+    return <p className="text-xs text-muted">No telemetry recorded yet.</p>
+  }
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {items.map((item, i) => (
-        <div key={i} className="flex items-center gap-3">
-          <span className="text-xs text-[#4a7a5e] w-5 text-right">{i + 1}</span>
-          <span className="text-xs text-[#b4ffda] flex-1 truncate">{item[labelKey] || 'Unknown'}</span>
-          <div className="w-24 h-1 bg-[#0d3320]">
-            <div className="h-full bg-[#00ff7f]" style={{ width: `${(item[valueKey] / max) * 100}%` }} />
+        <div key={i} className="flex items-center gap-3 text-xs">
+          <span className="w-4 text-right font-mono text-muted">{i + 1}</span>
+          <span className="flex-1 truncate text-ink-2">{item[labelKey] || 'Direct / Unknown'}</span>
+          <div className="h-1.5 w-24 overflow-hidden rounded-full bg-bg">
+            <div
+              className="h-full rounded-full bg-accent/80"
+              style={{ width: `${(item[valueKey] / max) * 100}%` }}
+            />
           </div>
-          <span className="text-xs text-[#00ff7f] w-8 text-right">{item[valueKey]}</span>
+          <span className="w-8 text-right font-mono text-ink">{item[valueKey]}</span>
         </div>
       ))}
     </div>
   )
 }
 
-// ── CMS Forms ─────────────────────────────────────────────────────────────────
+export default function AdminPortal() {
+  const { refresh: refreshPublicContent } = useSiteContent()
 
-function ProjectForm({ initial, onSave, onCancel }: { initial?: Partial<Project>; onSave: (data: any) => void; onCancel: () => void }) {
-  const [form, setForm] = useState({
-    title: initial?.title || '',
-    description: initial?.description || '',
-    longDesc: initial?.longDesc || '',
-    tech: (initial?.tech || []).join(', '),
-    github: initial?.github || '',
-    demo: initial?.demo || '',
-    featured: initial?.featured ?? false,
-    order: initial?.order ?? 0,
-    published: initial?.published ?? true,
-  })
-  return (
-    <div className="bg-[#041209] border border-[#0d3320] p-6 space-y-3">
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="title" value={form.title} onChange={(v) => setForm({ ...form, title: v })} />
-        <Field label="tech (comma separated)" value={form.tech} onChange={(v) => setForm({ ...form, tech: v })} />
-      </div>
-      <Field label="description" value={form.description} onChange={(v) => setForm({ ...form, description: v })} />
-      <Field label="long description" value={form.longDesc} onChange={(v) => setForm({ ...form, longDesc: v })} textarea />
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="github url" value={form.github} onChange={(v) => setForm({ ...form, github: v })} />
-        <Field label="demo url" value={form.demo} onChange={(v) => setForm({ ...form, demo: v })} />
-      </div>
-      <div className="flex gap-6">
-        <label className="flex items-center gap-2 text-xs text-[#4a7a5e] cursor-pointer">
-          <input type="checkbox" checked={form.featured} onChange={(e) => setForm({ ...form, featured: e.target.checked })} className="accent-[#00ff7f]" />
-          featured
-        </label>
-        <label className="flex items-center gap-2 text-xs text-[#4a7a5e] cursor-pointer">
-          <input type="checkbox" checked={form.published} onChange={(e) => setForm({ ...form, published: e.target.checked })} className="accent-[#00ff7f]" />
-          published
-        </label>
-        <label className="flex items-center gap-2 text-xs text-[#4a7a5e]">
-          order
-          <input type="number" value={form.order} onChange={(e) => setForm({ ...form, order: Number(e.target.value) })}
-            className="w-16 bg-[#020c06] border border-[#0d3320] text-[#b4ffda] font-mono text-xs px-2 py-1 focus:outline-none focus:border-[#00ff7f]" />
-        </label>
-      </div>
-      <div className="flex gap-2 pt-2">
-        <button onClick={() => onSave({ ...form, tech: form.tech.split(',').map((t) => t.trim()).filter(Boolean) })}
-          className="text-xs border border-[#00ff7f] text-[#00ff7f] px-4 py-2 hover:bg-[#00ff7f] hover:text-[#020c06] transition-all">
-          save
-        </button>
-        <button onClick={onCancel} className="text-xs border border-[#0d3320] text-[#4a7a5e] px-4 py-2 hover:border-[#ff3333] hover:text-[#ff3333] transition-all">
-          cancel
-        </button>
-      </div>
-    </div>
-  )
-}
-
-function ExperienceForm({ initial, onSave, onCancel }: { initial?: Partial<Experience>; onSave: (data: any) => void; onCancel: () => void }) {
-  const [form, setForm] = useState({
-    company: initial?.company || '',
-    role: initial?.role || '',
-    startDate: initial?.startDate || '',
-    endDate: initial?.endDate || '',
-    description: initial?.description || '',
-    tech: (initial?.tech || []).join(', '),
-    order: initial?.order ?? 0,
-  })
-  return (
-    <div className="bg-[#041209] border border-[#0d3320] p-6 space-y-3">
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="company" value={form.company} onChange={(v) => setForm({ ...form, company: v })} />
-        <Field label="role" value={form.role} onChange={(v) => setForm({ ...form, role: v })} />
-      </div>
-      <div className="grid grid-cols-3 gap-3">
-        <Field label="start date (e.g. Jan 2022)" value={form.startDate} onChange={(v) => setForm({ ...form, startDate: v })} />
-        <Field label="end date (blank = present)" value={form.endDate} onChange={(v) => setForm({ ...form, endDate: v })} />
-        <Field label="tech (comma separated)" value={form.tech} onChange={(v) => setForm({ ...form, tech: v })} />
-      </div>
-      <Field label="description" value={form.description} onChange={(v) => setForm({ ...form, description: v })} textarea />
-      <div className="flex gap-2 pt-2">
-        <button onClick={() => onSave({ ...form, tech: form.tech.split(',').map((t) => t.trim()).filter(Boolean), endDate: form.endDate || null })}
-          className="text-xs border border-[#00ff7f] text-[#00ff7f] px-4 py-2 hover:bg-[#00ff7f] hover:text-[#020c06] transition-all">
-          save
-        </button>
-        <button onClick={onCancel} className="text-xs border border-[#0d3320] text-[#4a7a5e] px-4 py-2 hover:border-[#ff3333] hover:text-[#ff3333] transition-all">
-          cancel
-        </button>
-      </div>
-    </div>
-  )
-}
-
-function SkillForm({ initial, onSave, onCancel }: { initial?: Partial<Skill>; onSave: (data: any) => void; onCancel: () => void }) {
-  const [form, setForm] = useState({
-    name: initial?.name || '',
-    category: initial?.category || '',
-    level: initial?.level ?? 80,
-    order: initial?.order ?? 0,
-  })
-  return (
-    <div className="bg-[#041209] border border-[#0d3320] p-6 space-y-3">
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="skill name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
-        <Field label="category" value={form.category} onChange={(v) => setForm({ ...form, category: v })} />
-      </div>
-      <div className="flex gap-6 items-center">
-        <label className="text-xs text-[#4a7a5e]">
-          level ({form.level}%)
-          <input type="range" min={0} max={100} value={form.level} onChange={(e) => setForm({ ...form, level: Number(e.target.value) })}
-            className="ml-2 w-32 accent-[#00ff7f]" />
-        </label>
-        <label className="text-xs text-[#4a7a5e]">
-          order
-          <input type="number" value={form.order} onChange={(e) => setForm({ ...form, order: Number(e.target.value) })}
-            className="ml-2 w-16 bg-[#020c06] border border-[#0d3320] text-[#b4ffda] font-mono text-xs px-2 py-1 focus:outline-none focus:border-[#00ff7f]" />
-        </label>
-      </div>
-      <div className="flex gap-2 pt-2">
-        <button onClick={() => onSave(form)}
-          className="text-xs border border-[#00ff7f] text-[#00ff7f] px-4 py-2 hover:bg-[#00ff7f] hover:text-[#020c06] transition-all">
-          save
-        </button>
-        <button onClick={onCancel} className="text-xs border border-[#0d3320] text-[#4a7a5e] px-4 py-2 hover:border-[#ff3333] hover:text-[#ff3333] transition-all">
-          cancel
-        </button>
-      </div>
-    </div>
-  )
-}
-
-function PostForm({ initial, onSave, onCancel }: { initial?: Partial<BlogPost>; onSave: (data: any) => void; onCancel: () => void }) {
-  const [form, setForm] = useState({
-    title: initial?.title || '',
-    slug: initial?.slug || '',
-    excerpt: initial?.excerpt || '',
-    content: initial?.content || '',
-    tags: (initial?.tags || []).join(', '),
-    published: initial?.published ?? false,
-  })
-  const autoSlug = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-  return (
-    <div className="bg-[#041209] border border-[#0d3320] p-6 space-y-3">
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="title" value={form.title} onChange={(v) => setForm({ ...form, title: v, slug: autoSlug(v) })} />
-        <Field label="slug" value={form.slug} onChange={(v) => setForm({ ...form, slug: v })} />
-      </div>
-      <Field label="excerpt" value={form.excerpt} onChange={(v) => setForm({ ...form, excerpt: v })} />
-      <Field label="content (markdown)" value={form.content} onChange={(v) => setForm({ ...form, content: v })} textarea rows={10} />
-      <div className="flex gap-6 items-center">
-        <Field label="tags (comma separated)" value={form.tags} onChange={(v) => setForm({ ...form, tags: v })} />
-        <label className="flex items-center gap-2 text-xs text-[#4a7a5e] cursor-pointer mt-4 whitespace-nowrap">
-          <input type="checkbox" checked={form.published} onChange={(e) => setForm({ ...form, published: e.target.checked })} className="accent-[#00ff7f]" />
-          published
-        </label>
-      </div>
-      <div className="flex gap-2 pt-2">
-        <button onClick={() => onSave({ ...form, tags: form.tags.split(',').map((t) => t.trim()).filter(Boolean) })}
-          className="text-xs border border-[#00ff7f] text-[#00ff7f] px-4 py-2 hover:bg-[#00ff7f] hover:text-[#020c06] transition-all">
-          save
-        </button>
-        <button onClick={onCancel} className="text-xs border border-[#0d3320] text-[#4a7a5e] px-4 py-2 hover:border-[#ff3333] hover:text-[#ff3333] transition-all">
-          cancel
-        </button>
-      </div>
-    </div>
-  )
-}
-
-function Field({ label, value, onChange, textarea, rows }: {
-  label: string; value: string; onChange: (v: string) => void; textarea?: boolean; rows?: number
-}) {
-  const cls = "w-full bg-[#020c06] border border-[#0d3320] text-[#b4ffda] font-mono text-sm px-3 py-2 focus:outline-none focus:border-[#00ff7f]"
-  return (
-    <div>
-      <label className="text-xs text-[#4a7a5e] font-mono block mb-1">{label}</label>
-      {textarea
-        ? <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={rows || 3} className={cls} />
-        : <input type="text" value={value} onChange={(e) => onChange(e.target.value)} className={cls} />
-      }
-    </div>
-  )
-}
-
-// ── Main Component ────────────────────────────────────────────────────────────
-
-type TabName = 'overview' | 'traffic' | 'leads' | 'projects' | 'experience' | 'skills' | 'blog' | 'settings'
-
-export default function AdminDashboard() {
+  // Connection & Auth
+  const [apiBase, setApiBase] = useState<string>('')
+  const [apiInput, setApiInput] = useState<string>('')
+  const [apiHealth, setApiHealth] = useState<'checking' | 'ok' | 'degraded' | 'offline'>('checking')
   const [token, setToken] = useState<string | null>(null)
-  const [loginForm, setLoginForm] = useState({ email: '', password: '' })
-  const [loginError, setLoginError] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [activeTab, setActiveTab] = useState<TabName>('overview')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [authError, setAuthError] = useState('')
+  const [loggingIn, setLoggingIn] = useState(false)
 
-  // Analytics data
+  // Workspace Tab
+  const [activeTab, setActiveTab] = useState<AdminTab>('overview')
+
+  // Analytics & Leads
   const [stats, setStats] = useState<Stats | null>(null)
-  const [viewsData, setViewsData] = useState<ViewsData[]>([])
-  const [geoData, setGeoData] = useState<GeoData[]>([])
-  const [deviceData, setDeviceData] = useState<DeviceData[]>([])
-  const [browserData, setBrowserData] = useState<BrowserData[]>([])
-  const [referrerData, setReferrerData] = useState<ReferrerData[]>([])
-  const [pageData, setPageData] = useState<PageData[]>([])
-  const [realtime, setRealtime] = useState<{ count: number; sessions: RealtimeSession[] }>({ count: 0, sessions: [] })
-
-  // Leads
+  const [views, setViews] = useState<ViewsData[]>([])
+  const [geo, setGeo] = useState<GeoData[]>([])
+  const [devices, setDevices] = useState<DeviceData[]>([])
+  const [browsers, setBrowsers] = useState<BrowserData[]>([])
+  const [referrers, setReferrers] = useState<ReferrerData[]>([])
+  const [pages, setPages] = useState<PageData[]>([])
+  const [realtime, setRealtime] = useState<{ count: number; sessions: RealtimeSession[] }>({
+    count: 0,
+    sessions: [],
+  })
   const [leads, setLeads] = useState<Lead[]>([])
-  const [leadTotal, setLeadTotal] = useState(0)
-  const [leadFilter, setLeadFilter] = useState('')
+  const [leadFilter, setLeadFilter] = useState<string>('ALL')
+  const [expandedLead, setExpandedLead] = useState<string | null>(null)
+  const [leadNotesDraft, setLeadNotesDraft] = useState<Record<string, string>>({})
 
-  // CMS data
-  const [projects, setProjects] = useState<Project[]>([])
-  const [experience, setExperience] = useState<Experience[]>([])
-  const [skills, setSkills] = useState<Skill[]>([])
-  const [posts, setPosts] = useState<BlogPost[]>([])
-
-  // Settings
-  const [settings, setSettings] = useState<Record<string, string>>({})
+  // CMS Data
+  const [settings, setSettings] = useState<Record<string, string>>({ ...DEFAULT_SETTINGS })
   const [settingsSaving, setSettingsSaving] = useState(false)
   const [settingsSaved, setSettingsSaved] = useState(false)
 
-  // CMS editing state
-  const [editingProject, setEditingProject] = useState<string | null>(null)  // id or 'new'
-  const [editingExp, setEditingExp] = useState<string | null>(null)
-  const [editingSkill, setEditingSkill] = useState<string | null>(null)
-  const [editingPost, setEditingPost] = useState<string | null>(null)
+  const [experience, setExperience] = useState<ExperienceItem[]>([])
+  const [projects, setProjects] = useState<ProjectItem[]>([])
+  const [skills, setSkills] = useState<SkillItem[]>([])
+  const [certifications, setCertifications] = useState<CertificationItem[]>([])
+  const [education, setEducation] = useState<EducationItem[]>([])
 
+  // Active CRUD forms
+  const [expForm, setExpForm] = useState<Partial<ExperienceItem> | 'new' | null>(null)
+  const [projForm, setProjForm] = useState<Partial<ProjectItem> | 'new' | null>(null)
+  const [skillForm, setSkillForm] = useState<Partial<SkillItem> | 'new' | null>(null)
+  const [certForm, setCertForm] = useState<Partial<CertificationItem> | 'new' | null>(null)
+  const [eduForm, setEduForm] = useState<Partial<EducationItem> | 'new' | null>(null)
+
+  // Security / System state
+  const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirm: '' })
+  const [pwSaving, setPwSaving] = useState(false)
+  const importInputRef = useRef<HTMLInputElement>(null)
   const realtimeInterval = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  const apiFetch = useCallback((path: string, opts?: RequestInit) => {
-    const t = token || localStorage.getItem('sk_admin_token')
-    return fetch(`${API}${path}`, {
-      ...opts,
-      headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json', ...(opts?.headers || {}) },
-    })
-  }, [token])
-
-  const fetchAnalytics = useCallback(async (t: string) => {
-    const headers = { Authorization: `Bearer ${t}` }
-    const [s, v, g, d, br, rf, pg, rt, l] = await Promise.all([
-      fetch(`${API}/dashboard/stats`, { headers }).then((r) => r.json()),
-      fetch(`${API}/dashboard/views-over-time`, { headers }).then((r) => r.json()),
-      fetch(`${API}/dashboard/geo`, { headers }).then((r) => r.json()),
-      fetch(`${API}/dashboard/devices`, { headers }).then((r) => r.json()),
-      fetch(`${API}/dashboard/browsers`, { headers }).then((r) => r.json()),
-      fetch(`${API}/dashboard/referrers`, { headers }).then((r) => r.json()),
-      fetch(`${API}/dashboard/pages`, { headers }).then((r) => r.json()),
-      fetch(`${API}/dashboard/realtime`, { headers }).then((r) => r.json()),
-      fetch(`${API}/dashboard/leads?limit=50`, { headers }).then((r) => r.json()),
-    ])
-    setStats(s); setViewsData(v); setGeoData(g); setDeviceData(d)
-    setBrowserData(br); setReferrerData(rf); setPageData(pg); setRealtime(rt)
-    setLeads(l.leads || []); setLeadTotal(l.total || 0)
+  // Initialize API base and check health
+  const checkHealth = useCallback(async (baseUrl: string) => {
+    if (!baseUrl) {
+      setApiHealth('offline')
+      return
+    }
+    setApiHealth('checking')
+    try {
+      const res = await fetch(`${baseUrl}/health`, { cache: 'no-store' })
+      if (!res.ok) {
+        setApiHealth('degraded')
+        return
+      }
+      const data = await res.json()
+      setApiHealth(data.db === 'ok' ? 'ok' : 'degraded')
+    } catch {
+      setApiHealth('offline')
+    }
   }, [])
 
-  const fetchCms = useCallback(async () => {
-    const [proj, exp, sk, bl] = await Promise.all([
-      apiFetch('/cms/projects').then((r) => r.json()),
-      apiFetch('/cms/experience').then((r) => r.json()),
-      apiFetch('/cms/skills').then((r) => r.json()),
-      apiFetch('/cms/posts?all=true').then((r) => r.json()),
-    ])
-    setProjects(Array.isArray(proj) ? proj : [])
-    setExperience(Array.isArray(exp) ? exp : [])
-    setSkills(Array.isArray(sk) ? sk : [])
-    setPosts(Array.isArray(bl) ? bl : [])
-    // Load settings
-    fetch(`${API}/settings`).then(r => r.json()).then(d => { if (d && typeof d === 'object') setSettings({ ...DEFAULT_SETTINGS, ...d }) }).catch(() => {})
-  }, [apiFetch])
+  useEffect(() => {
+    const resolved = getApiBase()
+    setApiBase(resolved)
+    setApiInput(resolved)
+    checkHealth(resolved)
+
+    const savedToken = window.localStorage.getItem('sk_admin_token')
+    if (savedToken) setToken(savedToken)
+  }, [checkHealth])
+
+  const authHeaders = useCallback(
+    (t: string) => ({
+      Authorization: `Bearer ${t}`,
+      'Content-Type': 'application/json',
+    }),
+    []
+  )
+
+  const logout = useCallback(() => {
+    window.localStorage.removeItem('sk_admin_token')
+    setToken(null)
+    if (realtimeInterval.current) clearInterval(realtimeInterval.current)
+  }, [])
+
+  const fetchAll = useCallback(
+    async (t: string, baseUrl: string) => {
+      if (!baseUrl) return
+      const h = authHeaders(t)
+      try {
+        const [
+          sRes,
+          vRes,
+          gRes,
+          dRes,
+          bRes,
+          rRes,
+          pgRes,
+          rtRes,
+          lRes,
+          pRes,
+          eRes,
+          skRes,
+          cRes,
+          edRes,
+          stRes,
+        ] = await Promise.all([
+          fetch(`${baseUrl}/dashboard/stats`, { headers: h }),
+          fetch(`${baseUrl}/dashboard/views-over-time`, { headers: h }),
+          fetch(`${baseUrl}/dashboard/geo`, { headers: h }),
+          fetch(`${baseUrl}/dashboard/devices`, { headers: h }),
+          fetch(`${baseUrl}/dashboard/browsers`, { headers: h }),
+          fetch(`${baseUrl}/dashboard/referrers`, { headers: h }),
+          fetch(`${baseUrl}/dashboard/pages`, { headers: h }),
+          fetch(`${baseUrl}/dashboard/realtime`, { headers: h }),
+          fetch(`${baseUrl}/dashboard/leads`, { headers: h }),
+          fetch(`${baseUrl}/cms/projects`, { headers: h }),
+          fetch(`${baseUrl}/cms/experience`, { headers: h }),
+          fetch(`${baseUrl}/cms/skills`, { headers: h }),
+          fetch(`${baseUrl}/cms/certifications`, { headers: h }),
+          fetch(`${baseUrl}/cms/education`, { headers: h }),
+          fetch(`${baseUrl}/settings`),
+        ])
+
+        if (sRes.status === 401) {
+          logout()
+          toast.error('Session expired — please sign in again.')
+          return
+        }
+
+        const [
+          s,
+          v,
+          g,
+          d,
+          b,
+          r,
+          pg,
+          rt,
+          l,
+          p,
+          e,
+          sk,
+          c,
+          ed,
+          st,
+        ] = await Promise.all([
+          sRes.json(),
+          vRes.json(),
+          gRes.json(),
+          dRes.json(),
+          bRes.json(),
+          rRes.json(),
+          pgRes.json(),
+          rtRes.json(),
+          lRes.json(),
+          pRes.json(),
+          eRes.json(),
+          skRes.json(),
+          cRes.json(),
+          edRes.json(),
+          stRes.json(),
+        ])
+
+        if (!s.error) setStats(s)
+        if (Array.isArray(v)) setViews(v)
+        if (Array.isArray(g)) setGeo(g)
+        if (Array.isArray(d)) setDevices(d)
+        if (Array.isArray(b)) setBrowsers(b)
+        if (Array.isArray(r)) setReferrers(r)
+        if (Array.isArray(pg)) setPages(pg)
+        if (rt && typeof rt.count === 'number') setRealtime(rt)
+        if (Array.isArray(l?.leads)) setLeads(l.leads)
+        if (Array.isArray(p)) setProjects(p)
+        if (Array.isArray(e)) setExperience(e)
+        if (Array.isArray(sk)) setSkills(sk)
+        if (Array.isArray(c)) setCertifications(c)
+        if (Array.isArray(ed)) setEducation(ed)
+        if (st && typeof st === 'object') {
+          setSettings({ ...DEFAULT_SETTINGS, ...st })
+        }
+      } catch {
+        toast.error('Unable to reach backend API.')
+      }
+    },
+    [authHeaders, logout]
+  )
 
   useEffect(() => {
-    const saved = localStorage.getItem('sk_admin_token')
-    if (saved) {
-      setToken(saved)
-      fetchAnalytics(saved)
-      fetchCms()
-    }
-  }, [fetchAnalytics, fetchCms])
+    if (!token || !apiBase) return
+    fetchAll(token, apiBase)
 
-  // Poll realtime every 30s
-  useEffect(() => {
-    if (!token) return
     realtimeInterval.current = setInterval(async () => {
-      const rt = await apiFetch('/dashboard/realtime').then((r) => r.json()).catch(() => null)
-      if (rt) setRealtime(rt)
-    }, 30000)
-    return () => { if (realtimeInterval.current) clearInterval(realtimeInterval.current) }
-  }, [token, apiFetch])
+      try {
+        const res = await fetch(`${apiBase}/dashboard/realtime`, {
+          headers: authHeaders(token),
+        })
+        if (res.ok) setRealtime(await res.json())
+      } catch {}
+    }, 30_000)
+
+    return () => {
+      if (realtimeInterval.current) clearInterval(realtimeInterval.current)
+    }
+  }, [token, apiBase, fetchAll, authHeaders])
+
+  const saveApiOverride = () => {
+    const cleaned = apiInput.trim().replace(/\/+$/, '')
+    if (cleaned) {
+      window.localStorage.setItem('sk_api_url_override', cleaned)
+    } else {
+      window.localStorage.removeItem('sk_api_url_override')
+    }
+    const resolved = getApiBase()
+    setApiBase(resolved)
+    checkHealth(resolved)
+    toast.success(resolved ? `API endpoint set to ${resolved}` : 'Cleared API override')
+  }
 
   const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault(); setLoading(true); setLoginError('')
+    e.preventDefault()
+    if (!apiBase) {
+      setAuthError('No API endpoint configured. Deploy apps/api on Railway or Vercel and set NEXT_PUBLIC_API_URL (or enter it below).')
+      return
+    }
+    setLoggingIn(true)
+    setAuthError('')
     try {
-      const res = await fetch(`${API}/auth/login`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(loginForm),
+      const res = await fetch(`${apiBase}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Login failed')
-      localStorage.setItem('sk_admin_token', data.token)
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Authentication failed')
+      window.localStorage.setItem('sk_admin_token', data.token)
       setToken(data.token)
-      fetchAnalytics(data.token)
-      fetchCms()
-    } catch (err: any) { setLoginError(err.message) }
-    finally { setLoading(false) }
+      setPassword('')
+      toast.success('Authenticated')
+    } catch (err: any) {
+      setAuthError(err?.message || 'Unable to connect to API')
+    } finally {
+      setLoggingIn(false)
+    }
   }
 
-  const handleLogout = () => { localStorage.removeItem('sk_admin_token'); setToken(null) }
-
-  const updateLeadStatus = async (id: string, status: string) => {
-    await apiFetch(`/dashboard/leads/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) })
-    setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, status } : l)))
+  // Generic CMS helper
+  const cmsMutate = async (method: string, path: string, body?: any) => {
+    if (!token || !apiBase) return
+    const res = await fetch(`${apiBase}/cms${path}`, {
+      method,
+      headers: authHeaders(token),
+      body: body ? JSON.stringify(body) : undefined,
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      toast.error(typeof err.error === 'string' ? err.error : 'Save failed — check inputs')
+      return false
+    }
+    await fetchAll(token, apiBase)
+    await refreshPublicContent()
+    toast.success('Changes published')
+    return true
   }
 
-  // CMS helpers
-  const cmsCreate = async (entity: string, data: any, setter: (items: any[]) => void, current: any[]) => {
-    const res = await apiFetch(`/cms/${entity}`, { method: 'POST', body: JSON.stringify(data) })
-    const item = await res.json()
-    setter([...current, item])
-  }
-  const cmsUpdate = async (entity: string, id: string, data: any, setter: (items: any[]) => void, current: any[]) => {
-    const res = await apiFetch(`/cms/${entity}/${id}`, { method: 'PUT', body: JSON.stringify(data) })
-    const item = await res.json()
-    setter(current.map((x) => (x.id === id ? item : x)))
-  }
-  const cmsDelete = async (entity: string, id: string, setter: (items: any[]) => void, current: any[]) => {
-    if (!confirm('Delete this item?')) return
-    await apiFetch(`/cms/${entity}/${id}`, { method: 'DELETE' })
-    setter(current.filter((x) => x.id !== id))
+  const saveSettings = async () => {
+    if (!token || !apiBase) return
+    setSettingsSaving(true)
+    try {
+      const entries = Object.entries(settings).map(([key, value]) => ({ key, value }))
+      const res = await fetch(`${apiBase}/settings`, {
+        method: 'PUT',
+        headers: authHeaders(token),
+        body: JSON.stringify(entries),
+      })
+      if (!res.ok) throw new Error()
+      setSettingsSaved(true)
+      setTimeout(() => setSettingsSaved(false), 3000)
+      await refreshPublicContent()
+      toast.success('Site settings updated')
+    } catch {
+      toast.error('Failed to save settings')
+    } finally {
+      setSettingsSaving(false)
+    }
   }
 
-  const maxViews = Math.max(...viewsData.map((d) => d.views), 1)
-
-  const statusColors: Record<string, string> = {
-    NEW: 'text-[#00ff7f] border-[#00ff7f]', READ: 'text-[#ffb800] border-[#ffb800]',
-    REPLIED: 'text-[#00d4ff] border-[#00d4ff]', ARCHIVED: 'text-[#4a7a5e] border-[#4a7a5e]',
+  const updateLead = async (id: string, patch: { status?: string; notes?: string }) => {
+    if (!token || !apiBase) return
+    const res = await fetch(`${apiBase}/dashboard/leads/${id}`, {
+      method: 'PATCH',
+      headers: authHeaders(token),
+      body: JSON.stringify(patch),
+    })
+    if (res.ok) {
+      const updated = await res.json()
+      setLeads((prev) => prev.map((l) => (l.id === id ? updated : l)))
+      toast.success('Lead updated')
+    }
   }
+
+  const deleteLead = async (id: string) => {
+    if (!token || !apiBase || !window.confirm('Delete this lead permanently?')) return
+    const res = await fetch(`${apiBase}/dashboard/leads/${id}`, {
+      method: 'DELETE',
+      headers: authHeaders(token),
+    })
+    if (res.ok) {
+      setLeads((prev) => prev.filter((l) => l.id !== id))
+      toast.success('Lead removed')
+    }
+  }
+
+  const changePassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!token || !apiBase) return
+    if (pwForm.newPassword.length < 10) {
+      toast.error('New password must be at least 10 characters.')
+      return
+    }
+    if (pwForm.newPassword !== pwForm.confirm) {
+      toast.error('New passwords do not match.')
+      return
+    }
+    setPwSaving(true)
+    try {
+      const res = await fetch(`${apiBase}/auth/change-password`, {
+        method: 'POST',
+        headers: authHeaders(token),
+        body: JSON.stringify({
+          currentPassword: pwForm.currentPassword,
+          newPassword: pwForm.newPassword,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Password update failed')
+      setPwForm({ currentPassword: '', newPassword: '', confirm: '' })
+      toast.success('Admin password updated')
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to update password')
+    } finally {
+      setPwSaving(false)
+    }
+  }
+
+  const exportBackup = async () => {
+    if (!token || !apiBase) return
+    const res = await fetch(`${apiBase}/cms/export`, { headers: authHeaders(token) })
+    if (!res.ok) return toast.error('Export failed')
+    const data = await res.json()
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `sagarkandel-backup-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+    toast.success('JSON backup downloaded')
+  }
+
+  const importBackup = async (file: File) => {
+    if (!token || !apiBase) return
+    try {
+      const parsed = JSON.parse(await file.text())
+      const res = await fetch(`${apiBase}/cms/import`, {
+        method: 'POST',
+        headers: authHeaders(token),
+        body: JSON.stringify(parsed),
+      })
+      if (!res.ok) throw new Error('Invalid backup format')
+      await fetchAll(token, apiBase)
+      await refreshPublicContent()
+      toast.success('Backup restored successfully')
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to import backup')
+    }
+  }
+
+  const seedDefaults = async (force: boolean) => {
+    if (force && !window.confirm('Overwrite all CMS entries with default 2025 resume data?')) {
+      return
+    }
+    await cmsMutate('POST', '/seed-defaults', { force })
+  }
+
+  // ── Login Gate ──────────────────────────────────────────────────────────────
 
   if (!token) {
     return (
-      <div className="min-h-screen bg-[#020c06] flex items-center justify-center p-4" style={{
-        backgroundImage: 'linear-gradient(rgba(0,255,127,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,127,0.02) 1px, transparent 1px)',
-        backgroundSize: '40px 40px'
-      }}>
-        <div className="w-full max-w-sm">
-          <div className="text-center mb-8">
-            <p className="text-[#00ff7f] font-mono text-2xl mb-1" style={{ textShadow: '0 0 20px rgba(0,255,127,0.5)' }}>SK_ADMIN</p>
-            <p className="text-[#4a7a5e] text-xs font-mono tracking-widest">SECURE ACCESS PORTAL</p>
-          </div>
-          <div className="bg-[#041209] border border-[#0d3320] p-8">
-            <p className="text-xs text-[#4a7a5e] font-mono mb-6"><span className="text-[#00ff7f]">$</span> sudo authenticate --admin</p>
+      <div className="hero-ambient flex min-h-screen items-center justify-center bg-bg px-6 py-12">
+        <div className="w-full max-w-md space-y-6">
+          <div className="infra-panel rounded-lg p-7 sm:p-8">
+            <div className="mb-6 flex items-center justify-between">
+              <div>
+                <p className="mono-label text-accent">SYS.ADMIN // CONSOLE</p>
+                <h1 className="display mt-1 text-2xl font-semibold text-ink">
+                  Portfolio Admin
+                </h1>
+              </div>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider ${
+                  apiHealth === 'ok'
+                    ? 'border-ok/30 bg-ok/10 text-ok'
+                    : apiHealth === 'checking'
+                    ? 'border-line/15 bg-bg text-muted'
+                    : 'border-warn/30 bg-warn/10 text-warn'
+                }`}
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                {apiHealth === 'ok'
+                  ? 'API Online'
+                  : apiHealth === 'checking'
+                  ? 'Checking…'
+                  : 'API Offline'}
+              </span>
+            </div>
+
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="text-xs text-[#4a7a5e] font-mono block mb-1">email</label>
-                <input type="email" required value={loginForm.email}
-                  onChange={(e) => setLoginForm({ ...loginForm, email: e.target.value })}
-                  className="w-full bg-[#020c06] border border-[#0d3320] text-[#b4ffda] font-mono text-sm px-3 py-2 focus:outline-none focus:border-[#00ff7f]" />
+                <label className="mono-label mb-1.5 block">Admin Email</label>
+                <input
+                  type="email"
+                  required
+                  autoComplete="username"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="admin@sagarkandel.com"
+                  className="input-field"
+                />
               </div>
               <div>
-                <label className="text-xs text-[#4a7a5e] font-mono block mb-1">password</label>
-                <input type="password" required value={loginForm.password}
-                  onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
-                  className="w-full bg-[#020c06] border border-[#0d3320] text-[#b4ffda] font-mono text-sm px-3 py-2 focus:outline-none focus:border-[#00ff7f]" />
+                <label className="mono-label mb-1.5 block">Password</label>
+                <input
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="input-field"
+                />
               </div>
-              {loginError && <p className="text-[#ff3333] text-xs font-mono">[ERROR] {loginError}</p>}
-              <button type="submit" disabled={loading}
-                className="w-full bg-transparent border border-[#00ff7f] text-[#00ff7f] font-mono text-xs tracking-widest uppercase py-3 hover:bg-[#00ff7f] hover:text-[#020c06] transition-all disabled:opacity-50">
-                {loading ? 'authenticating...' : 'login'}
+
+              {authError && (
+                <p className="rounded border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
+                  {authError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={loggingIn}
+                className="btn-primary w-full disabled:opacity-60"
+              >
+                {loggingIn ? 'Authenticating…' : 'Sign in to Console'}
               </button>
             </form>
+
+            {/* Optional API endpoint override for Railway / Vercel onboarding */}
+            <div className="mt-6 border-t border-line/10 pt-5">
+              <label className="mono-label mb-1.5 block">
+                Backend API Endpoint (Railway / Vercel)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  value={apiInput}
+                  onChange={(e) => setApiInput(e.target.value)}
+                  placeholder="https://your-api.up.railway.app"
+                  className="input-field font-mono text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={saveApiOverride}
+                  className="btn-secondary shrink-0 px-3 text-xs"
+                >
+                  Apply
+                </button>
+              </div>
+              <p className="mt-2 text-[11px] leading-relaxed text-muted">
+                Set <code className="text-ink-2">NEXT_PUBLIC_API_URL</code> in Cloudflare Pages for permanent connection, or test a Railway/Vercel URL here.
+              </p>
+            </div>
+          </div>
+
+          <div className="text-center">
+            <Link href="/" className="text-xs text-muted transition-colors hover:text-ink">
+              ← Return to sagarkandel.com
+            </Link>
           </div>
         </div>
       </div>
     )
   }
 
+  // ── Authenticated Admin Console ─────────────────────────────────────────────
+
+  const navItems: { id: AdminTab; label: string; icon: any; badge?: number }[] = [
+    { id: 'overview', label: 'Overview & Traffic', icon: Activity },
+    { id: 'leads', label: 'Leads Inbox', icon: Inbox, badge: stats?.leads.new || undefined },
+    { id: 'settings', label: 'Site Content & Theme', icon: Sliders },
+    { id: 'experience', label: 'Experience', icon: Briefcase, badge: experience.length || undefined },
+    { id: 'projects', label: 'Projects', icon: FolderGit2, badge: projects.length || undefined },
+    { id: 'skills', label: 'Skills', icon: Cpu, badge: skills.length || undefined },
+    { id: 'certifications', label: 'Certifications', icon: Award, badge: certifications.length || undefined },
+    { id: 'education', label: 'Education', icon: GraduationCap, badge: education.length || undefined },
+    { id: 'system', label: 'System & Security', icon: ShieldCheck },
+  ]
+
+  const filteredLeads =
+    leadFilter === 'ALL' ? leads : leads.filter((l) => l.status === leadFilter)
+
+  const maxView = Math.max(...views.map((v) => v.views), 1)
+
   return (
-    <div className="min-h-screen bg-[#020c06] text-[#b4ffda] font-mono" style={{
-      backgroundImage: 'linear-gradient(rgba(0,255,127,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,127,0.02) 1px, transparent 1px)',
-      backgroundSize: '40px 40px'
-    }}>
-      {/* Header */}
-      <div className="border-b border-[#0d3320] px-6 py-4 flex items-center justify-between">
-        <div>
-          <p className="text-[#00ff7f] text-lg" style={{ textShadow: '0 0 10px rgba(0,255,127,0.5)' }}>SK_DASHBOARD</p>
-          <p className="text-[#4a7a5e] text-xs tracking-widest">sagarkandel.com — analytics & content</p>
-        </div>
-        <div className="flex items-center gap-4">
-          {realtime.count > 0 && (
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 bg-[#00ff7f] rounded-full animate-pulse" />
-              <span className="text-xs text-[#00ff7f]">{realtime.count} live now</span>
-            </div>
-          )}
-          <a href="/" className="text-xs text-[#4a7a5e] hover:text-[#00ff7f] transition-colors">← portfolio</a>
-          <button onClick={handleLogout}
-            className="text-xs border border-[#4a7a5e] text-[#4a7a5e] px-3 py-1.5 hover:border-[#ff3333] hover:text-[#ff3333] transition-all">
-            logout
-          </button>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-6 py-8">
-        {/* Tabs */}
-        <div className="flex flex-wrap gap-2 mb-8">
-          <Tab label="overview" active={activeTab === 'overview'} onClick={() => setActiveTab('overview')} />
-          <Tab label="traffic" active={activeTab === 'traffic'} onClick={() => setActiveTab('traffic')} />
-          <Tab label="leads" active={activeTab === 'leads'} onClick={() => setActiveTab('leads')} badge={stats?.leads.new || undefined} />
-          <Tab label="projects" active={activeTab === 'projects'} onClick={() => setActiveTab('projects')} />
-          <Tab label="experience" active={activeTab === 'experience'} onClick={() => setActiveTab('experience')} />
-          <Tab label="skills" active={activeTab === 'skills'} onClick={() => setActiveTab('skills')} />
-          <Tab label="blog" active={activeTab === 'blog'} onClick={() => setActiveTab('blog')} />
-          <Tab label="settings" active={activeTab === 'settings'} onClick={() => setActiveTab('settings')} />
-        </div>
-
-        {/* ── Overview ── */}
-        {activeTab === 'overview' && (
-          <>
-            {stats && (
-              <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
-                <StatCard label="LIVE VISITORS" value={realtime.count} highlight />
-                <StatCard label="VIEWS TODAY" value={stats.pageViews.today} sub={`${stats.pageViews.week} this week`} />
-                <StatCard label="VIEWS THIS MONTH" value={stats.pageViews.month} sub={`${stats.pageViews.total} total`} />
-                <StatCard label="LEADS" value={stats.leads.total} sub={`${stats.leads.new} unread`} />
-                <StatCard label="RESUME DOWNLOADS" value={stats.resumeDownloads.total} sub={`${stats.resumeDownloads.month} this month`} />
-              </div>
-            )}
-
-            {/* 30-day chart */}
-            <div className="bg-[#041209] border border-[#0d3320] p-6 mb-6">
-              <p className="text-xs text-[#4a7a5e] tracking-widest mb-6">
-                <span className="text-[#00ff7f]">// </span>PAGE VIEWS — LAST 30 DAYS
+    <div className="min-h-screen bg-bg text-ink">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-40 border-b border-line/10 bg-bg/90 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <span className="flex h-7 w-7 items-center justify-center rounded border border-line/15 bg-panel font-mono text-[11px] font-semibold text-accent">
+              SK
+            </span>
+            <div>
+              <p className="font-display text-sm font-semibold leading-none text-ink">
+                Admin Control Plane
               </p>
-              <div className="flex items-end gap-1 h-40">
-                {viewsData.map((d, i) => (
-                  <div key={i} className="flex-1 flex flex-col items-center group">
-                    <div className="w-full bg-[#00ff7f]/20 hover:bg-[#00ff7f]/40 transition-all relative"
-                      style={{ height: `${(d.views / maxViews) * 100}%`, minHeight: d.views > 0 ? '4px' : '0' }}>
-                      {d.views > 0 && (
-                        <div className="absolute -top-6 left-1/2 -translate-x-1/2 text-[10px] text-[#00ff7f] opacity-0 group-hover:opacity-100 whitespace-nowrap">
-                          {d.views}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <div className="flex justify-between mt-2">
-                <span className="text-[10px] text-[#4a7a5e]">{viewsData[0]?.date}</span>
-                <span className="text-[10px] text-[#4a7a5e]">{viewsData[viewsData.length - 1]?.date}</span>
-              </div>
-            </div>
-
-            <div className="grid md:grid-cols-3 gap-6">
-              <div className="bg-[#041209] border border-[#0d3320] p-6">
-                <p className="text-xs text-[#4a7a5e] tracking-widest mb-4"><span className="text-[#00ff7f]">// </span>TOP COUNTRIES</p>
-                <BarList items={geoData.slice(0, 8)} labelKey="country" valueKey="count" />
-              </div>
-              <div className="bg-[#041209] border border-[#0d3320] p-6">
-                <p className="text-xs text-[#4a7a5e] tracking-widest mb-4"><span className="text-[#00ff7f]">// </span>DEVICES</p>
-                <BarList items={deviceData} labelKey="device" valueKey="count" />
-              </div>
-              <div className="bg-[#041209] border border-[#0d3320] p-6">
-                <p className="text-xs text-[#4a7a5e] tracking-widest mb-4"><span className="text-[#00ff7f]">// </span>BROWSERS</p>
-                <BarList items={browserData} labelKey="browser" valueKey="count" />
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* ── Traffic ── */}
-        {activeTab === 'traffic' && (
-          <div className="space-y-6">
-            {/* Page breakdown */}
-            <div className="bg-[#041209] border border-[#0d3320] p-6">
-              <p className="text-xs text-[#4a7a5e] tracking-widest mb-4"><span className="text-[#00ff7f]">// </span>TOP PAGES</p>
-              <div className="space-y-3">
-                {pageData.map((p, i) => {
-                  const max = pageData[0]?.total || 1
-                  return (
-                    <div key={i} className="flex items-center gap-3">
-                      <span className="text-xs text-[#4a7a5e] w-5 text-right">{i + 1}</span>
-                      <span className="text-xs text-[#b4ffda] w-32 truncate">{p.page}</span>
-                      <div className="flex-1 h-1 bg-[#0d3320]">
-                        <div className="h-full bg-[#00ff7f]" style={{ width: `${(p.total / max) * 100}%` }} />
-                      </div>
-                      <span className="text-xs text-[#00ff7f] w-12 text-right">{p.total} total</span>
-                      <span className="text-xs text-[#4a7a5e] w-16 text-right">{p.month} / 30d</span>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* Referrers */}
-            <div className="bg-[#041209] border border-[#0d3320] p-6">
-              <p className="text-xs text-[#4a7a5e] tracking-widest mb-4"><span className="text-[#00ff7f]">// </span>TOP REFERRERS</p>
-              <BarList items={referrerData} labelKey="referrer" valueKey="count" />
-            </div>
-
-            {/* Live sessions */}
-            <div className="bg-[#041209] border border-[#0d3320] p-6">
-              <p className="text-xs text-[#4a7a5e] tracking-widest mb-4">
-                <span className="text-[#00ff7f]">// </span>ACTIVE SESSIONS (last 5 min)
-                <span className="ml-3 text-[#00ff7f]">{realtime.count} active</span>
+              <p className="mt-0.5 font-mono text-[10px] text-muted">
+                {apiBase || 'Not connected'}
               </p>
-              {realtime.sessions.length === 0 ? (
-                <p className="text-xs text-[#4a7a5e]">no active sessions</p>
-              ) : (
-                <div className="space-y-2">
-                  {realtime.sessions.map((s, i) => (
-                    <div key={i} className="flex items-center gap-4 text-xs">
-                      <span className="w-2 h-2 bg-[#00ff7f] rounded-full animate-pulse" />
-                      <span className="text-[#b4ffda]">{s.page}</span>
-                      <span className="text-[#4a7a5e]">{s.device || 'unknown'}</span>
-                      <span className="text-[#4a7a5e]">{s.country || '—'}</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <span className="hidden items-center gap-1.5 rounded border border-ok/25 bg-ok/10 px-2.5 py-1 font-mono text-[11px] text-ok sm:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-ok" />
+              {realtime.count} live
+            </span>
+            <button
+              type="button"
+              onClick={() => fetchAll(token, apiBase)}
+              className="btn-ghost"
+              title="Refresh data"
+            >
+              <RefreshCw size={14} />
+            </button>
+            <Link href="/" target="_blank" className="btn-secondary px-3 py-1.5 text-xs">
+              Live Site <ExternalLink size={12} />
+            </Link>
+            <button type="button" onClick={logout} className="btn-ghost text-danger hover:text-danger">
+              <LogOut size={14} /> <span className="hidden sm:inline">Sign out</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div className="mx-auto grid max-w-[1440px] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
+        {/* Sidebar Navigation */}
+        <aside className="lg:col-span-3 xl:col-span-2">
+          <nav className="flex gap-1.5 overflow-x-auto pb-2 lg:sticky lg:top-20 lg:flex-col lg:overflow-visible lg:pb-0">
+            {navItems.map((item) => {
+              const Icon = item.icon
+              const active = activeTab === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`flex shrink-0 items-center justify-between gap-2.5 rounded-md px-3 py-2 text-left text-xs font-medium transition-colors ${
+                    active
+                      ? 'bg-panel text-ink ring-1 ring-line/15'
+                      : 'text-ink-2 hover:bg-surface hover:text-ink'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon size={14} className={active ? 'text-accent' : 'text-muted'} />
+                    {item.label}
+                  </span>
+                  {item.badge !== undefined && (
+                    <span className="rounded bg-bg px-1.5 py-0.5 font-mono text-[10px] text-ink-2">
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </nav>
+        </aside>
+
+        {/* Main Workspace */}
+        <main className="min-w-0 lg:col-span-9 xl:col-span-10">
+          {/* OVERVIEW & TRAFFIC */}
+          {activeTab === 'overview' && (
+            <div className="space-y-6">
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <MetricCard
+                  label="Active Visitors (5m)"
+                  value={realtime.count}
+                  sub="Auto-refreshes every 30s"
+                  accent
+                />
+                <MetricCard
+                  label="Page Views"
+                  value={stats?.pageViews.total ?? 0}
+                  sub={`Today: ${stats?.pageViews.today ?? 0} · 7d: ${stats?.pageViews.week ?? 0} · 30d: ${stats?.pageViews.month ?? 0}`}
+                />
+                <MetricCard
+                  label="Contact Leads"
+                  value={stats?.leads.total ?? 0}
+                  sub={`${stats?.leads.new ?? 0} unread`}
+                />
+                <MetricCard
+                  label="Résumé Views / Downloads"
+                  value={stats?.resumeDownloads.total ?? 0}
+                  sub={`Last 30 days: ${stats?.resumeDownloads.month ?? 0}`}
+                />
+              </div>
+
+              {/* 30-day traffic bar chart */}
+              <div className="infra-panel rounded-lg p-6">
+                <div className="mb-4 flex items-center justify-between">
+                  <p className="mono-label text-accent">Page Views — Last 30 Days</p>
+                  <span className="font-mono text-xs text-muted">Peak: {maxView}/day</span>
+                </div>
+                <div className="flex h-36 items-end gap-1">
+                  {views.map((v) => (
+                    <div
+                      key={v.date}
+                      title={`${v.date}: ${v.views} views`}
+                      className="group relative flex flex-1 flex-col items-center justify-end"
+                      style={{ height: '100%' }}
+                    >
+                      <div
+                        className="w-full rounded-t bg-accent/70 transition-colors group-hover:bg-accent"
+                        style={{
+                          height: `${Math.max((v.views / maxView) * 100, v.views > 0 ? 6 : 2)}%`,
+                        }}
+                      />
                     </div>
                   ))}
+                </div>
+              </div>
+
+              <div className="grid gap-6 md:grid-cols-2">
+                <div className="infra-panel rounded-lg p-6">
+                  <p className="mono-label mb-4 text-accent">Top Pages</p>
+                  <BarList items={pages} labelKey="page" valueKey="total" />
+                </div>
+                <div className="infra-panel rounded-lg p-6">
+                  <p className="mono-label mb-4 text-accent">Top Referrers</p>
+                  <BarList items={referrers} labelKey="referrer" valueKey="count" />
+                </div>
+                <div className="infra-panel rounded-lg p-6">
+                  <p className="mono-label mb-4 text-accent">Top Countries</p>
+                  <BarList items={geo} labelKey="country" valueKey="count" />
+                </div>
+                <div className="infra-panel rounded-lg p-6">
+                  <p className="mono-label mb-4 text-accent">Devices & Browsers</p>
+                  <div className="space-y-5">
+                    <BarList items={devices} labelKey="device" valueKey="count" />
+                    <div className="border-t border-line/10 pt-4">
+                      <BarList items={browsers} labelKey="browser" valueKey="count" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* LEADS INBOX */}
+          {activeTab === 'leads' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="display text-xl font-semibold">Leads Inbox ({filteredLeads.length})</h2>
+                <div className="flex flex-wrap gap-1.5">
+                  {['ALL', 'NEW', 'READ', 'REPLIED', 'ARCHIVED'].map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setLeadFilter(st)}
+                      className={`rounded border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                        leadFilter === st
+                          ? 'border-accent/60 bg-accent/10 text-accent'
+                          : 'border-line/10 bg-surface text-muted hover:text-ink'
+                      }`}
+                    >
+                      {st}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {filteredLeads.length === 0 ? (
+                <div className="infra-panel rounded-lg p-10 text-center text-sm text-muted">
+                  No leads matching filter.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {filteredLeads.map((lead) => {
+                    const open = expandedLead === lead.id
+                    return (
+                      <div key={lead.id} className="infra-panel rounded-lg p-5">
+                        <div className="flex flex-wrap items-start justify-between gap-4">
+                          <button
+                            type="button"
+                            onClick={() => setExpandedLead(open ? null : lead.id)}
+                            className="text-left"
+                          >
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span
+                                className={`rounded border px-2 py-0.5 font-mono text-[10px] ${
+                                  lead.status === 'NEW'
+                                    ? 'border-accent/40 bg-accent/10 text-accent'
+                                    : lead.status === 'REPLIED'
+                                    ? 'border-ok/30 bg-ok/10 text-ok'
+                                    : 'border-line/12 bg-bg text-muted'
+                                }`}
+                              >
+                                {lead.status}
+                              </span>
+                              <span className="font-display text-sm font-semibold text-ink">
+                                {lead.subject}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-xs text-ink-2">
+                              {lead.name} · {lead.email}
+                              {lead.country ? ` · ${lead.country}` : ''} ·{' '}
+                              {new Date(lead.createdAt).toLocaleString()}
+                            </p>
+                          </button>
+
+                          <div className="flex items-center gap-2">
+                            <select
+                              value={lead.status}
+                              onChange={(e) => updateLead(lead.id, { status: e.target.value })}
+                              className="input-field py-1 font-mono text-xs"
+                            >
+                              <option value="NEW">NEW</option>
+                              <option value="READ">READ</option>
+                              <option value="REPLIED">REPLIED</option>
+                              <option value="ARCHIVED">ARCHIVED</option>
+                            </select>
+                            <a
+                              href={`mailto:${lead.email}?subject=${encodeURIComponent(`Re: ${lead.subject}`)}`}
+                              className="btn-secondary px-3 py-1.5 text-xs"
+                            >
+                              Reply
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => deleteLead(lead.id)}
+                              className="btn-ghost text-danger"
+                              aria-label="Delete lead"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+
+                        {open && (
+                          <div className="mt-4 space-y-3 border-t border-line/10 pt-4">
+                            <p className="whitespace-pre-wrap rounded border border-line/10 bg-bg/70 p-4 text-sm leading-relaxed text-ink-2">
+                              {lead.message}
+                            </p>
+                            <div className="flex gap-2">
+                              <input
+                                type="text"
+                                placeholder="Private internal notes…"
+                                value={leadNotesDraft[lead.id] ?? lead.notes ?? ''}
+                                onChange={(e) =>
+                                  setLeadNotesDraft({ ...leadNotesDraft, [lead.id]: e.target.value })
+                                }
+                                className="input-field text-xs"
+                              />
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateLead(lead.id, {
+                                    notes: leadNotesDraft[lead.id] ?? lead.notes ?? '',
+                                  })
+                                }
+                                className="btn-secondary shrink-0 text-xs"
+                              >
+                                Save Note
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
                 </div>
               )}
             </div>
-          </div>
-        )}
+          )}
 
-        {/* ── Leads ── */}
-        {activeTab === 'leads' && (
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-xs text-[#4a7a5e]"><span className="text-[#00ff7f]">{leadTotal}</span> total leads</p>
-              <div className="flex gap-2">
-                {['', 'NEW', 'READ', 'REPLIED', 'ARCHIVED'].map((s) => (
-                  <button key={s} onClick={() => setLeadFilter(s)}
-                    className={`text-xs px-3 py-1 border transition-all ${leadFilter === s ? 'border-[#00ff7f] text-[#00ff7f]' : 'border-[#0d3320] text-[#4a7a5e] hover:border-[#00ff7f]/50'}`}>
-                    {s || 'ALL'}
-                  </button>
+          {/* SITE CONTENT & THEME SETTINGS */}
+          {activeTab === 'settings' && (
+            <SettingsEditor
+              settings={settings}
+              onChange={(k, v) => setSettings((prev) => ({ ...prev, [k]: v }))}
+              onSave={saveSettings}
+              saving={settingsSaving}
+              savedNotice={settingsSaved}
+            />
+          )}
+
+          {/* EXPERIENCE CRUD */}
+          {activeTab === 'experience' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="display text-xl font-semibold">Experience ({experience.length})</h2>
+                <button type="button" onClick={() => setExpForm('new')} className="btn-primary text-xs">
+                  <Plus size={14} /> Add Role
+                </button>
+              </div>
+              {expForm && (
+                <ExperienceForm
+                  initial={expForm === 'new' ? undefined : expForm}
+                  onCancel={() => setExpForm(null)}
+                  onSave={async (data) => {
+                    const ok =
+                      expForm === 'new'
+                        ? await cmsMutate('POST', '/experience', data)
+                        : await cmsMutate('PUT', `/experience/${expForm.id}`, data)
+                    if (ok) setExpForm(null)
+                  }}
+                />
+              )}
+              <div className="space-y-3">
+                {experience.map((exp) => (
+                  <div key={exp.id} className="infra-panel flex flex-wrap items-start justify-between gap-4 rounded-lg p-5">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-mono text-xs text-accent">
+                        {exp.startDate} — {exp.endDate || 'Present'} {exp.location ? `· ${exp.location}` : ''}
+                      </p>
+                      <h3 className="mt-1 font-display text-base font-semibold text-ink">
+                        {exp.role} · <span className="text-ink-2">{exp.company}</span>
+                      </h3>
+                      <p className="mt-2 line-clamp-2 text-xs text-muted">{exp.description}</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => setExpForm(exp)} className="btn-secondary px-3 py-1.5 text-xs">
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => window.confirm('Delete role?') && cmsMutate('DELETE', `/experience/${exp.id}`)}
+                        className="btn-ghost text-danger"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
                 ))}
               </div>
             </div>
-            <div className="space-y-3">
-              {leads.filter((l) => !leadFilter || l.status === leadFilter).map((lead) => (
-                <div key={lead.id} className="bg-[#041209] border border-[#0d3320] p-5">
-                  <div className="flex items-start justify-between gap-4 mb-3">
-                    <div>
-                      <div className="flex items-center gap-3 mb-1">
-                        <span className="text-[#00ff7f] text-sm">{lead.name}</span>
-                        <span className={`text-[10px] border px-2 py-0.5 ${statusColors[lead.status] || 'text-[#4a7a5e] border-[#4a7a5e]'}`}>{lead.status}</span>
+          )}
+
+          {/* PROJECTS CRUD */}
+          {activeTab === 'projects' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="display text-xl font-semibold">Architecture & Projects ({projects.length})</h2>
+                <button type="button" onClick={() => setProjForm('new')} className="btn-primary text-xs">
+                  <Plus size={14} /> Add Project
+                </button>
+              </div>
+              {projForm && (
+                <ProjectForm
+                  initial={projForm === 'new' ? undefined : projForm}
+                  onCancel={() => setProjForm(null)}
+                  onSave={async (data) => {
+                    const ok =
+                      projForm === 'new'
+                        ? await cmsMutate('POST', '/projects', data)
+                        : await cmsMutate('PUT', `/projects/${projForm.id}`, data)
+                    if (ok) setProjForm(null)
+                  }}
+                />
+              )}
+              <div className="space-y-3">
+                {projects.map((p) => (
+                  <div key={p.id} className="infra-panel flex flex-wrap items-start justify-between gap-4 rounded-lg p-5">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-[11px] text-accent">{p.category}</span>
+                        {p.featured && <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[10px] text-accent">Featured</span>}
+                        {!p.published && <span className="rounded bg-warn/15 px-1.5 py-0.5 font-mono text-[10px] text-warn">Draft</span>}
                       </div>
-                      <p className="text-[#4a7a5e] text-xs">{lead.email} · {lead.country || 'Unknown'} · {new Date(lead.createdAt).toLocaleDateString()}</p>
+                      <h3 className="mt-1 font-display text-base font-semibold text-ink">{p.title}</h3>
+                      <p className="mt-1 text-xs text-ink-2">{p.description}</p>
                     </div>
                     <div className="flex gap-2">
-                      {['READ', 'REPLIED', 'ARCHIVED'].map((s) => (
-                        <button key={s} onClick={() => updateLeadStatus(lead.id, s)}
-                          className="text-[10px] border border-[#0d3320] text-[#4a7a5e] px-2 py-1 hover:border-[#00ff7f] hover:text-[#00ff7f] transition-all">
-                          {s}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <p className="text-[#ffb800] text-xs mb-2">Subject: {lead.subject}</p>
-                  <p className="text-[#b4ffda]/70 text-sm leading-relaxed">{lead.message}</p>
-                  <div className="mt-3 pt-3 border-t border-[#0d3320]">
-                    <a href={`mailto:${lead.email}?subject=Re: ${lead.subject}`} className="text-xs text-[#00ff7f] hover:underline">→ Reply via email</a>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* ── Projects CMS ── */}
-        {activeTab === 'projects' && (
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <p className="text-xs text-[#4a7a5e]"><span className="text-[#00ff7f]">{projects.length}</span> projects</p>
-              <button onClick={() => setEditingProject('new')}
-                className="text-xs border border-[#00ff7f] text-[#00ff7f] px-4 py-2 hover:bg-[#00ff7f] hover:text-[#020c06] transition-all">
-                + new project
-              </button>
-            </div>
-            {editingProject === 'new' && (
-              <ProjectForm
-                onSave={async (data) => { await cmsCreate('projects', data, setProjects, projects); setEditingProject(null) }}
-                onCancel={() => setEditingProject(null)}
-              />
-            )}
-            {projects.map((p) => (
-              <div key={p.id}>
-                {editingProject === p.id ? (
-                  <ProjectForm initial={p}
-                    onSave={async (data) => { await cmsUpdate('projects', p.id, data, setProjects, projects); setEditingProject(null) }}
-                    onCancel={() => setEditingProject(null)}
-                  />
-                ) : (
-                  <div className="bg-[#041209] border border-[#0d3320] p-5 flex items-start justify-between gap-4">
-                    <div>
-                      <div className="flex items-center gap-3 mb-1">
-                        <span className="text-[#00ff7f] text-sm">{p.title}</span>
-                        {p.featured && <span className="text-[10px] border border-[#ffb800] text-[#ffb800] px-2 py-0.5">FEATURED</span>}
-                        {!p.published && <span className="text-[10px] border border-[#4a7a5e] text-[#4a7a5e] px-2 py-0.5">DRAFT</span>}
-                      </div>
-                      <p className="text-[#b4ffda]/70 text-xs mb-2">{p.description}</p>
-                      <div className="flex flex-wrap gap-1">
-                        {p.tech.map((t) => <span key={t} className="text-[10px] bg-[#0d3320] text-[#4a7a5e] px-2 py-0.5">{t}</span>)}
-                      </div>
-                    </div>
-                    <div className="flex gap-2 shrink-0">
-                      <button onClick={() => setEditingProject(p.id)} className="text-[10px] border border-[#0d3320] text-[#4a7a5e] px-3 py-1.5 hover:border-[#00ff7f] hover:text-[#00ff7f] transition-all">edit</button>
-                      <button onClick={() => cmsDelete('projects', p.id, setProjects, projects)} className="text-[10px] border border-[#0d3320] text-[#4a7a5e] px-3 py-1.5 hover:border-[#ff3333] hover:text-[#ff3333] transition-all">delete</button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* ── Experience CMS ── */}
-        {activeTab === 'experience' && (
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <p className="text-xs text-[#4a7a5e]"><span className="text-[#00ff7f]">{experience.length}</span> entries</p>
-              <button onClick={() => setEditingExp('new')}
-                className="text-xs border border-[#00ff7f] text-[#00ff7f] px-4 py-2 hover:bg-[#00ff7f] hover:text-[#020c06] transition-all">
-                + new entry
-              </button>
-            </div>
-            {editingExp === 'new' && (
-              <ExperienceForm
-                onSave={async (data) => { await cmsCreate('experience', data, setExperience, experience); setEditingExp(null) }}
-                onCancel={() => setEditingExp(null)}
-              />
-            )}
-            {experience.map((e) => (
-              <div key={e.id}>
-                {editingExp === e.id ? (
-                  <ExperienceForm initial={e}
-                    onSave={async (data) => { await cmsUpdate('experience', e.id, data, setExperience, experience); setEditingExp(null) }}
-                    onCancel={() => setEditingExp(null)}
-                  />
-                ) : (
-                  <div className="bg-[#041209] border border-[#0d3320] p-5 flex items-start justify-between gap-4">
-                    <div>
-                      <div className="flex items-center gap-3 mb-1">
-                        <span className="text-[#00ff7f] text-sm">{e.role}</span>
-                        <span className="text-[#4a7a5e] text-xs">@ {e.company}</span>
-                      </div>
-                      <p className="text-[#4a7a5e] text-xs mb-2">{e.startDate} — {e.endDate || 'Present'}</p>
-                      <p className="text-[#b4ffda]/70 text-xs mb-2">{e.description}</p>
-                      <div className="flex flex-wrap gap-1">
-                        {e.tech.map((t) => <span key={t} className="text-[10px] bg-[#0d3320] text-[#4a7a5e] px-2 py-0.5">{t}</span>)}
-                      </div>
-                    </div>
-                    <div className="flex gap-2 shrink-0">
-                      <button onClick={() => setEditingExp(e.id)} className="text-[10px] border border-[#0d3320] text-[#4a7a5e] px-3 py-1.5 hover:border-[#00ff7f] hover:text-[#00ff7f] transition-all">edit</button>
-                      <button onClick={() => cmsDelete('experience', e.id, setExperience, experience)} className="text-[10px] border border-[#0d3320] text-[#4a7a5e] px-3 py-1.5 hover:border-[#ff3333] hover:text-[#ff3333] transition-all">delete</button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* ── Skills CMS ── */}
-        {activeTab === 'skills' && (
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <p className="text-xs text-[#4a7a5e]"><span className="text-[#00ff7f]">{skills.length}</span> skills across {new Set(skills.map((s) => s.category)).size} categories</p>
-              <button onClick={() => setEditingSkill('new')}
-                className="text-xs border border-[#00ff7f] text-[#00ff7f] px-4 py-2 hover:bg-[#00ff7f] hover:text-[#020c06] transition-all">
-                + new skill
-              </button>
-            </div>
-            {editingSkill === 'new' && (
-              <SkillForm
-                onSave={async (data) => { await cmsCreate('skills', data, setSkills, skills); setEditingSkill(null) }}
-                onCancel={() => setEditingSkill(null)}
-              />
-            )}
-            {/* Group by category */}
-            {Array.from(new Set(skills.map((s) => s.category))).map((cat) => (
-              <div key={cat} className="bg-[#041209] border border-[#0d3320] p-5">
-                <p className="text-xs text-[#4a7a5e] tracking-widest mb-4"><span className="text-[#00ff7f]">// </span>{cat.toUpperCase()}</p>
-                <div className="space-y-3">
-                  {skills.filter((s) => s.category === cat).map((sk) => (
-                    <div key={sk.id}>
-                      {editingSkill === sk.id ? (
-                        <SkillForm initial={sk}
-                          onSave={async (data) => { await cmsUpdate('skills', sk.id, data, setSkills, skills); setEditingSkill(null) }}
-                          onCancel={() => setEditingSkill(null)}
-                        />
-                      ) : (
-                        <div className="flex items-center gap-4">
-                          <span className="text-xs text-[#b4ffda] w-32">{sk.name}</span>
-                          <div className="flex-1 h-1 bg-[#0d3320]">
-                            <div className="h-full bg-[#00ff7f]/60" style={{ width: `${sk.level}%` }} />
-                          </div>
-                          <span className="text-xs text-[#4a7a5e] w-10 text-right">{sk.level}%</span>
-                          <button onClick={() => setEditingSkill(sk.id)} className="text-[10px] text-[#4a7a5e] hover:text-[#00ff7f] transition-colors">edit</button>
-                          <button onClick={() => cmsDelete('skills', sk.id, setSkills, skills)} className="text-[10px] text-[#4a7a5e] hover:text-[#ff3333] transition-colors">del</button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* ── Blog CMS ── */}
-        {activeTab === 'blog' && (
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <p className="text-xs text-[#4a7a5e]">
-                <span className="text-[#00ff7f]">{posts.filter((p) => p.published).length}</span> published · {posts.filter((p) => !p.published).length} drafts
-              </p>
-              <button onClick={() => setEditingPost('new')}
-                className="text-xs border border-[#00ff7f] text-[#00ff7f] px-4 py-2 hover:bg-[#00ff7f] hover:text-[#020c06] transition-all">
-                + new post
-              </button>
-            </div>
-            {editingPost === 'new' && (
-              <PostForm
-                onSave={async (data) => { await cmsCreate('posts', data, setPosts, posts); setEditingPost(null) }}
-                onCancel={() => setEditingPost(null)}
-              />
-            )}
-            {posts.map((p) => (
-              <div key={p.id}>
-                {editingPost === p.id ? (
-                  <PostForm initial={p}
-                    onSave={async (data) => { await cmsUpdate('posts', p.id, data, setPosts, posts); setEditingPost(null) }}
-                    onCancel={() => setEditingPost(null)}
-                  />
-                ) : (
-                  <div className="bg-[#041209] border border-[#0d3320] p-5 flex items-start justify-between gap-4">
-                    <div>
-                      <div className="flex items-center gap-3 mb-1">
-                        <span className="text-[#00ff7f] text-sm">{p.title}</span>
-                        <span className={`text-[10px] border px-2 py-0.5 ${p.published ? 'border-[#00ff7f] text-[#00ff7f]' : 'border-[#4a7a5e] text-[#4a7a5e]'}`}>
-                          {p.published ? 'PUBLISHED' : 'DRAFT'}
-                        </span>
-                      </div>
-                      <p className="text-[#4a7a5e] text-xs mb-2">/{p.slug} · {new Date(p.createdAt).toLocaleDateString()}</p>
-                      <p className="text-[#b4ffda]/70 text-xs mb-2">{p.excerpt}</p>
-                      <div className="flex flex-wrap gap-1">
-                        {p.tags.map((t) => <span key={t} className="text-[10px] bg-[#0d3320] text-[#4a7a5e] px-2 py-0.5">{t}</span>)}
-                      </div>
-                    </div>
-                    <div className="flex gap-2 shrink-0">
-                      <button onClick={() => setEditingPost(p.id)} className="text-[10px] border border-[#0d3320] text-[#4a7a5e] px-3 py-1.5 hover:border-[#00ff7f] hover:text-[#00ff7f] transition-all">edit</button>
-                      <button onClick={() => cmsDelete('posts', p.id, setPosts, posts)} className="text-[10px] border border-[#0d3320] text-[#4a7a5e] px-3 py-1.5 hover:border-[#ff3333] hover:text-[#ff3333] transition-all">delete</button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* ── Settings ── */}
-        {activeTab === 'settings' && (
-          <div className="space-y-8">
-            {(() => {
-              const field = (key: string, label: string, multiline = false, rows = 3) => (
-                <div key={key}>
-                  <label className="block text-xs font-mono text-[#4a7a5e] mb-1 uppercase tracking-widest">{label}</label>
-                  {multiline ? (
-                    <textarea
-                      rows={rows}
-                      value={settings[key] || ''}
-                      onChange={e => setSettings(s => ({ ...s, [key]: e.target.value }))}
-                      className="w-full bg-[#041209] border border-[#0d3320] text-[#b4ffda] text-sm font-mono p-3 focus:outline-none focus:border-[#00ff7f] resize-none"
-                    />
-                  ) : (
-                    <input
-                      type="text"
-                      value={settings[key] || ''}
-                      onChange={e => setSettings(s => ({ ...s, [key]: e.target.value }))}
-                      className="w-full bg-[#041209] border border-[#0d3320] text-[#b4ffda] text-sm font-mono p-3 focus:outline-none focus:border-[#00ff7f]"
-                    />
-                  )}
-                </div>
-              )
-
-              const saveSettings = async () => {
-                setSettingsSaving(true)
-                const entries = Object.entries(settings).map(([key, value]) => ({ key, value }))
-                await apiFetch('/settings', { method: 'PUT', body: JSON.stringify(entries) })
-                setSettingsSaving(false)
-                setSettingsSaved(true)
-                setTimeout(() => setSettingsSaved(false), 2000)
-              }
-
-              return (
-                <>
-                  <div className="bg-[#041209] border border-[#0d3320] p-6">
-                    <p className="text-[#00ff7f] text-xs font-mono tracking-widest mb-6">// HERO SECTION</p>
-                    <div className="grid sm:grid-cols-2 gap-4">
-                      {field('hero_name', 'Name')}
-                      {field('hero_role', 'Role / Title')}
-                      {field('hero_location', 'Location')}
-                      {field('hero_employer', 'Employer')}
-                      {field('hero_timezone', 'Timezone')}
-                      {field('hero_available_text', 'Available badge text')}
-                    </div>
-                    <div className="mt-4 flex items-center gap-4">
-                      <label className="text-xs font-mono text-[#4a7a5e] uppercase tracking-widest">Available badge</label>
+                      <button type="button" onClick={() => setProjForm(p)} className="btn-secondary px-3 py-1.5 text-xs">
+                        Edit
+                      </button>
                       <button
-                        onClick={() => setSettings(s => ({ ...s, hero_available: s.hero_available === 'true' ? 'false' : 'true' }))}
-                        className={`text-xs border px-4 py-1.5 font-mono transition-all ${settings.hero_available === 'false' ? 'border-[#4a7a5e] text-[#4a7a5e]' : 'border-[#00ff7f] text-[#00ff7f]'}`}
+                        type="button"
+                        onClick={() => window.confirm('Delete project?') && cmsMutate('DELETE', `/projects/${p.id}`)}
+                        className="btn-ghost text-danger"
                       >
-                        {settings.hero_available === 'false' ? 'HIDDEN' : 'VISIBLE'}
+                        <Trash2 size={14} />
                       </button>
                     </div>
-                    <div className="mt-4">{field('hero_bio', 'Bio paragraph', true)}</div>
-                    <div className="grid sm:grid-cols-2 gap-4 mt-4">
-                      {field('hero_stat1_value', 'Stat 1 value')}
-                      {field('hero_stat1_label', 'Stat 1 label')}
-                      {field('hero_stat2_value', 'Stat 2 value')}
-                      {field('hero_stat2_label', 'Stat 2 label')}
-                      {field('hero_stat3_value', 'Stat 3 value')}
-                      {field('hero_stat3_label', 'Stat 3 label')}
-                      {field('hero_stat4_value', 'Stat 4 value')}
-                      {field('hero_stat4_label', 'Stat 4 label')}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* SKILLS CRUD */}
+          {activeTab === 'skills' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="display text-xl font-semibold">Technical Skills ({skills.length})</h2>
+                <button type="button" onClick={() => setSkillForm('new')} className="btn-primary text-xs">
+                  <Plus size={14} /> Add Skill
+                </button>
+              </div>
+              {skillForm && (
+                <SkillForm
+                  initial={skillForm === 'new' ? undefined : skillForm}
+                  onCancel={() => setSkillForm(null)}
+                  onSave={async (data) => {
+                    const ok =
+                      skillForm === 'new'
+                        ? await cmsMutate('POST', '/skills', data)
+                        : await cmsMutate('PUT', `/skills/${skillForm.id}`, data)
+                    if (ok) setSkillForm(null)
+                  }}
+                />
+              )}
+              <div className="grid gap-3 md:grid-cols-2">
+                {skills.map((sk) => (
+                  <div key={sk.id} className="infra-panel flex items-center justify-between gap-3 rounded-lg p-4">
+                    <div className="min-w-0">
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-accent">{sk.category}</p>
+                      <p className="truncate text-sm font-medium text-ink">{sk.name}</p>
+                      <p className="font-mono text-xs text-muted">{sk.level}% · order {sk.order}</p>
+                    </div>
+                    <div className="flex shrink-0 gap-1.5">
+                      <button type="button" onClick={() => setSkillForm(sk)} className="btn-secondary px-2.5 py-1 text-xs">
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => cmsMutate('DELETE', `/skills/${sk.id}`)}
+                        className="btn-ghost text-danger"
+                      >
+                        <Trash2 size={14} />
+                      </button>
                     </div>
                   </div>
+                ))}
+              </div>
+            </div>
+          )}
 
-                  <div className="bg-[#041209] border border-[#0d3320] p-6">
-                    <p className="text-[#00ff7f] text-xs font-mono tracking-widest mb-6">// STORY SECTION</p>
-                    <div>{field('story_text', 'Story paragraph — wrap words in *asterisks* to make them italic orange', true, 5)}</div>
-                    <div className="grid sm:grid-cols-2 gap-4 mt-4">
-                      {field('about_currently', 'Currently at')}
-                      {field('about_role', 'Role')}
-                      {field('about_education', 'Education')}
-                      {field('about_cert', 'Certification')}
-                      {field('about_timezone', 'Timezone')}
+          {/* CERTIFICATIONS CRUD */}
+          {activeTab === 'certifications' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="display text-xl font-semibold">
+                  Certifications & Honours ({certifications.length})
+                </h2>
+                <button type="button" onClick={() => setCertForm('new')} className="btn-primary text-xs">
+                  <Plus size={14} /> Add Credential
+                </button>
+              </div>
+              {certForm && (
+                <CertificationForm
+                  initial={certForm === 'new' ? undefined : certForm}
+                  onCancel={() => setCertForm(null)}
+                  onSave={async (data) => {
+                    const ok =
+                      certForm === 'new'
+                        ? await cmsMutate('POST', '/certifications', data)
+                        : await cmsMutate('PUT', `/certifications/${certForm.id}`, data)
+                    if (ok) setCertForm(null)
+                  }}
+                />
+              )}
+              <div className="space-y-3">
+                {certifications.map((c) => (
+                  <div key={c.id} className="infra-panel flex flex-wrap items-start justify-between gap-4 rounded-lg p-5">
+                    <div>
+                      <p className="font-mono text-[11px] text-accent">
+                        {c.category} · {c.issuedDate}
+                      </p>
+                      <h3 className="mt-1 font-display text-base font-semibold text-ink">{c.name}</h3>
+                      <p className="text-xs text-ink-2">
+                        {c.issuer} {c.credentialId ? `· ID: ${c.credentialId}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => setCertForm(c)} className="btn-secondary px-3 py-1.5 text-xs">
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => window.confirm('Delete credential?') && cmsMutate('DELETE', `/certifications/${c.id}`)}
+                        className="btn-ghost text-danger"
+                      >
+                        <Trash2 size={14} />
+                      </button>
                     </div>
                   </div>
+                ))}
+              </div>
+            </div>
+          )}
 
-                  <div className="bg-[#041209] border border-[#0d3320] p-6">
-                    <p className="text-[#00ff7f] text-xs font-mono tracking-widest mb-6">// MARQUEE + WHAT I DO</p>
-                    <div>{field('marquee_items', 'Scrolling marquee words (comma separated)')}</div>
-                    <div className="mt-4">{field('specialisms', 'What I do — one per line: Title | short description', true, 7)}</div>
-                  </div>
-
-                  <div className="bg-[#041209] border border-[#0d3320] p-6">
-                    <p className="text-[#00ff7f] text-xs font-mono tracking-widest mb-6">// SOCIAL LINKS</p>
-                    <div className="grid sm:grid-cols-2 gap-4">
-                      {field('social_github', 'GitHub URL')}
-                      {field('social_linkedin', 'LinkedIn URL')}
-                      {field('social_email', 'Email address')}
-                      {field('resume_url', 'Résumé link (PDF / Google Drive URL — leave blank to hide button)')}
+          {/* EDUCATION CRUD */}
+          {activeTab === 'education' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="display text-xl font-semibold">Education ({education.length})</h2>
+                <button type="button" onClick={() => setEduForm('new')} className="btn-primary text-xs">
+                  <Plus size={14} /> Add Education
+                </button>
+              </div>
+              {eduForm && (
+                <EducationForm
+                  initial={eduForm === 'new' ? undefined : eduForm}
+                  onCancel={() => setEduForm(null)}
+                  onSave={async (data) => {
+                    const ok =
+                      eduForm === 'new'
+                        ? await cmsMutate('POST', '/education', data)
+                        : await cmsMutate('PUT', `/education/${eduForm.id}`, data)
+                    if (ok) setEduForm(null)
+                  }}
+                />
+              )}
+              <div className="space-y-3">
+                {education.map((ed) => (
+                  <div key={ed.id} className="infra-panel flex flex-wrap items-start justify-between gap-4 rounded-lg p-5">
+                    <div>
+                      <p className="font-mono text-xs text-accent">
+                        {ed.startDate} — {ed.endDate || 'Present'}
+                      </p>
+                      <h3 className="mt-1 font-display text-base font-semibold text-ink">{ed.degree}</h3>
+                      <p className="text-xs text-ink-2">
+                        {ed.institution} {ed.location ? `· ${ed.location}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => setEduForm(ed)} className="btn-secondary px-3 py-1.5 text-xs">
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => window.confirm('Delete education entry?') && cmsMutate('DELETE', `/education/${ed.id}`)}
+                        className="btn-ghost text-danger"
+                      >
+                        <Trash2 size={14} />
+                      </button>
                     </div>
                   </div>
+                ))}
+              </div>
+            </div>
+          )}
 
-                  <button
-                    onClick={saveSettings}
-                    disabled={settingsSaving}
-                    className="w-full border border-[#00ff7f] text-[#00ff7f] py-3 font-mono text-sm hover:bg-[#00ff7f] hover:text-[#020c06] transition-all disabled:opacity-50"
-                  >
-                    {settingsSaving ? 'saving...' : settingsSaved ? '✓ saved!' : 'save all settings'}
+          {/* SYSTEM & SECURITY */}
+          {activeTab === 'system' && (
+            <div className="grid gap-6 lg:grid-cols-2">
+              {/* Rotate Admin Password */}
+              <div className="infra-panel rounded-lg p-6">
+                <div className="mb-4 flex items-center gap-2 text-accent">
+                  <KeyRound size={16} />
+                  <p className="mono-label text-accent">Rotate Admin Password</p>
+                </div>
+                <form onSubmit={changePassword} className="space-y-3.5">
+                  <div>
+                    <label className="mono-label mb-1 block">Current Password</label>
+                    <input
+                      type="password"
+                      required
+                      value={pwForm.currentPassword}
+                      onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })}
+                      className="input-field"
+                    />
+                  </div>
+                  <div>
+                    <label className="mono-label mb-1 block">New Password (min 10 chars)</label>
+                    <input
+                      type="password"
+                      required
+                      minLength={10}
+                      value={pwForm.newPassword}
+                      onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
+                      className="input-field"
+                    />
+                  </div>
+                  <div>
+                    <label className="mono-label mb-1 block">Confirm New Password</label>
+                    <input
+                      type="password"
+                      required
+                      minLength={10}
+                      value={pwForm.confirm}
+                      onChange={(e) => setPwForm({ ...pwForm, confirm: e.target.value })}
+                      className="input-field"
+                    />
+                  </div>
+                  <button type="submit" disabled={pwSaving} className="btn-primary text-xs">
+                    {pwSaving ? 'Updating…' : 'Update Password'}
                   </button>
-                </>
-              )
-            })()}
-          </div>
-        )}
+                </form>
+              </div>
 
+              {/* Backup, Restore & Defaults */}
+              <div className="infra-panel space-y-5 rounded-lg p-6">
+                <div className="flex items-center gap-2 text-accent">
+                  <Server size={16} />
+                  <p className="mono-label text-accent">Data Backup & Defaults</p>
+                </div>
+                <p className="text-xs leading-relaxed text-ink-2">
+                  Export your entire website configuration and CMS tables as JSON, restore a backup, or re-populate missing 2025 resume defaults without losing custom edits.
+                </p>
+
+                <div className="flex flex-wrap gap-3">
+                  <button type="button" onClick={exportBackup} className="btn-secondary text-xs">
+                    <Download size={14} /> Export JSON Backup
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => importInputRef.current?.click()}
+                    className="btn-secondary text-xs"
+                  >
+                    <Upload size={14} /> Import JSON Backup
+                  </button>
+                  <input
+                    ref={importInputRef}
+                    type="file"
+                    accept="application/json"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0]
+                      if (f) importBackup(f)
+                      e.target.value = ''
+                    }}
+                  />
+                </div>
+
+                <div className="flex flex-wrap gap-3 border-t border-line/10 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => seedDefaults(false)}
+                    className="btn-secondary text-xs"
+                  >
+                    Fill Missing Defaults
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => seedDefaults(true)}
+                    className="btn-ghost border border-danger/30 text-danger hover:bg-danger/10"
+                  >
+                    Reset All to 2025 Resume Defaults
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
       </div>
     </div>
   )

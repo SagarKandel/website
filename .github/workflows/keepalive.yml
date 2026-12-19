@@ -7,8 +7,9 @@ on:
 
 jobs:
   ping:
+    if: vars.API_URL != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 2
     steps:
-      # Render's free tier sleeps after 15 idle minutes; /health also queries the DB so it doesn't idle-pause
-      - run: curl -fsS -m 90 "${{ vars.API_URL || 'https://sagarkandel-api.onrender.com' }}/health" || echo "API not reachable yet"
+      - name: Ping API health endpoint
+        run: curl -fsS -m 60 "${{ vars.API_URL }}/health"

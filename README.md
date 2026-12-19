@@ -1,126 +1,40 @@
-# Sagar Kandel — Personal Portfolio
+# Sagar Kandel — Network & Systems Engineer Portfolio
 
-A full-stack personal portfolio with analytics dashboard, lead management, and email notifications.
+Full-stack personal portfolio, dynamic ATS-clean résumé (`/resume`), and self-managed web admin control plane (`/admin`) built in a sleek dark infrastructure aesthetic.
 
-## 🏗️ Architecture
+## Architecture
 
 ```
-sagar-portfolio/
+website/
 ├── apps/
-│   ├── web/          → Next.js 14 frontend (sagarkandel.com)
-│   └── api/          → Express.js backend API
-├── packages/
-│   └── shared/       → Shared TypeScript types
+│   ├── web/        → Next.js 14 static export → Cloudflare Pages (sagarkandel.com)
+│   └── api/        → Hardened Express + Prisma + PostgreSQL API → Railway / Vercel
 └── .github/
-    └── workflows/    → CI/CD pipelines
+    └── workflows/  → CI build verification & optional API keep-alive
 ```
 
-## 🚀 Tech Stack
+## Highlights
 
-### Frontend
-- **Next.js 14** — App Router, SSR/SSG, SEO
-- **TypeScript** — Type safety throughout
-- **Tailwind CSS** — Utility-first styling
-- **Framer Motion** — Animations & transitions
-- **Three.js** — 3D interactive background
-- **shadcn/ui** — Accessible component library
+- **Dark Infrastructure Design System:** Precision obsidian palette (`Space Grotesk` + `Inter` + `JetBrains Mono`), interactive Infrastructure Stack layer inspector, filterable proficiency matrix, expandable architecture case studies, copyable credential IDs, and print-to-PDF `/resume`.
+- **Full Web Admin Control Plane (`/admin`):**
+  - Edit almost every aspect of the website from the browser: Hero & identity, 4 metric cards, interactive stack layers, profile narrative & principles, core capabilities, accent color palette, and per-section visibility toggles.
+  - Full CRUD for **Experience**, **Projects**, **Skills**, **Certifications & Honours**, and **Education**.
+  - Real-time visitor analytics, 30-day traffic charts, referrers, countries, devices, browsers, and **Leads Inbox** with status & private notes.
+  - Built-in **Admin Password Rotation**, **One-click Default Seeding**, and **Full JSON Backup / Restore**.
+- **Security & Secret Hygiene:** No hardcoded secrets or credentials, fail-fast `JWT_SECRET` enforcement in production, shared `PrismaClient` connection pooling, Zod validation on every mutating route, brute-force rate limiting on `/auth/login`, HTML-escaped email alerts, and explicit CORS allowlist.
 
-### Backend
-- **Node.js + Express** — REST API
-- **PostgreSQL + Prisma** — Database & ORM
-- **Redis** — Rate limiting & caching
-- **JWT** — Admin authentication
-- **Nodemailer** — Email notifications
+## Local Development
 
-### Infrastructure
-- **Vercel** — Frontend hosting
-- **Railway** — Backend + DB hosting
-- **Cloudflare** — DNS + CDN + SSL for both domains
-- **GitHub Actions** — CI/CD
-
-## 🌐 Domains
-- `sagarkandel.com` — Primary portfolio
-- `sagar-kandel.com.np` — Nepal domain redirect
-
-## ⚡ Quick Start
-
-### Prerequisites
-- Node.js 18+
-- PostgreSQL
-- Redis
-
-### 1. Clone & Install
 ```bash
-git clone https://github.com/SagarKandel/sagar-portfolio.git
-cd sagar-portfolio
 npm install
-```
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
+# Fill DATABASE_URL, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD in apps/api/.env
 
-### 2. Environment Variables
-
-**Frontend** (`apps/web/.env.local`):
-```env
-NEXT_PUBLIC_API_URL=http://localhost:4000
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-```
-
-**Backend** (`apps/api/.env`):
-```env
-DATABASE_URL=postgresql://user:password@localhost:5432/sagar_portfolio
-REDIS_URL=redis://localhost:6379
-JWT_SECRET=your-super-secret-jwt-key
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your@gmail.com
-SMTP_PASS=your-app-password
-NOTIFY_EMAIL=sagar@sagarkandel.com
-PORT=4000
-```
-
-### 3. Database Setup
-```bash
-cd apps/api
-npx prisma migrate dev
-npx prisma db seed
-```
-
-### 4. Run Development
-```bash
-# From root
+npm run build --workspace=apps/api
 npm run dev
 ```
 
-## 📊 Admin Dashboard
-Access at `/admin` — login with credentials set during seed.
+## Deployment
 
-Features:
-- Real-time visitor analytics (hits, geo, device, referrer)
-- Lead / contact form management
-- Email notification logs
-- Resume download tracking
-
-## 🚀 Deployment
-
-### Frontend → Vercel
-1. Connect GitHub repo to Vercel
-2. Set `Root Directory` to `apps/web`
-3. Add environment variables
-4. Deploy
-
-### Backend → Railway
-1. Connect GitHub repo
-2. Set `Root Directory` to `apps/api`
-3. Add PostgreSQL + Redis plugins
-4. Add environment variables
-5. Deploy
-
-### Cloudflare DNS
-- `sagarkandel.com` → Vercel IP (A record)
-- `api.sagarkandel.com` → Railway domain (CNAME)
-- `sagar-kandel.com.np` → Redirect to `sagarkandel.com`
-
-## 📁 Key Files
-- `apps/web/src/app/` — Next.js pages
-- `apps/web/src/components/sections/` — Portfolio sections
-- `apps/api/src/routes/` — API endpoints
-- `apps/api/prisma/schema.prisma` — Database schema
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for **Cloudflare Pages** (frontend) and **Railway / Vercel** (backend + Postgres) instructions, and [CLOUDFLARE_SETUP.md](./CLOUDFLARE_SETUP.md) for DNS & SSL configuration.

@@ -1,8 +1,13 @@
 import { Router, Request, Response } from 'express'
-import { PrismaClient } from '@prisma/client'
+import { z } from 'zod'
+import { prisma } from '../db/prisma'
 
 const router = Router()
-const prisma = new PrismaClient()
+
+const updateLeadSchema = z.object({
+  status: z.enum(['NEW', 'READ', 'REPLIED', 'ARCHIVED']).optional(),
+  notes: z.string().max(4000).nullable().optional(),
+})
 
 // GET /dashboard/stats — overview stats
 router.get('/stats', async (_req: Request, res: Response) => {
@@ -50,21 +55,17 @@ router.get('/views-over-time', async (_req: Request, res: Response) => {
     const since = new Date()
     since.setDate(since.getDate() - days)
 
-    const views = await prisma.pageView.groupBy({
-      by: ['createdAt'],
+    const views = await prisma.pageView.findMany({
       where: { createdAt: { gte: since } },
-      _count: true,
-      orderBy: { createdAt: 'asc' },
+      select: { createdAt: true },
     })
 
-    // Aggregate by day
     const byDay: Record<string, number> = {}
     views.forEach((v) => {
       const day = v.createdAt.toISOString().split('T')[0]
-      byDay[day] = (byDay[day] || 0) + v._count
+      byDay[day] = (byDay[day] || 0) + 1
     })
 
-    // Fill gaps
     const result = []
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date()
@@ -91,7 +92,7 @@ router.get('/geo', async (_req: Request, res: Response) => {
       take: 10,
     })
     res.json(data.map((d) => ({ country: d.country, count: d._count.country })))
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Failed to fetch geo' })
   }
 })
@@ -104,7 +105,7 @@ router.get('/devices', async (_req: Request, res: Response) => {
       _count: { device: true },
     })
     res.json(data.map((d) => ({ device: d.device || 'unknown', count: d._count.device })))
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Failed to fetch devices' })
   }
 })
@@ -112,11 +113,15 @@ router.get('/devices', async (_req: Request, res: Response) => {
 // GET /dashboard/leads — all leads
 router.get('/leads', async (req: Request, res: Response) => {
   try {
-    const page = Number(req.query.page) || 1
-    const limit = 20
-    const status = req.query.status as string | undefined
+    const page = Math.max(1, Number(req.query.page) || 1)
+    const limit = 25
+    const statusParam = req.query.status as string | undefined
+    const validStatuses = ['NEW', 'READ', 'REPLIED', 'ARCHIVED'] as const
+    const status = validStatuses.includes(statusParam as any)
+      ? (statusParam as (typeof validStatuses)[number])
+      : undefined
 
-    const where = status ? { status: status as 'NEW' | 'READ' | 'REPLIED' | 'ARCHIVED' } : {}
+    const where = status ? { status } : {}
 
     const [leads, total] = await Promise.all([
       prisma.lead.findMany({
@@ -129,22 +134,35 @@ router.get('/leads', async (req: Request, res: Response) => {
     ])
 
     res.json({ leads, total, page, pages: Math.ceil(total / limit) })
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Failed to fetch leads' })
   }
 })
 
-// PATCH /dashboard/leads/:id — update lead status
+// PATCH /dashboard/leads/:id — update lead status or notes
 router.patch('/leads/:id', async (req: Request, res: Response) => {
+  const parsed = updateLeadSchema.safeParse(req.body)
+  if (!parsed.success) {
+    return res.status(400).json({ error: parsed.error.flatten() })
+  }
   try {
-    const { status, notes } = req.body
     const lead = await prisma.lead.update({
       where: { id: req.params.id },
-      data: { status, notes },
+      data: parsed.data,
     })
     res.json(lead)
-  } catch (err) {
-    res.status(500).json({ error: 'Failed to update lead' })
+  } catch {
+    res.status(404).json({ error: 'Lead not found' })
+  }
+})
+
+// DELETE /dashboard/leads/:id — remove lead
+router.delete('/leads/:id', async (req: Request, res: Response) => {
+  try {
+    await prisma.lead.delete({ where: { id: req.params.id } })
+    res.json({ ok: true })
+  } catch {
+    res.status(404).json({ error: 'Lead not found' })
   }
 })
 
@@ -159,7 +177,7 @@ router.get('/referrers', async (_req: Request, res: Response) => {
       take: 10,
     })
     res.json(data.map((d) => ({ referrer: d.referrer, count: d._count.referrer })))
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Failed to fetch referrers' })
   }
 })
@@ -173,7 +191,7 @@ router.get('/browsers', async (_req: Request, res: Response) => {
       orderBy: { _count: { browser: 'desc' } },
     })
     res.json(data.map((d) => ({ browser: d.browser || 'Unknown', count: d._count.browser })))
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Failed to fetch browsers' })
   }
 })
@@ -183,25 +201,31 @@ router.get('/pages', async (_req: Request, res: Response) => {
   try {
     const monthAgo = new Date()
     monthAgo.setDate(monthAgo.getDate() - 30)
-    const data = await prisma.pageView.groupBy({
-      by: ['page'],
-      _count: { page: true },
-      orderBy: { _count: { page: 'desc' } },
-      take: 15,
-    })
-    const monthData = await prisma.pageView.groupBy({
-      by: ['page'],
-      where: { createdAt: { gte: monthAgo } },
-      _count: { page: true },
-    })
+    const [data, monthData] = await Promise.all([
+      prisma.pageView.groupBy({
+        by: ['page'],
+        _count: { page: true },
+        orderBy: { _count: { page: 'desc' } },
+        take: 15,
+      }),
+      prisma.pageView.groupBy({
+        by: ['page'],
+        where: { createdAt: { gte: monthAgo } },
+        _count: { page: true },
+      }),
+    ])
     const monthMap: Record<string, number> = {}
-    monthData.forEach((d) => { monthMap[d.page] = d._count.page })
-    res.json(data.map((d) => ({
-      page: d.page,
-      total: d._count.page,
-      month: monthMap[d.page] || 0,
-    })))
-  } catch (err) {
+    monthData.forEach((d) => {
+      monthMap[d.page] = d._count.page
+    })
+    res.json(
+      data.map((d) => ({
+        page: d.page,
+        total: d._count.page,
+        month: monthMap[d.page] || 0,
+      }))
+    )
+  } catch {
     res.status(500).json({ error: 'Failed to fetch pages' })
   }
 })
@@ -215,7 +239,7 @@ router.get('/realtime', async (_req: Request, res: Response) => {
       orderBy: { lastSeen: 'desc' },
     })
     res.json({ count: active.length, sessions: active })
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Failed to fetch realtime' })
   }
 })
