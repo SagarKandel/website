@@ -24,72 +24,162 @@ const jetbrainsMono = localFont({
   preload: false,
 })
 
+const SITE_URL = 'https://sagarkandel.com'
+
 export const metadata: Metadata = {
-  title: 'Sagar Kandel — Network & Systems Engineer',
+  metadataBase: new URL(SITE_URL),
+  title: 'Sagar Kandel — Network & Systems Engineer | Sydney, Australia',
   description:
-    'Network and Systems Engineer in Sydney, Australia with 6+ years of experience — L2/L3 routing (BGP/OSPF/EIGRP), AWS Direct Connect (Equinix SY4), multi-region VPC & Transit Gateway, FortiGate, Proxmox HA, TrueNAS ZFS, and Wazuh SIEM.',
+    'Network & Systems Engineer in Sydney, Australia with 6+ years of experience designing, implementing and operating enterprise L2/L3 networking, AWS Direct Connect, hybrid cloud infrastructure, Proxmox HA, FortiGate, and Wazuh SIEM.',
+  alternates: {
+    canonical: `${SITE_URL}/`,
+  },
   keywords: [
     'Sagar Kandel',
-    'Network Engineer',
-    'Systems Engineer',
+    'Network Engineer Sydney',
+    'Systems Engineer Sydney',
+    'Network and Systems Engineer Australia',
+    'AWS Infrastructure Engineer',
+    'Cloud Infrastructure Engineer',
+    'Enterprise Networking',
     'Infrastructure Engineer',
-    'Sydney',
-    'Blockhead VFX',
     'AWS Direct Connect',
-    'AWS Transit Gateway',
-    'BGP',
-    'OSPF',
-    'Cisco',
     'FortiGate',
-    'Proxmox',
+    'Proxmox HA',
     'TrueNAS ZFS',
-    'Wazuh SIEM',
   ],
-  authors: [{ name: 'Sagar Kandel' }],
+  authors: [{ name: 'Sagar Kandel', url: `${SITE_URL}/` }],
   creator: 'Sagar Kandel',
   openGraph: {
     type: 'website',
     locale: 'en_AU',
-    url: 'https://sagarkandel.com',
-    title: 'Sagar Kandel — Network & Systems Engineer',
+    url: `${SITE_URL}/`,
+    title: 'Sagar Kandel — Network & Systems Engineer | Sydney, Australia',
     description:
-      'Building resilient enterprise networks, multi-region AWS cloud render fabrics, and high-availability systems in Sydney, Australia.',
+      'Engineering reliable enterprise networks, AWS hybrid cloud infrastructure, virtualisation, and security operations in Sydney, Australia.',
     siteName: 'Sagar Kandel',
+    images: [
+      {
+        url: '/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'Sagar Kandel — Network & Systems Engineer in Sydney, Australia',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Sagar Kandel — Network & Systems Engineer',
-    description: 'Enterprise networking, AWS cloud, FortiGate security & Proxmox infrastructure — Sydney, Australia.',
+    title: 'Sagar Kandel — Network & Systems Engineer | Sydney, Australia',
+    description:
+      'Enterprise networking, AWS cloud infrastructure, Proxmox HA, FortiGate & systems operations — Sydney, Australia.',
+    images: ['/og-image.png'],
   },
   robots: {
     index: true,
     follow: true,
     googleBot: { index: true, follow: true, 'max-image-preview': 'large' },
   },
-  metadataBase: new URL('https://sagarkandel.com'),
+}
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      url: `${SITE_URL}/`,
+      name: 'Sagar Kandel — Network & Systems Engineer',
+      description:
+        'Personal engineering portfolio of Sagar Kandel, Network & Systems Engineer based in Sydney, Australia.',
+      inLanguage: 'en-AU',
+    },
+    {
+      '@type': 'Person',
+      '@id': `${SITE_URL}/#person`,
+      name: 'Sagar Kandel',
+      url: `${SITE_URL}/`,
+      image: `${SITE_URL}/images/sagar-profile-800.webp`,
+      jobTitle: 'Network & Systems Engineer',
+      description:
+        'Network & Systems Engineer based in Sydney, Australia with 6+ years of experience in enterprise networking, AWS hybrid cloud infrastructure, virtualisation, security and IT operations.',
+      worksFor: {
+        '@type': 'Organization',
+        name: 'Blockhead VFX Pty Ltd',
+      },
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Sydney',
+        addressRegion: 'NSW',
+        addressCountry: 'AU',
+      },
+      alumniOf: [
+        { '@type': 'CollegeOrUniversity', name: 'Victoria University' },
+        { '@type': 'EducationalOrganization', name: 'TAFE NSW' },
+        { '@type': 'EducationalOrganization', name: 'Performance Education' },
+      ],
+      memberOf: {
+        '@type': 'Organization',
+        name: 'Australian Computer Society (ACS)',
+      },
+      sameAs: [
+        'https://www.linkedin.com/in/sagar-kandel4742',
+        'https://github.com/SagarKandel',
+      ],
+      knowsAbout: [
+        'Enterprise Networking',
+        'BGP',
+        'OSPF',
+        'EIGRP',
+        'FortiGate',
+        'AWS Direct Connect',
+        'AWS Transit Gateway',
+        'Amazon FSx',
+        'Proxmox VE',
+        'TrueNAS ZFS',
+        'Active Directory',
+        'Microsoft Entra ID',
+        '802.1X',
+        'Wazuh SIEM',
+        'NetBox',
+        'LibreNMS',
+      ],
+    },
+    {
+      '@type': 'ProfilePage',
+      '@id': `${SITE_URL}/#profilepage`,
+      url: `${SITE_URL}/`,
+      name: 'Sagar Kandel — Network & Systems Engineer',
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+      mainEntity: { '@id': `${SITE_URL}/#person` },
+    },
+  ],
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="en"
-      data-accent="blue"
+      data-accent="emerald"
       className={`${inter.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <body>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        />
         <SiteContentProvider>
           {children}
           <Toaster
-            theme="light"
+            theme="dark"
             position="bottom-right"
             toastOptions={{
               style: {
-                background: '#FFFFFF',
-                border: '1px solid rgba(0, 0, 0, 0.08)',
-                color: '#1D1D1F',
-                borderRadius: '14px',
-                boxShadow: '0 10px 30px -10px rgba(0,0,0,0.12)',
+                background: '#14181E',
+                border: '1px solid rgba(255, 255, 255, 0.1)',
+                color: '#F3F5F7',
+                borderRadius: '12px',
+                boxShadow: '0 12px 32px rgba(0,0,0,0.45)',
                 fontFamily: 'var(--font-sans)',
               },
             }}
