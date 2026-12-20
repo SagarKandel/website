@@ -198,7 +198,7 @@ function decryptJson<T>(raw: string): T {
 const useVercelBlob = Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim())
 const localDir = path.join(process.cwd(), '.local-data')
 
-async function streamToText(stream: ReadableStream<Uint8Array>): Promise<string> {
+async function streamToBuffer(stream: ReadableStream<Uint8Array>): Promise<Buffer> {
   const reader = stream.getReader()
   const chunks: Uint8Array[] = []
   while (true) {
@@ -206,7 +206,48 @@ async function streamToText(stream: ReadableStream<Uint8Array>): Promise<string>
     if (done) break
     if (value) chunks.push(value)
   }
-  return Buffer.concat(chunks.map((c) => Buffer.from(c))).toString('utf8')
+  return Buffer.concat(chunks.map((c) => Buffer.from(c)))
+}
+
+async function streamToText(stream: ReadableStream<Uint8Array>): Promise<string> {
+  return (await streamToBuffer(stream)).toString('utf8')
+}
+
+async function readBinary(blobPath: string): Promise<{ buffer: Buffer; contentType: string } | null> {
+  if (useVercelBlob) {
+    try {
+      const result = await get(blobPath, { access: 'private', useCache: false })
+      if (!result || result.statusCode !== 200 || !result.stream) return null
+      const buffer = await streamToBuffer(result.stream)
+      return { buffer, contentType: result.blob.contentType || 'application/octet-stream' }
+    } catch (err: any) {
+      if (err instanceof BlobNotFoundError || err?.name === 'BlobNotFoundError') return null
+      throw err
+    }
+  }
+  try {
+    const buffer = await fs.readFile(path.join(localDir, blobPath))
+    const ct = blobPath.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg'
+    return { buffer, contentType: ct }
+  } catch (err: any) {
+    if (err?.code === 'ENOENT') return null
+    throw err
+  }
+}
+
+async function writeBinary(blobPath: string, data: Buffer, contentType: string): Promise<void> {
+  if (useVercelBlob) {
+    await put(blobPath, data, {
+      access: 'private',
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType,
+    })
+    return
+  }
+  const fullPath = path.join(localDir, blobPath)
+  await fs.mkdir(path.dirname(fullPath), { recursive: true })
+  await fs.writeFile(fullPath, data)
 }
 
 async function readRaw(blobPath: string): Promise<string | null> {
@@ -327,6 +368,16 @@ export function buildDefaultCms(): CmsDocument {
 
 export const store = {
   driver: useVercelBlob ? 'vercel-blob-private' : 'local-file',
+
+  async getMedia(key: 'resume-pdf' | 'avatar') {
+    const blobPath = key === 'resume-pdf' ? 'media/resume.pdf' : 'media/avatar'
+    return readBinary(blobPath)
+  },
+
+  async saveMedia(key: 'resume-pdf' | 'avatar', data: Buffer, contentType: string) {
+    const blobPath = key === 'resume-pdf' ? 'media/resume.pdf' : 'media/avatar'
+    await writeBinary(blobPath, data, contentType)
+  },
 
   async ping(): Promise<boolean> {
     await readRaw('db/cms.json')

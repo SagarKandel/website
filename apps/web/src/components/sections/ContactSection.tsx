@@ -11,7 +11,7 @@ const empty = { name: '', email: '', subject: '', message: '' }
 const QUICK_TOPICS = [
   'Network & Infrastructure Role',
   'Systems Engineering Role',
-  'Cloud & Virtualization',
+  'AWS / Cloud Infrastructure',
   'Technical Discussion',
 ]
 
@@ -88,7 +88,7 @@ export default function ContactSection() {
   ].filter(Boolean) as { label: string; href: string; value: string }[]
 
   return (
-    <section id="contact" className="bg-surface py-24 md:py-32">
+    <section id="contact" className="bg-white py-24 md:py-32">
       <div className="wrap">
         <SectionHead
           index="06"
@@ -97,17 +97,20 @@ export default function ContactSection() {
           subtitle={s.contact_subtitle}
         />
 
-        <div className="grid gap-10 lg:grid-cols-12">
+        <div className="grid gap-8 lg:grid-cols-12">
           {/* Direct Channels */}
           <Reveal className="lg:col-span-5">
-            <div className="infra-panel flex h-full flex-col rounded-xl p-6 sm:p-7">
-              <p className="mono-label mb-5 text-accent">Direct Channels</p>
+            <div className="infra-panel flex h-full flex-col rounded-3xl p-6 sm:p-7">
+              <p className="mb-5 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+                Direct Channels
+              </p>
 
-              <div className="divide-y divide-line/10">
-                {/* Email row with one-click copy */}
+              <div className="divide-y divide-black/[0.06]">
                 <div className="flex items-center justify-between gap-3 pb-4">
                   <a href={`mailto:${s.social_email}`} className="group min-w-0 flex-1">
-                    <p className="mono-label">Email</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                      Email
+                    </p>
                     <p className="mt-1 truncate text-sm font-medium text-ink transition-colors group-hover:text-accent">
                       {s.social_email}
                     </p>
@@ -116,7 +119,7 @@ export default function ContactSection() {
                     type="button"
                     onClick={copyEmail}
                     aria-label="Copy email address"
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line/12 bg-bg/80 px-2.5 py-1.5 font-mono text-[11px] text-ink-2 transition-colors hover:border-line/25 hover:text-accent"
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-black/10 bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 transition-colors hover:border-black/20 hover:text-accent"
                   >
                     {copiedEmail ? (
                       <>
@@ -141,7 +144,9 @@ export default function ContactSection() {
                     className="group flex items-center justify-between gap-4 py-4"
                   >
                     <div className="min-w-0">
-                      <p className="mono-label">{c.label}</p>
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                        {c.label}
+                      </p>
                       <p className="mt-1 truncate text-sm font-medium text-ink transition-colors group-hover:text-accent">
                         {c.value}
                       </p>
@@ -155,12 +160,14 @@ export default function ContactSection() {
               </div>
 
               <div className="mt-auto pt-6">
-                <div className="rounded-lg border border-line/10 bg-bg/75 p-4">
-                  <p className="mono-label">Base & Availability</p>
-                  <p className="mt-1 text-sm font-medium text-ink">{s.hero_location}</p>
-                  <p className="mt-0.5 font-mono text-xs text-muted">{s.hero_timezone}</p>
+                <div className="rounded-2xl bg-surface p-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                    Location & Work Rights
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-ink">{s.hero_location}</p>
+                  <p className="mt-0.5 text-xs text-ink-2">{s.hero_work_rights}</p>
                   {s.hero_available === 'true' && (
-                    <p className="mt-2 font-mono text-xs text-ok">{s.hero_available_text}</p>
+                    <p className="mt-2 text-xs font-semibold text-ok">{s.hero_available_text}</p>
                   )}
                 </div>
               </div>
@@ -169,15 +176,15 @@ export default function ContactSection() {
 
           {/* Inquiry Form */}
           <Reveal delay={0.08} className="lg:col-span-7">
-            <div className="infra-panel rounded-xl p-6 sm:p-8">
+            <div className="infra-panel rounded-3xl p-6 sm:p-8">
               {sent ? (
                 <div className="py-10 text-center">
-                  <CheckCircle2 size={36} className="mx-auto text-ok" />
+                  <CheckCircle2 size={40} className="mx-auto text-ok" />
                   <h3 className="display mt-4 text-2xl font-semibold text-ink">
                     Message sent
                   </h3>
                   <p className="mx-auto mt-2 max-w-md text-sm text-ink-2">
-                    Thanks for reaching out. Your inquiry has been logged and I&apos;ll get back to you within 24–48 hours.
+                    Thanks for reaching out. Your message has been received and I&apos;ll get back to you within 24–48 hours.
                   </p>
                   <button
                     type="button"
@@ -190,8 +197,10 @@ export default function ContactSection() {
               ) : (
                 <form onSubmit={submit} className="space-y-5">
                   <div>
-                    <p className="mono-label mb-2">Quick Topic</p>
-                    <div className="flex flex-wrap gap-1.5">
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                      Quick Topic
+                    </p>
+                    <div className="flex flex-wrap gap-2">
                       {QUICK_TOPICS.map((topic) => {
                         const selected = form.subject === topic
                         return (
@@ -199,10 +208,10 @@ export default function ContactSection() {
                             key={topic}
                             type="button"
                             onClick={() => setForm((f) => ({ ...f, subject: topic }))}
-                            className={`rounded-md border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                            className={`rounded-full px-3 py-1.5 text-xs font-medium transition-all ${
                               selected
-                                ? 'border-accent/60 bg-accent/10 text-accent'
-                                : 'border-line/10 bg-bg/70 text-ink-2 hover:border-line/20 hover:text-ink'
+                                ? 'bg-accent text-white shadow-sm'
+                                : 'border border-black/[0.08] bg-surface text-ink-2 hover:border-black/15 hover:text-ink'
                             }`}
                           >
                             {topic}
@@ -212,9 +221,9 @@ export default function ContactSection() {
                     </div>
                   </div>
 
-                  <div className="grid gap-5 sm:grid-cols-2">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="contact-name" className="mono-label mb-2 block">
+                      <label htmlFor="contact-name" className="mb-1.5 block text-xs font-medium text-ink">
                         Name
                       </label>
                       <input
@@ -229,7 +238,7 @@ export default function ContactSection() {
                       />
                     </div>
                     <div>
-                      <label htmlFor="contact-email" className="mono-label mb-2 block">
+                      <label htmlFor="contact-email" className="mb-1.5 block text-xs font-medium text-ink">
                         Email
                       </label>
                       <input
@@ -246,7 +255,7 @@ export default function ContactSection() {
                   </div>
 
                   <div>
-                    <label htmlFor="contact-subject" className="mono-label mb-2 block">
+                    <label htmlFor="contact-subject" className="mb-1.5 block text-xs font-medium text-ink">
                       Subject
                     </label>
                     <input
@@ -262,7 +271,7 @@ export default function ContactSection() {
                   </div>
 
                   <div>
-                    <label htmlFor="contact-message" className="mono-label mb-2 block">
+                    <label htmlFor="contact-message" className="mb-1.5 block text-xs font-medium text-ink">
                       Message
                     </label>
                     <textarea
@@ -281,14 +290,14 @@ export default function ContactSection() {
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
                     <a
                       href={`mailto:${s.social_email}`}
-                      className="inline-flex items-center gap-1.5 text-xs text-muted transition-colors hover:text-ink-2"
+                      className="inline-flex items-center gap-1.5 text-xs text-muted transition-colors hover:text-ink"
                     >
-                      <Mail size={13} /> Prefer direct email? {s.social_email}
+                      <Mail size={13} /> Or email {s.social_email}
                     </a>
                     <button
                       type="submit"
                       disabled={loading}
-                      className="btn-primary disabled:opacity-60"
+                      className="btn-primary px-6 py-2.5 disabled:opacity-60"
                     >
                       <Send size={14} />
                       {loading ? 'Sending…' : 'Send message'}

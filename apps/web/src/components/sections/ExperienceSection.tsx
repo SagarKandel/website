@@ -45,23 +45,22 @@ export default function ExperienceSection() {
   const sorted = [...experience].sort((a, b) => a.order - b.order)
 
   return (
-    <section id="experience" className="border-b border-line/10 bg-surface py-24 md:py-32">
+    <section id="experience" className="border-b border-black/[0.06] bg-surface py-24 md:py-32">
       <div className="wrap">
         <SectionHead
-          index="02"
+          index="03"
           label="Experience"
           title="6+ years across MSP & VFX production infrastructure."
-          subtitle="Hands-on ownership of enterprise networks, hybrid servers, identity & security controls, and L3 escalations."
+          subtitle="Proven hands-on delivery across enterprise routing, AWS cloud render farms, FortiGate security, clustered storage, and L3 ITIL operations."
         />
 
         <div className="relative pl-6 md:pl-10">
-          {/* Architectural vertical timeline spine */}
           <span
             aria-hidden
-            className="absolute bottom-6 left-[7px] top-6 w-px bg-line/12 md:left-[11px]"
+            className="absolute bottom-6 left-[7px] top-6 w-px bg-black/10 md:left-[11px]"
           />
 
-          <div className="space-y-8">
+          <div className="space-y-6">
             {sorted.map((exp, idx) => {
               const isCurrent = !exp.endDate
               const tenure = formatTenure(exp.startDate, exp.endDate)
@@ -75,22 +74,20 @@ export default function ExperienceSection() {
 
               return (
                 <Reveal key={exp.id} delay={idx * 0.06} className="relative">
-                  {/* Timeline node */}
                   <span
                     aria-hidden
                     className={`absolute -left-[22px] top-8 h-3 w-3 rounded-full border-2 md:-left-[34px] ${
                       isCurrent
                         ? 'border-accent bg-accent'
-                        : 'border-line/30 bg-surface'
+                        : 'border-black/25 bg-white'
                     }`}
                   />
 
-                  <article className="infra-panel-hover rounded-xl p-6 sm:p-8">
+                  <article className="infra-panel-hover rounded-3xl p-6 sm:p-8">
                     <div className="grid gap-6 lg:grid-cols-12 lg:gap-10">
-                      {/* Left metadata column */}
                       <div className="lg:col-span-4">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-xs text-ink-2">
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-2">
+                          <span className="font-mono">
                             {exp.startDate} —{' '}
                             <span className={isCurrent ? 'text-accent' : 'text-ink-2'}>
                               {exp.endDate || 'Present'}
@@ -106,17 +103,17 @@ export default function ExperienceSection() {
                             {exp.role}
                           </h3>
                           {isCurrent && (
-                            <span className="rounded border border-ok/30 bg-ok/10 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ok">
+                            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-ok">
                               Current
                             </span>
                           )}
                         </div>
 
-                        <p className="mt-1 font-display text-base font-medium text-accent">
+                        <p className="mt-1 font-display text-base font-semibold text-accent">
                           {exp.company}
                         </p>
                         {exp.location && (
-                          <p className="mt-1 font-mono text-xs text-muted">{exp.location}</p>
+                          <p className="mt-0.5 text-xs text-muted">{exp.location}</p>
                         )}
 
                         {exp.tech.length > 0 && (
@@ -130,15 +127,14 @@ export default function ExperienceSection() {
                         )}
                       </div>
 
-                      {/* Right responsibilities column */}
-                      <div className="border-t border-line/10 pt-6 lg:col-span-8 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+                      <div className="border-t border-black/[0.06] pt-6 lg:col-span-8 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
                         <ul className="space-y-3">
                           {visibleBullets.map((b, bi) => (
                             <li
                               key={bi}
                               className="flex gap-3 text-sm leading-relaxed text-ink-2 sm:text-[15px]"
                             >
-                              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent/80" />
+                              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
                               <span>{b}</span>
                             </li>
                           ))}
@@ -150,7 +146,7 @@ export default function ExperienceSection() {
                             onClick={() =>
                               setExpanded((prev) => ({ ...prev, [exp.id]: !prev[exp.id] }))
                             }
-                            className="mt-5 inline-flex items-center gap-1.5 font-mono text-xs text-accent transition-colors hover:text-ink"
+                            className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-accent transition-opacity hover:opacity-80"
                           >
                             <span>
                               {isExpanded

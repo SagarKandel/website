@@ -3,50 +3,54 @@
 @tailwind utilities;
 
 :root {
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-display: 'Space Grotesk', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --bg: 9 11 14;          /* #090B0E deep obsidian canvas */
-  --surface: 15 18 24;    /* #0F1218 raised section band */
-  --panel: 21 26 34;      /* #151A22 elevated interactive panel */
-  --ink: 242 245 249;     /* #F2F5F9 crisp primary text */
-  --ink-2: 156 166 181;   /* #9CA6B5 secondary technical copy */
-  --muted: 100 112 130;   /* #647082 metadata & labels */
-  --line: 255 255 255;    /* neutral white hairlines via alpha */
-  --accent: 56 189 248;   /* #38BDF8 signal steel-cyan (default) */
-  --ok: 52 211 153;       /* #34D399 operational green */
-  --warn: 251 191 36;     /* #FBBF24 caution amber */
-  --danger: 248 113 113;  /* #F87171 error red */
+  --bg: 255 255 255;       /* #FFFFFF luminous pure white canvas */
+  --surface: 245 245 247;  /* #F5F5F7 Apple alabaster band */
+  --panel: 255 255 255;    /* #FFFFFF elevated crisp card */
+  --ink: 29 29 31;         /* #1D1D1F Apple carbon black */
+  --ink-2: 81 81 84;       /* #515154 refined graphite body */
+  --muted: 134 134 139;    /* #86868B Apple muted label gray */
+  --line: 0 0 0;           /* whisper-thin dark hairlines via alpha */
+  --accent: 0 113 227;     /* #0071E3 signature Apple blue */
+  --ok: 21 128 61;         /* #15803D clean operational green */
+  --warn: 180 83 9;        /* #B45309 warm amber */
+  --danger: 220 38 38;     /* #DC2626 clean red */
 }
 
-/* Admin-configurable accent palettes (no purple/violet) */
-[data-accent='cyan'] {
-  --accent: 56 189 248;
+/* Admin-configurable light-mode calibrated accent palettes */
+[data-accent='blue'] {
+  --accent: 0 113 227;     /* #0071E3 Apple Blue */
 }
 [data-accent='teal'] {
-  --accent: 45 212 191;
+  --accent: 15 118 110;    /* #0F766E Deep Teal */
 }
 [data-accent='emerald'] {
-  --accent: 16 185 129;
+  --accent: 5 150 105;     /* #059669 Forest Emerald */
 }
-[data-accent='blue'] {
-  --accent: 96 165 250;
+[data-accent='slate'] {
+  --accent: 29 78 216;     /* #1D4ED8 Enterprise Cobalt */
 }
 [data-accent='amber'] {
-  --accent: 245 158 11;
+  --accent: 217 119 6;     /* #D97706 Warm Copper */
+}
+/* Graceful mapping if an older 'cyan' setting exists */
+[data-accent='cyan'] {
+  --accent: 0 113 227;
 }
 
 @layer base {
   html {
     background-color: rgb(var(--bg));
     color: rgb(var(--ink));
-    color-scheme: dark;
+    color-scheme: light;
     scroll-behavior: smooth;
   }
 
   body {
-    font-family: var(--font-sans), system-ui, sans-serif;
+    font-family: var(--font-sans);
     background-color: rgb(var(--bg));
     color: rgb(var(--ink));
     -webkit-font-smoothing: antialiased;
@@ -55,104 +59,93 @@
   }
 
   ::selection {
-    background: rgb(var(--accent) / 0.25);
+    background: rgb(var(--accent) / 0.16);
     color: rgb(var(--ink));
   }
 }
 
 @layer components {
   .wrap {
-    @apply mx-auto w-full max-w-[1280px] px-6 md:px-10;
+    @apply mx-auto w-full max-w-[1200px] px-6 md:px-10;
   }
 
   .display {
-    font-family: var(--font-display), system-ui, sans-serif;
-    letter-spacing: -0.03em;
-    line-height: 1.02;
+    font-family: var(--font-display);
+    letter-spacing: -0.032em;
+    line-height: 1.06;
   }
 
   .mono-label {
-    @apply font-mono text-[11px] uppercase tracking-[0.14em] text-muted;
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted;
   }
 
-  /* Tactile matte panel with subtle top edge sheen — no glowing neon outlines */
+  /* Apple-style soft elevated card with delicate ambient shadow */
   .infra-panel {
-    background: linear-gradient(
-      180deg,
-      rgb(var(--panel) / 0.85) 0%,
-      rgb(var(--surface) / 0.92) 100%
-    );
-    border: 1px solid rgb(var(--line) / 0.09);
+    background: rgb(var(--panel));
+    border: 1px solid rgb(var(--line) / 0.07);
     box-shadow:
-      inset 0 1px 0 rgb(var(--line) / 0.05),
-      0 12px 32px -16px rgba(0, 0, 0, 0.7);
+      0 1px 2px rgba(0, 0, 0, 0.03),
+      0 12px 32px -14px rgba(0, 0, 0, 0.08);
   }
 
   .infra-panel-hover {
-    @apply infra-panel transition-all duration-300;
+    @apply infra-panel transition-all duration-300 ease-out;
   }
 
   .infra-panel-hover:hover {
-    border-color: rgb(var(--line) / 0.17);
-    background: linear-gradient(
-      180deg,
-      rgb(var(--panel) / 1) 0%,
-      rgb(var(--surface) / 0.96) 100%
-    );
+    border-color: rgb(var(--line) / 0.12);
+    transform: translateY(-2px);
+    box-shadow:
+      0 4px 12px rgba(0, 0, 0, 0.04),
+      0 20px 44px -16px rgba(0, 0, 0, 0.11);
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-md bg-ink px-5 py-2.5 text-sm font-medium text-bg transition-all duration-200 hover:bg-accent hover:text-bg active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all duration-200 hover:brightness-95 active:scale-[0.98];
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-md border border-line/15 bg-panel/60 px-5 py-2.5 text-sm font-medium text-ink transition-all duration-200 hover:border-line/30 hover:bg-panel;
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line/12 bg-white px-5 py-2.5 text-sm font-medium text-ink transition-all duration-200 hover:border-line/20 hover:bg-surface active:scale-[0.98];
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium text-ink-2 transition-colors hover:bg-panel hover:text-ink;
+    @apply inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-ink-2 transition-colors hover:bg-surface hover:text-ink;
   }
 
   .input-field {
-    @apply w-full rounded-md border border-line/12 bg-bg/80 px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 transition-colors focus:border-accent/70 focus:bg-bg focus:outline-none;
+    @apply w-full rounded-xl border border-line/12 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/75 transition-all focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/10;
   }
 
   .tech-chip {
-    @apply inline-flex items-center rounded border border-line/10 bg-bg/70 px-2.5 py-1 font-mono text-[11px] text-ink-2;
+    @apply inline-flex items-center rounded-full border border-line/8 bg-surface px-3 py-1 font-mono text-[11px] text-ink-2;
   }
 }
 
-/* Subtle top ambient lighting — zero grid lines or particle overlays */
+/* Soft luminous Apple hero wash — airy, zero dark heaviness, zero grid lines */
 .hero-ambient {
   background:
-    radial-gradient(65% 50% at 50% 0%, rgb(var(--accent) / 0.07) 0%, transparent 72%),
-    radial-gradient(45% 35% at 85% 15%, rgba(255, 255, 255, 0.03) 0%, transparent 70%);
+    radial-gradient(60% 45% at 78% 12%, rgb(var(--accent) / 0.07) 0%, transparent 72%),
+    radial-gradient(50% 40% at 15% 5%, rgba(148, 163, 184, 0.08) 0%, transparent 70%),
+    linear-gradient(180deg, #ffffff 0%, #fbfbfd 100%);
 }
 
-/* Custom sleek dark scrollbar */
+/* Crisp light scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: rgb(var(--bg));
+  background: #f5f5f7;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgb(var(--line) / 0.14);
-  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.16);
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgb(var(--line) / 0.25);
+  background: rgba(0, 0, 0, 0.28);
 }
 
-/* Print styles for clean ATS-ready /resume page */
 @media print {
-  html,
-  body {
-    background: #ffffff !important;
-    color: #0f172a !important;
-    color-scheme: light !important;
-  }
   .no-print {
     display: none !important;
   }

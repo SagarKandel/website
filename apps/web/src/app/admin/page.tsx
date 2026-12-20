@@ -442,6 +442,31 @@ export default function AdminPortal() {
     }
   }
 
+  const uploadMedia = async (type: 'resume-pdf' | 'avatar', file: File) => {
+    if (!token || !apiBase) return
+    const dataBase64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result || ''))
+      reader.onerror = () => reject(new Error('Failed to read file'))
+      reader.readAsDataURL(file)
+    })
+
+    const res = await fetch(`${apiBase}/cms/${type}`, {
+      method: 'POST',
+      headers: authHeaders(token),
+      body: JSON.stringify({ dataBase64, contentType: file.type }),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      toast.error(data.error || 'Upload failed')
+      return
+    }
+    const key = type === 'resume-pdf' ? 'resume_url' : 'profile_photo_url'
+    setSettings((prev) => ({ ...prev, [key]: data.url }))
+    await refreshPublicContent()
+    toast.success(type === 'resume-pdf' ? 'New résumé PDF published' : 'Profile photo updated')
+  }
+
   const updateLead = async (id: string, patch: { status?: string; notes?: string }) => {
     if (!token || !apiBase) return
     const res = await fetch(`${apiBase}/dashboard/leads/${id}`, {
@@ -670,9 +695,9 @@ export default function AdminPortal() {
   const maxView = Math.max(...views.map((v) => v.views), 1)
 
   return (
-    <div className="min-h-screen bg-bg text-ink">
+    <div className="min-h-screen bg-surface text-ink">
       {/* Top Bar */}
-      <header className="sticky top-0 z-40 border-b border-line/10 bg-bg/90 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-white/85 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <span className="flex h-7 w-7 items-center justify-center rounded border border-line/15 bg-panel font-mono text-[11px] font-semibold text-accent">
@@ -957,6 +982,7 @@ export default function AdminPortal() {
               settings={settings}
               onChange={(k, v) => setSettings((prev) => ({ ...prev, [k]: v }))}
               onSave={saveSettings}
+              onUploadMedia={uploadMedia}
               saving={settingsSaving}
               savedNotice={settingsSaved}
             />

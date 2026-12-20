@@ -56,16 +56,22 @@ export default function CommandPalette({
       }
     }
 
-    const resumeHref = settings.resume_url?.trim() || '/resume'
-    const isExternalResume = /^https?:\/\//.test(resumeHref)
-
     const nav: CommandItem[] = [
+      {
+        id: 'nav-what-i-do',
+        group: 'Navigation',
+        title: 'What I Do & Technical Matrix',
+        subtitle: 'AWS Direct Connect, Networking, FortiGate, Proxmox, Storage & AI',
+        keywords: 'skills stack protocols bgp ospf cisco aws proxmox fortigate truenas',
+        icon: Cpu,
+        run: () => jumpTo('#what-i-do'),
+      },
       {
         id: 'nav-profile',
         group: 'Navigation',
-        title: 'Profile & Principles',
-        subtitle: 'Background, specs & engineering principles',
-        keywords: 'about bio summary languages sydney',
+        title: 'About & Principles',
+        subtitle: 'Background, Australian PR work rights & engineering philosophy',
+        keywords: 'about bio summary languages sydney hornsby',
         icon: User,
         run: () => jumpTo('#profile'),
       },
@@ -79,27 +85,18 @@ export default function CommandPalette({
         run: () => jumpTo('#experience'),
       },
       {
-        id: 'nav-skills',
-        group: 'Navigation',
-        title: 'Capabilities & Technical Matrix',
-        subtitle: 'Networking, Virtualization, Cloud, Security & VFX',
-        keywords: 'skills stack protocols bgp ospf cisco aws proxmox',
-        icon: Cpu,
-        run: () => jumpTo('#skills'),
-      },
-      {
         id: 'nav-projects',
         group: 'Navigation',
-        title: 'Architecture & Deployments',
-        subtitle: 'Production infrastructure case studies',
-        keywords: 'projects network storage vfx siem',
+        title: 'Key Projects & Architecture',
+        subtitle: 'AWS cloud render farm, SYD–AKL L2 link, Proxmox HA & Wazuh SIEM',
+        keywords: 'projects network storage vfx siem equinix sy4',
         icon: FolderGit2,
         run: () => jumpTo('#projects'),
       },
       {
         id: 'nav-credentials',
         group: 'Navigation',
-        title: 'Credentials & Education',
+        title: 'Certifications & Education',
         subtitle: 'AWS SAA, Fortinet NSE 1–3, ACS, Victoria University',
         keywords: 'certifications degrees honors golden key tafe',
         icon: Award,
@@ -120,18 +117,14 @@ export default function CommandPalette({
       {
         id: 'act-resume',
         group: 'Quick Actions',
-        title: 'Open Printable Résumé',
-        subtitle: 'ATS-friendly view with Save as PDF',
-        keywords: 'cv pdf download print',
+        title: 'View Latest Résumé PDF',
+        subtitle: 'Open in-site PDF viewer & download',
+        keywords: 'cv pdf download print resume',
         icon: FileText,
         run: () => {
           trackResume()
           onClose()
-          if (isExternalResume) {
-            window.open(resumeHref, '_blank', 'noopener,noreferrer')
-          } else {
-            router.push(resumeHref)
-          }
+          router.push('/resume')
         },
       },
       {
@@ -154,8 +147,8 @@ export default function CommandPalette({
       {
         id: 'act-admin',
         group: 'Quick Actions',
-        title: 'Open Admin Control Plane',
-        subtitle: 'Manage site content, theme, leads & analytics',
+        title: 'Open Admin Portal',
+        subtitle: 'Edit website content, upload résumé PDF or photo, view analytics',
         keywords: 'cms portal login dashboard',
         icon: ShieldCheck,
         run: () => {
@@ -172,7 +165,7 @@ export default function CommandPalette({
       subtitle: `${sk.category} · ${sk.level}%`,
       keywords: `${sk.category} skill tech`,
       icon: Cpu,
-      run: () => jumpTo('#skills'),
+      run: () => jumpTo('#what-i-do'),
     }))
 
     const certItems: CommandItem[] = certifications.map((c) => ({
@@ -191,7 +184,6 @@ export default function CommandPalette({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     if (!q) {
-      // Show Navigation + Quick Actions cleanly by default
       return items.filter((i) => i.group !== 'Skills & Credentials')
     }
     return items
@@ -252,7 +244,7 @@ export default function CommandPalette({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-[70] flex items-start justify-center bg-black/70 px-4 pt-[12vh] backdrop-blur-sm"
+          className="fixed inset-0 z-[70] flex items-start justify-center bg-black/25 px-4 pt-[12vh] backdrop-blur-sm"
           onClick={onClose}
           role="dialog"
           aria-modal="true"
@@ -264,23 +256,23 @@ export default function CommandPalette({
             exit={{ opacity: 0, scale: 0.97, y: -8 }}
             transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="infra-panel w-full max-w-xl overflow-hidden rounded-xl"
+            className="w-full max-w-xl overflow-hidden rounded-2xl border border-black/10 bg-white/95 shadow-2xl backdrop-blur-2xl"
           >
-            <div className="flex items-center gap-3 border-b border-line/10 px-4 py-3.5">
+            <div className="flex items-center gap-3 border-b border-black/[0.06] px-4 py-3.5">
               <Search size={16} className="shrink-0 text-muted" />
               <input
                 ref={inputRef}
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Jump to section, search skills (BGP, Cisco, AWS, Proxmox)…"
+                placeholder="Search sections, skills (AWS, BGP, FortiGate, Proxmox)…"
                 className="w-full bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none"
               />
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close command palette"
-                className="rounded p-1 text-muted transition-colors hover:bg-panel hover:text-ink"
+                className="rounded-full p-1 text-muted transition-colors hover:bg-surface hover:text-ink"
               >
                 <X size={15} />
               </button>
@@ -294,7 +286,7 @@ export default function CommandPalette({
               ) : (
                 grouped.map(([groupName, list]) => (
                   <div key={groupName} className="mb-2 last:mb-0">
-                    <p className="px-3 py-1.5 font-mono text-[10px] uppercase tracking-widest text-muted">
+                    <p className="px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-widest text-muted">
                       {groupName}
                     </p>
                     <div className="space-y-0.5">
@@ -309,15 +301,18 @@ export default function CommandPalette({
                             type="button"
                             onMouseEnter={() => setSelected(idx)}
                             onClick={item.run}
-                            className={`flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${
-                              isSelected ? 'bg-bg/95 text-ink ring-1 ring-line/12' : 'text-ink-2 hover:bg-bg/50'
+                            className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                              isSelected ? 'bg-surface text-ink' : 'text-ink-2 hover:bg-surface/60'
                             }`}
                           >
                             <div className="flex min-w-0 items-center gap-3">
-                              <Icon
-                                size={15}
-                                className={`shrink-0 ${isSelected ? 'text-accent' : 'text-muted'}`}
-                              />
+                              <span
+                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                                  isSelected ? 'bg-accent/10 text-accent' : 'bg-surface text-muted'
+                                }`}
+                              >
+                                <Icon size={14} />
+                              </span>
                               <div className="min-w-0">
                                 <p className="truncate text-sm font-medium text-ink">{item.title}</p>
                                 {item.subtitle && (
@@ -340,13 +335,13 @@ export default function CommandPalette({
               )}
             </div>
 
-            <div className="flex items-center justify-between border-t border-line/10 bg-bg/60 px-4 py-2 font-mono text-[10px] text-muted">
+            <div className="flex items-center justify-between border-t border-black/[0.06] bg-surface/60 px-4 py-2 font-mono text-[10px] text-muted">
               <div className="flex items-center gap-3">
                 <span>↑↓ navigate</span>
                 <span>↵ open</span>
                 <span>esc close</span>
               </div>
-              <span>sagarkandel.com</span>
+              <span>Spotlight · sagarkandel.com</span>
             </div>
           </motion.div>
         </motion.div>

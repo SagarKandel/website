@@ -40,7 +40,7 @@ export default function CredentialsSection() {
   }
 
   return (
-    <section id="credentials" className="border-b border-line/10 bg-bg py-24 md:py-32">
+    <section id="credentials" className="border-b border-black/[0.06] bg-surface py-24 md:py-32">
       <div className="wrap">
         <SectionHead
           index="05"
@@ -49,16 +49,17 @@ export default function CredentialsSection() {
         />
 
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-10">
-          {/* Certifications & Honours */}
           {showCerts && (
             <div className={`min-w-0 ${showEdu ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
-              <p className="mono-label mb-5 text-ink-2">Licenses, Certifications & Honours</p>
-              <div className="space-y-3.5">
+              <p className="mb-5 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                Licenses, Certifications & Honours
+              </p>
+              <div className="space-y-4">
                 {sortedCerts.map((cert, i) => (
                   <Reveal key={cert.id} delay={i * 0.04} className="min-w-0">
-                    <div className="infra-panel-hover overflow-hidden rounded-xl p-5">
-                      <div className="flex min-w-0 items-start gap-3.5 sm:gap-4">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line/12 bg-bg font-mono text-[11px] font-semibold text-accent">
+                    <div className="infra-panel-hover overflow-hidden rounded-3xl p-5 sm:p-6">
+                      <div className="flex min-w-0 items-start gap-4">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent/[0.09] font-mono text-xs font-semibold text-accent">
                           {issuerBadge(cert.issuer)}
                         </span>
 
@@ -66,7 +67,7 @@ export default function CredentialsSection() {
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="rounded border border-line/12 bg-bg px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-accent">
+                                <span className="rounded-full bg-surface px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
                                   {cert.category}
                                 </span>
                                 <span className="font-mono text-xs text-muted">
@@ -92,7 +93,7 @@ export default function CredentialsSection() {
                           </div>
 
                           {cert.credentialId && (
-                            <div className="mt-3.5 flex min-w-0 items-start justify-between gap-2 rounded-md border border-line/8 bg-bg/70 px-3 py-1.5 sm:items-center">
+                            <div className="mt-3.5 flex min-w-0 items-start justify-between gap-2 rounded-xl bg-surface px-3.5 py-2 sm:items-center">
                               <span className="min-w-0 flex-1 break-words font-mono text-[11px] leading-relaxed text-ink-2">
                                 ID: {cert.credentialId}
                               </span>
@@ -100,7 +101,7 @@ export default function CredentialsSection() {
                                 type="button"
                                 onClick={() => copyCredential(cert.id, cert.credentialId!)}
                                 aria-label="Copy credential ID"
-                                className="inline-flex shrink-0 items-center gap-1 pt-0.5 font-mono text-[10px] text-muted transition-colors hover:text-accent sm:pt-0"
+                                className="inline-flex shrink-0 items-center gap-1 pt-0.5 text-[11px] font-medium text-muted transition-colors hover:text-accent sm:pt-0"
                               >
                                 {copiedId === cert.id ? (
                                   <>
@@ -125,24 +126,25 @@ export default function CredentialsSection() {
             </div>
           )}
 
-          {/* Education */}
           {showEdu && (
             <div className={`min-w-0 ${showCerts ? 'lg:col-span-5' : 'lg:col-span-12'}`}>
-              <p className="mono-label mb-5 text-ink-2">Education & Training</p>
+              <p className="mb-5 text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                Education & Training
+              </p>
               <div className="relative pl-5">
                 <span
                   aria-hidden
-                  className="absolute bottom-5 left-[5px] top-5 w-px bg-line/12"
+                  className="absolute bottom-5 left-[5px] top-5 w-px bg-black/10"
                 />
                 <div className="space-y-4">
                   {sortedEdu.map((edu, i) => (
-                    <Reveal key={edu.id} delay={i * 0.05} className="relative">
+                    <Reveal key={edu.id} delay={i * 0.05} className="relative min-w-0">
                       <span
                         aria-hidden
-                        className="absolute -left-[19px] top-6 h-2.5 w-2.5 rounded-full border border-accent/70 bg-bg"
+                        className="absolute -left-[19px] top-6 h-2.5 w-2.5 rounded-full border-2 border-accent bg-white"
                       />
-                      <div className="infra-panel-hover rounded-xl p-5">
-                        <p className="font-mono text-xs text-accent">
+                      <div className="infra-panel-hover rounded-3xl p-5 sm:p-6">
+                        <p className="font-mono text-xs font-medium text-accent">
                           {edu.startDate} — {edu.endDate || 'Present'}
                         </p>
                         <h3 className="mt-2 font-display text-base font-semibold text-ink">
@@ -155,7 +157,7 @@ export default function CredentialsSection() {
                           ) : null}
                         </p>
                         {edu.details && (
-                          <p className="mt-3 text-xs leading-relaxed text-ink-2">
+                          <p className="mt-2.5 text-xs leading-relaxed text-ink-2">
                             {edu.details}
                           </p>
                         )}

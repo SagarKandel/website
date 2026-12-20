@@ -1,25 +1,26 @@
 'use client'
 
-import { Save } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { FileText, Image as ImageIcon, Save, Upload } from 'lucide-react'
 import { DEFAULT_SETTINGS } from '@/lib/content'
 import { FormField } from './CmsForms'
 
 const ACCENTS = [
-  { id: 'cyan', label: 'Steel Cyan', swatch: '#38BDF8' },
-  { id: 'teal', label: 'Optical Teal', swatch: '#2DD4BF' },
-  { id: 'emerald', label: 'Signal Green', swatch: '#10B981' },
-  { id: 'blue', label: 'Enterprise Blue', swatch: '#60A5FA' },
-  { id: 'amber', label: 'Telemetry Amber', swatch: '#F59E0B' },
+  { id: 'blue', label: 'Apple Blue', swatch: '#0071E3' },
+  { id: 'teal', label: 'Deep Teal', swatch: '#0F766E' },
+  { id: 'emerald', label: 'Forest Emerald', swatch: '#059669' },
+  { id: 'slate', label: 'Enterprise Cobalt', swatch: '#1D4ED8' },
+  { id: 'amber', label: 'Warm Copper', swatch: '#D97706' },
 ]
 
 const SECTION_TOGGLES: { key: keyof typeof DEFAULT_SETTINGS; label: string }[] = [
   { key: 'show_marquee', label: 'Technology Ticker Strip' },
-  { key: 'show_about', label: '01 — Profile & Principles' },
-  { key: 'show_experience', label: '02 — Professional Experience' },
-  { key: 'show_skills', label: '03 — Capabilities & Skills Matrix' },
-  { key: 'show_projects', label: '04 — Architecture & Projects' },
+  { key: 'show_skills', label: '01 — What I Do & Skills' },
+  { key: 'show_about', label: '02 — About & Principles' },
+  { key: 'show_experience', label: '03 — Experience' },
+  { key: 'show_projects', label: '04 — Selected Work' },
   { key: 'show_certifications', label: '05a — Certifications & Honours' },
-  { key: 'show_education', label: '05b — Education & Training' },
+  { key: 'show_education', label: '05b — Education' },
   { key: 'show_contact', label: '06 — Contact Form & Channels' },
 ]
 
@@ -27,32 +28,47 @@ export function SettingsEditor({
   settings,
   onChange,
   onSave,
+  onUploadMedia,
   saving,
   savedNotice,
 }: {
   settings: Record<string, string>
   onChange: (key: string, value: string) => void
   onSave: () => void
+  onUploadMedia: (type: 'resume-pdf' | 'avatar', file: File) => Promise<void>
   saving: boolean
   savedNotice: boolean
 }) {
   const val = (k: keyof typeof DEFAULT_SETTINGS) => settings[k] ?? DEFAULT_SETTINGS[k]
+  const pdfInputRef = useRef<HTMLInputElement>(null)
+  const photoInputRef = useRef<HTMLInputElement>(null)
+  const [uploading, setUploading] = useState<'resume-pdf' | 'avatar' | null>(null)
+
+  const handleUpload = async (type: 'resume-pdf' | 'avatar', file?: File) => {
+    if (!file) return
+    setUploading(type)
+    try {
+      await onUploadMedia(type, file)
+    } finally {
+      setUploading(null)
+    }
+  }
 
   return (
     <div className="space-y-6">
       {/* Sticky save bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-line/12 bg-panel/90 px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-black/[0.08] bg-white px-5 py-4 shadow-sm">
         <div>
           <p className="font-display text-sm font-semibold text-ink">
-            Site Content, Theme & Visibility
+            Site Content, Media & Theme
           </p>
           <p className="text-xs text-muted">
-            Changes publish immediately to the live portfolio and /resume page once saved.
+            Changes publish immediately to sagarkandel.com and the in-site /resume viewer.
           </p>
         </div>
         <div className="flex items-center gap-3">
           {savedNotice && (
-            <span className="font-mono text-xs text-ok">Saved to database</span>
+            <span className="text-xs font-medium text-ok">Saved</span>
           )}
           <button
             type="button"
@@ -66,9 +82,83 @@ export function SettingsEditor({
         </div>
       </div>
 
+      {/* Direct Media Uploads: Profile Photo & Latest Résumé PDF */}
+      <div className="infra-panel rounded-2xl p-6 space-y-5">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+          Profile Photo & Résumé PDF
+        </p>
+
+        <div className="grid gap-5 md:grid-cols-2">
+          {/* Portrait Photo Upload */}
+          <div className="flex items-center gap-4 rounded-2xl bg-surface p-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={val('profile_photo_url') || '/sagar-profile.jpg'}
+              alt="Profile preview"
+              className="h-16 w-16 shrink-0 rounded-2xl border border-black/10 object-cover"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-ink">Professional Photo</p>
+              <p className="truncate text-xs text-muted">{val('profile_photo_url') || '/sagar-profile.jpg'}</p>
+              <button
+                type="button"
+                disabled={uploading === 'avatar'}
+                onClick={() => photoInputRef.current?.click()}
+                className="btn-secondary mt-2.5 px-3 py-1.5 text-xs"
+              >
+                <ImageIcon size={13} />
+                {uploading === 'avatar' ? 'Uploading…' : 'Upload New Photo'}
+              </button>
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(e) => {
+                  handleUpload('avatar', e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Resume PDF Upload */}
+          <div className="flex items-center gap-4 rounded-2xl bg-surface p-4">
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-accent/10 text-accent">
+              <FileText size={24} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-ink">Latest Résumé PDF</p>
+              <p className="truncate text-xs text-muted">{val('resume_url') || '/Sagar_Kandel_Resume.pdf'}</p>
+              <button
+                type="button"
+                disabled={uploading === 'resume-pdf'}
+                onClick={() => pdfInputRef.current?.click()}
+                className="btn-secondary mt-2.5 px-3 py-1.5 text-xs"
+              >
+                <Upload size={13} />
+                {uploading === 'resume-pdf' ? 'Uploading…' : 'Upload New Résumé PDF'}
+              </button>
+              <input
+                ref={pdfInputRef}
+                type="file"
+                accept="application/pdf"
+                className="hidden"
+                onChange={(e) => {
+                  handleUpload('resume-pdf', e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Appearance & Section Visibility */}
-      <div className="infra-panel rounded-lg p-6 space-y-6">
-        <p className="mono-label text-accent">Appearance & Section Visibility</p>
+      <div className="infra-panel rounded-2xl p-6 space-y-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+          Appearance & Section Visibility
+        </p>
 
         <div>
           <p className="mono-label mb-3">Accent Palette</p>
@@ -83,10 +173,10 @@ export function SettingsEditor({
                     onChange('theme_accent', a.id)
                     document.documentElement.dataset.accent = a.id
                   }}
-                  className={`flex items-center gap-2.5 rounded-md border px-3.5 py-2 text-xs font-medium transition-all ${
+                  className={`flex items-center gap-2.5 rounded-full border px-4 py-2 text-xs font-medium transition-all ${
                     active
                       ? 'border-accent bg-accent/10 text-ink'
-                      : 'border-line/12 bg-bg/60 text-ink-2 hover:border-line/25'
+                      : 'border-black/10 bg-surface text-ink-2 hover:border-black/20'
                   }`}
                 >
                   <span
@@ -108,10 +198,10 @@ export function SettingsEditor({
               return (
                 <label
                   key={t.key}
-                  className={`flex cursor-pointer items-center justify-between rounded-md border px-3.5 py-2.5 text-xs transition-colors ${
+                  className={`flex cursor-pointer items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-medium transition-colors ${
                     enabled
-                      ? 'border-line/15 bg-bg/80 text-ink'
-                      : 'border-line/8 bg-bg/30 text-muted'
+                      ? 'border-black/10 bg-surface text-ink'
+                      : 'border-black/5 bg-white text-muted'
                   }`}
                 >
                   <span className="pr-2">{t.label}</span>
@@ -129,30 +219,26 @@ export function SettingsEditor({
       </div>
 
       {/* Hero & Identity */}
-      <div className="infra-panel rounded-lg p-6 space-y-4">
-        <p className="mono-label text-accent">Hero & Identity</p>
+      <div className="infra-panel rounded-2xl p-6 space-y-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+          Hero & Identity
+        </p>
         <div className="grid gap-4 sm:grid-cols-3">
           <FormField label="Full Name" value={val('hero_name')} onChange={(v) => onChange('hero_name', v)} />
           <FormField label="Primary Role" value={val('hero_role')} onChange={(v) => onChange('hero_role', v)} />
           <FormField label="Current Employer" value={val('hero_employer')} onChange={(v) => onChange('hero_employer', v)} />
           <FormField label="Location" value={val('hero_location')} onChange={(v) => onChange('hero_location', v)} />
           <FormField label="Timezone" value={val('hero_timezone')} onChange={(v) => onChange('hero_timezone', v)} />
-          <FormField label="Status Coordinate Line" value={val('hero_status_code')} onChange={(v) => onChange('hero_status_code', v)} />
+          <FormField label="Work Rights Line" value={val('hero_work_rights')} onChange={(v) => onChange('hero_work_rights', v)} />
         </div>
         <FormField label="Hero Headline" value={val('hero_headline')} onChange={(v) => onChange('hero_headline', v)} />
         <FormField label="Hero Bio / Summary" value={val('hero_bio')} onChange={(v) => onChange('hero_bio', v)} textarea rows={3} />
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <FormField label="Primary Button Text" value={val('hero_primary_cta')} onChange={(v) => onChange('hero_primary_cta', v)} />
           <FormField label="Secondary Button Text" value={val('hero_secondary_cta')} onChange={(v) => onChange('hero_secondary_cta', v)} />
-          <FormField
-            label="External Résumé PDF URL (blank = built-in /resume)"
-            value={val('resume_url')}
-            onChange={(v) => onChange('resume_url', v)}
-            placeholder="https://..."
-          />
         </div>
         <div className="grid items-end gap-4 sm:grid-cols-2">
-          <label className="flex cursor-pointer items-center gap-2.5 rounded-md border border-line/12 bg-bg/70 px-3.5 py-2.5 text-xs text-ink">
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-black/10 bg-surface px-3.5 py-2.5 text-xs font-medium text-ink">
             <input
               type="checkbox"
               checked={val('hero_available') === 'true'}
@@ -172,7 +258,7 @@ export function SettingsEditor({
           <p className="mono-label mb-3">Hero Key Metric Strip (4 cards)</p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[1, 2, 3, 4].map((n) => (
-              <div key={n} className="space-y-2 rounded-md border border-line/10 bg-bg/60 p-3">
+              <div key={n} className="space-y-2 rounded-2xl bg-surface p-3.5">
                 <FormField
                   label={`Metric ${n} Value`}
                   value={val(`hero_stat${n}_value` as keyof typeof DEFAULT_SETTINGS)}
@@ -189,9 +275,11 @@ export function SettingsEditor({
         </div>
       </div>
 
-      {/* Interactive Infrastructure Stack & Ticker */}
-      <div className="infra-panel rounded-lg p-6 space-y-4">
-        <p className="mono-label text-accent">Hero Infrastructure Stack & Tech Ticker</p>
+      {/* Infrastructure Stack & Ticker */}
+      <div className="infra-panel rounded-2xl p-6 space-y-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+          Infrastructure Stack Explorer & Tech Ticker
+        </p>
         <FormField
           label="Interactive Stack Layers (one per line: Layer Title | Stack/Protocols | Summary)"
           value={val('arch_layers')}
@@ -208,24 +296,26 @@ export function SettingsEditor({
         />
       </div>
 
-      {/* Profile, Principles & Core Capabilities */}
-      <div className="infra-panel rounded-lg p-6 space-y-4">
-        <p className="mono-label text-accent">Profile, Operating Principles & Capabilities</p>
-        <FormField label="Profile Section Heading" value={val('about_heading')} onChange={(v) => onChange('about_heading', v)} />
-        <FormField label="Profile Narrative (new line = new paragraph)" value={val('about_story')} onChange={(v) => onChange('about_story', v)} textarea rows={4} />
+      {/* Profile, Principles & What I Do */}
+      <div className="infra-panel rounded-2xl p-6 space-y-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+          What I Do, About & Operating Principles
+        </p>
         <FormField
-          label="Operating Principles (one per line: Title | Description)"
-          value={val('about_principles')}
-          onChange={(v) => onChange('about_principles', v)}
-          textarea
-          rows={5}
-        />
-        <FormField
-          label="Core Capabilities / What I Do (one per line: Title | Description)"
+          label="What I Do Cards (one per line: Title | Description)"
           value={val('specialisms')}
           onChange={(v) => onChange('specialisms', v)}
           textarea
           rows={6}
+        />
+        <FormField label="About Section Heading" value={val('about_heading')} onChange={(v) => onChange('about_heading', v)} />
+        <FormField label="About Narrative (new line = new paragraph)" value={val('about_story')} onChange={(v) => onChange('about_story', v)} textarea rows={4} />
+        <FormField
+          label="How I Work Principles (one per line: Title | Description)"
+          value={val('about_principles')}
+          onChange={(v) => onChange('about_principles', v)}
+          textarea
+          rows={5}
         />
         <div className="grid gap-4 sm:grid-cols-3">
           <FormField label="Spec: Current Employer" value={val('about_currently')} onChange={(v) => onChange('about_currently', v)} />
@@ -238,8 +328,10 @@ export function SettingsEditor({
       </div>
 
       {/* Contact, Socials & Footer */}
-      <div className="infra-panel rounded-lg p-6 space-y-4">
-        <p className="mono-label text-accent">Contact Channels & Footer</p>
+      <div className="infra-panel rounded-2xl p-6 space-y-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+          Contact Channels & Footer
+        </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField label="Contact Heading" value={val('contact_heading')} onChange={(v) => onChange('contact_heading', v)} />
           <FormField label="Public Email" value={val('social_email')} onChange={(v) => onChange('social_email', v)} />

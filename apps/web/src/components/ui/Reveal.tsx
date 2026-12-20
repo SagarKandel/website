@@ -17,10 +17,10 @@ export function Reveal({
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y: 14 }}
+      initial={{ opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.05 }}
-      transition={{ duration: 0.5, delay, ease }}
+      transition={{ duration: 0.6, delay, ease }}
     >
       {children}
     </motion.div>
@@ -33,28 +33,27 @@ export function SectionHead({
   title,
   subtitle,
 }: {
-  index: string
+  index?: string
   label: string
   title: ReactNode
   subtitle?: string
 }) {
   return (
-    <div className="mb-14 md:mb-16">
+    <div className="mb-12 md:mb-16">
       <Reveal>
-        <div className="mb-4 flex items-center gap-3">
-          <span className="font-mono text-xs text-accent">{index}</span>
-          <span className="h-px w-8 bg-line/20" />
-          <span className="mono-label">{label}</span>
-        </div>
+        <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+          {index && <span className="font-mono text-[11px] opacity-75">{index}</span>}
+          <span>{label}</span>
+        </p>
       </Reveal>
       <Reveal delay={0.05}>
-        <h2 className="display max-w-3xl text-3xl font-semibold text-ink sm:text-4xl md:text-5xl">
+        <h2 className="display max-w-3xl text-3xl font-semibold text-ink sm:text-4xl md:text-[2.75rem]">
           {title}
         </h2>
       </Reveal>
       {subtitle && (
         <Reveal delay={0.1}>
-          <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-2">
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-2 sm:text-[17px]">
             {subtitle}
           </p>
         </Reveal>
@@ -71,7 +70,7 @@ export function useSydneyClock() {
       timeZone: 'Australia/Sydney',
       hour: '2-digit',
       minute: '2-digit',
-      hour12: false,
+      hour12: true,
     })
     const update = () => setTime(fmt.format(new Date()))
     update()

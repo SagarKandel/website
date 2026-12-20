@@ -6,9 +6,9 @@ import AnalyticsTracker from '@/components/ui/AnalyticsTracker'
 import BackToTop from '@/components/ui/BackToTop'
 import HeroSection from '@/components/sections/HeroSection'
 import Marquee from '@/components/sections/Marquee'
+import SkillsSection from '@/components/sections/SkillsSection'
 import AboutSection from '@/components/sections/AboutSection'
 import ExperienceSection from '@/components/sections/ExperienceSection'
-import SkillsSection from '@/components/sections/SkillsSection'
 import ProjectsSection from '@/components/sections/ProjectsSection'
 import CredentialsSection from '@/components/sections/CredentialsSection'
 import ContactSection from '@/components/sections/ContactSection'
@@ -26,9 +26,9 @@ export default function Home() {
       <main>
         <HeroSection />
         {s.show_marquee !== 'false' && <Marquee />}
+        {s.show_skills !== 'false' && <SkillsSection />}
         {s.show_about !== 'false' && <AboutSection />}
         {s.show_experience !== 'false' && <ExperienceSection />}
-        {s.show_skills !== 'false' && <SkillsSection />}
         {s.show_projects !== 'false' && <ProjectsSection />}
         {(s.show_certifications !== 'false' || s.show_education !== 'false') && (
           <CredentialsSection />

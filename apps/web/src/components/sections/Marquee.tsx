@@ -13,7 +13,7 @@ export default function Marquee() {
 
   return (
     <div
-      className="group overflow-hidden border-b border-line/10 bg-surface/60 py-3.5"
+      className="group overflow-hidden border-b border-black/[0.06] bg-surface/75 py-4"
       aria-label="Core technologies"
     >
       <div className="flex w-max animate-marquee items-center group-hover:[animation-play-state:paused]">
@@ -21,10 +21,10 @@ export default function Marquee() {
           <div key={loop} className="flex shrink-0 items-center" aria-hidden={loop === 1}>
             {items.map((item, idx) => (
               <span key={`${loop}-${idx}`} className="flex items-center">
-                <span className="px-5 font-mono text-xs tracking-wide text-ink-2">
+                <span className="px-5 text-xs font-medium tracking-tight text-ink-2">
                   {item}
                 </span>
-                <span className="text-line/20">/</span>
+                <span className="h-1 w-1 rounded-full bg-black/15" />
               </span>
             ))}
           </div>

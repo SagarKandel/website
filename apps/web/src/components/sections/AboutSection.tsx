@@ -20,22 +20,17 @@ export default function AboutSection() {
     { label: 'Current Employer', value: s.about_currently },
     { label: 'Role', value: s.about_role },
     { label: 'Experience', value: s.about_experience },
+    { label: 'Work Rights', value: s.hero_work_rights },
     { label: 'Education', value: s.about_education },
-    { label: 'Certifications', value: s.about_cert },
     { label: 'Languages', value: s.about_languages },
   ]
 
   return (
-    <section id="profile" className="border-b border-line/10 bg-bg py-24 md:py-32">
+    <section id="profile" className="border-b border-black/[0.06] bg-white py-24 md:py-32">
       <div className="wrap">
-        <SectionHead
-          index="01"
-          label="Profile"
-          title={s.about_heading}
-        />
+        <SectionHead index="02" label="About" title={s.about_heading} />
 
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-14">
-          {/* Narrative + Spec Sheet */}
           <div className="lg:col-span-7">
             <Reveal>
               <div className="space-y-5 text-base leading-relaxed text-ink-2 sm:text-[17px]">
@@ -46,30 +41,33 @@ export default function AboutSection() {
             </Reveal>
 
             <Reveal delay={0.1}>
-              <dl className="mt-10 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-line/10 bg-line/10 sm:grid-cols-2">
+              <dl className="mt-10 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 {specs.map((item) => (
-                  <div key={item.label} className="bg-surface px-5 py-4">
-                    <dt className="mono-label">{item.label}</dt>
-                    <dd className="mt-1.5 text-sm font-medium text-ink">{item.value}</dd>
+                  <div key={item.label} className="rounded-2xl bg-surface px-5 py-4">
+                    <dt className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                      {item.label}
+                    </dt>
+                    <dd className="mt-1 text-sm font-medium text-ink">{item.value}</dd>
                   </div>
                 ))}
               </dl>
             </Reveal>
           </div>
 
-          {/* Engineering Principles */}
           <div className="lg:col-span-5">
             <Reveal delay={0.08}>
-              <div className="infra-panel rounded-lg p-6 sm:p-7">
-                <p className="mono-label mb-5 text-accent">Operating Principles</p>
-                <div className="divide-y divide-line/10">
+              <div className="infra-panel rounded-3xl p-7">
+                <p className="mb-5 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+                  How I Work
+                </p>
+                <div className="divide-y divide-black/[0.06]">
                   {principles.map(([title, desc], i) => (
                     <div key={title} className="py-4 first:pt-0 last:pb-0">
                       <div className="flex items-baseline gap-3">
-                        <span className="font-mono text-xs text-muted">
+                        <span className="font-mono text-xs font-semibold text-accent">
                           0{i + 1}
                         </span>
-                        <h3 className="font-display text-base font-medium text-ink">
+                        <h3 className="font-display text-base font-semibold text-ink">
                           {title}
                         </h3>
                       </div>

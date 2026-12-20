@@ -19,13 +19,13 @@ export default function BackToTop() {
       {visible && (
         <motion.button
           type="button"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, scale: 0.9, y: 10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.9, y: 10 }}
           transition={{ duration: 0.22 }}
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label="Back to top"
-          className="fixed bottom-6 right-6 z-40 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-line/15 bg-panel/90 text-ink-2 shadow-lg backdrop-blur-md transition-colors hover:border-line/30 hover:text-accent"
+          className="fixed bottom-6 right-6 z-40 inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-white/90 text-ink shadow-lg backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-black/20 hover:text-accent"
         >
           <ArrowUp size={16} />
         </motion.button>

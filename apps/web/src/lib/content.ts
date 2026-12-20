@@ -71,7 +71,7 @@ export interface EducationItem {
   order: number
 }
 
-// ── Accurate 2025 Resume Defaults (Fallbacks when API is offline/unseeded) ────
+// ── Latest 2026 Master Resume Defaults ────────────────────────────────────────
 
 export const DEFAULT_SETTINGS = {
   // Identity & Hero
@@ -79,47 +79,50 @@ export const DEFAULT_SETTINGS = {
   hero_role: 'Network & Systems Engineer',
   hero_employer: 'Blockhead VFX Pty Ltd',
   hero_location: 'Sydney, NSW, Australia',
+  hero_work_rights: 'Australian Permanent Resident · Full Work Rights · Open to Relocate',
   hero_timezone: 'AEST / AEDT (UTC+10/11)',
-  hero_status_code: 'SYS.OPS // SYDNEY, AU',
-  hero_headline: 'Designing resilient networks and high-throughput systems.',
+  hero_status_code: 'Sydney, Australia',
+  hero_headline: 'Building resilient enterprise networks, cloud render fabrics, and systems built to scale.',
   hero_bio:
-    'Network and Systems Engineer with 6+ years of experience across MSP and Media & Entertainment environments. Specialising in enterprise L2/L3 routing and switching, virtualization, cloud infrastructure, identity & security, and high-performance VFX production pipelines.',
+    'Network and Systems Engineer with over 6 years of hands-on experience designing, securing, and operating L2/L3 networks, multi-region AWS cloud infrastructure (Direct Connect via Equinix SY4, Transit Gateway, FSx), FortiGate security, and high-availability virtualization across MSP and Media & Entertainment production environments.',
   hero_available: 'true',
   hero_available_text: 'Open to Network & Infrastructure Roles',
-  hero_primary_cta: 'Get in touch',
-  hero_secondary_cta: 'View Résumé',
+  hero_primary_cta: 'View Résumé',
+  hero_secondary_cta: 'Get in touch',
+  profile_photo_url: '/sagar-profile.jpg',
+  resume_url: '/Sagar_Kandel_Resume.pdf',
 
   // Key Metrics Strip
   hero_stat1_value: '6+',
   hero_stat1_label: 'Years in Network & Systems',
-  hero_stat2_value: 'L2 / L3',
-  hero_stat2_label: 'BGP · OSPF · EIGRP · VLANs',
-  hero_stat3_value: '3 Clouds',
-  hero_stat3_label: 'AWS · Azure · GCP',
+  hero_stat2_value: 'AWS + L2/L3',
+  hero_stat2_label: 'Direct Connect · TGW · BGP · OSPF',
+  hero_stat3_value: 'SYD ↔ AKL',
+  hero_stat3_label: 'Multi-Site L2 & Cloud Render Fabric',
   hero_stat4_value: '4 Certs',
-  hero_stat4_label: 'AWS SAA · Fortinet NSE 1-3 · ACS',
+  hero_stat4_label: 'AWS SAA · Fortinet NSE 1–3 · ACS',
 
   // Interactive Architecture Layers (Title | Protocol/Stack | Summary)
   arch_layers: [
-    'Edge & Routing | BGP, OSPF, EIGRP, RIPv1/2, IPSec & L2TP VPNs | Multi-vendor L2/L3 switching & resilient routing across Cisco, Brocade (Broadcom), Dell, MikroTik, and FS hardware.',
-    'Security & Identity | 802.1X, NPS, SSO, Microsoft Entra, ACLs & SIEM | Fine-grained department access control, real-time SIEM threat detection, incident response, and compliance reporting.',
-    'Compute & Storage | Hyper-V, VMware ESXi, SCVMM, Proxmox, KVM, RAID | High-throughput enterprise storage and virtualized clusters tuned for creative teams and render workloads.',
-    'VFX & Hybrid Fleet | Maya, Nuke, Houdini, Flame, Thinkbox Deadline | Cross-platform Windows, macOS & Linux engineering, floating license servers, and proactive capacity monitoring.',
+    'AWS Cloud & WAN | AWS Multi-Region VPC, Transit Gateway, Direct Connect (Equinix SY4), FSx, Sydney–Auckland L2 | Dedicated private cloud connectivity and multi-region VPC architecture powering distributed cloud render farms and remote artists worldwide.',
+    'Core Networking | Cisco, Brocade, Dell, MikroTik, FS, BGP, OSPF, EIGRP, VLANs, IPSec / L2TP | Resilient L2/L3 switching, dynamic routing, site-to-site VPNs, ACL segmentation, and inter-office failover built for high-throughput production.',
+    'Security & Identity | FortiGate, 802.1X, NPS, SSO, Microsoft Entra, Wazuh SIEM | Primary perimeter firewalls, department-level 802.1X network access control, real-time SIEM threat detection, and ITIL incident response.',
+    'Virtualization, Storage & Ops | Proxmox HA, Hyper-V, ESXi, TrueNAS ZFS, MinIO S3, LibreNMS, NetBox, Ollama & n8n | Clustered hypervisors and ZFS/S3 storage paired with full-stack observability, network documentation, RMM, and local AI automation.',
   ].join('\n'),
 
   // Marquee / Tech Ticker
   marquee_items:
-    'BGP · OSPF · EIGRP · Cisco · Brocade · MikroTik · Fortinet NSE · Hyper-V · VMware ESXi · Proxmox · AWS SAA · Microsoft Entra · 802.1X · SIEM · AWS Thinkbox Deadline · Python · PowerShell · Bash',
+    'AWS Direct Connect · Transit Gateway · Amazon FSx · BGP · OSPF · EIGRP · Cisco · Brocade · FortiGate · Proxmox HA · TrueNAS ZFS · MinIO · Wazuh · LibreNMS · NetBox · 802.1X · AYON · Thinkbox Deadline · Ollama · n8n · Python · PowerShell',
 
   // About / Profile
-  about_heading: 'Engineered for uptime, built for demanding production environments.',
+  about_heading: 'Quiet reliability behind demanding production environments.',
   about_story:
-    'I am an experienced Network and Systems Engineer based in Sydney, holding a Bachelor of Information Technology (Network and System Computing) from Victoria University and foundational Network Security studies at TAFE NSW.\nAcross fast-paced MSP operations at Tangelo Services and high-throughput Media & Entertainment production at Blockhead VFX, I have led L3 escalations, architected resilient hybrid networks, tuned storage for render farms, and maintained enterprise security and authentication across Windows, macOS, and Linux estates.',
+    'Based in Sydney, Australia (Australian Permanent Resident with full work rights), I bring over 6 years of experience spanning fast-paced MSP operations at Tangelo Services and high-throughput VFX production engineering at Blockhead VFX.\nMy day-to-day sits at the intersection of core L2/L3 networking, hybrid AWS cloud architecture (Direct Connect via Equinix SY4, multi-region VPCs, Transit Gateway, and FSx), FortiGate security, clustered Proxmox and ZFS storage, and L3 ITIL escalation leadership — keeping distributed teams and render farms moving without interruption.',
   about_principles: [
-    'End-to-End Ownership | Managing escalated incidents, problems, and changes in line with enterprise SLAs and ITIL best practices.',
-    'Proactive Performance & Capacity | Monitoring traffic, usage patterns, and storage throughput to catch bottlenecks before production feels them.',
-    'Defense in Depth | Enforcing 802.1X network authentication, SSO, ACLs, and SIEM monitoring across production and back-office assets.',
-    'Documentation & Mentorship | Maintaining accurate topology diagrams, operational runbooks, and mentoring L1/L2 engineering teams.',
+    'Resilient by Design | Multi-path routing (BGP/OSPF/EIGRP), Direct Connect links, and HA clusters engineered so production never stops.',
+    'Defense in Depth | FortiGate perimeter firewalls, 802.1X/NPS port authentication, SSO, Entra ID, and Wazuh SIEM visibility across every asset.',
+    'Observable & Documented | Clean NetBox topology documentation, LibreNMS capacity tracking, and runbooks that empower L1/L2 teams.',
+    'Practical Automation | Python, PowerShell, Bash, NinjaOne/ManageEngine RMM, and n8n/Ollama workflows that remove repetitive operational drag.',
   ].join('\n'),
   about_languages: 'English · Nepali · Hindi',
   about_currently: 'Blockhead VFX Pty Ltd — Sydney',
@@ -129,32 +132,31 @@ export const DEFAULT_SETTINGS = {
   about_experience: '6+ years (MSP & Media / VFX)',
   about_timezone: 'Sydney, Australia (UTC+10/11)',
 
-  // Core Capabilities (Title | Description)
+  // What I Do / Core Capabilities (Title | Description)
   specialisms: [
-    'Enterprise Networking & Routing | L2/L3 switching, BGP, OSPF, EIGRP, RIPv1/2, VLANs, DNS/DHCP, ACLs, failover, and IPSec/L2TP VPNs on Cisco, Brocade, Dell, MikroTik, and FS.',
-    'Virtualization & Storage Systems | Hyper-V, VMware ESXi, SCVMM, Proxmox, Xen, and KVM paired with performance-tuned RAID and Microsoft Storage Spaces.',
-    'Security, Identity & SIEM | 802.1X network authentication, NPS, SSO, Microsoft Entra (Azure AD), Group Policy, SIEM threat detection, and compliance reporting.',
-    'Cloud & Microsoft Infrastructure | AWS, Microsoft Azure, GCP, Windows Server, Active Directory, Exchange Server, Office 365, SCCM, and SCOM administration.',
-    'VFX & Creative Production Ops | Supporting Autodesk Maya, Nuke, Houdini, Flame, Adobe Creative Cloud, AWS Thinkbox Deadline render farms, and floating license servers.',
-    'Scripting, Automation & Datacenter | Python, PowerShell, and Bash automation, Apache/Tomcat/Nginx web servers, structured cabling, rack deployments, and topology documentation.',
+    'Enterprise & Inter-Office Networking | Designing and operating L2/L3 switching and routing on Cisco, Brocade, Dell, MikroTik, and FS — BGP, OSPF, EIGRP, VLANs, IPSec/L2TP VPNs, and dedicated Sydney–Auckland L2 links.',
+    'AWS Cloud & Hybrid Architecture | Multi-region VPC design, AWS Transit Gateway, Direct Connect via Equinix SY4, Security Groups, Amazon FSx, and S3 alongside Microsoft Azure and GCP.',
+    'Security, Firewalls & Identity | Deploying FortiGate firewalls, 802.1X/NPS network access control, SSO, Microsoft Entra (Azure AD), Active Directory, Group Policy, and Wazuh SIEM monitoring.',
+    'Virtualization & High-Speed Storage | Building HA Proxmox clusters, Hyper-V/SCVMM, and VMware ESXi paired with TrueNAS (ZFS), OpenMediaVault, MinIO S3, AWS FSx, and clustered Storage Spaces.',
+    'Observability, RMM & Automation | Operating Wazuh, LibreNMS, NetBox network documentation, Cloudflare DNS, ManageEngine/NinjaOne/Tactical RMM, Python/PowerShell/Bash, and Ollama/n8n workflows.',
+    'VFX Pipeline & Studio Systems | Supporting AYON asset pipelines, AWS Thinkbox Deadline render farms, Autodesk Maya, Nuke, Houdini, Flame, Adobe CC, and floating license servers across Windows, macOS, and Linux.',
   ].join('\n'),
 
   // Contact & Social
-  contact_heading: "Let's build reliable infrastructure.",
+  contact_heading: "Let's talk about your next infrastructure role.",
   contact_subtitle:
-    'Open to Network & Infrastructure Engineer, Systems Engineer, and Cloud Infrastructure opportunities across Sydney and Australia — or technical discussions around routing, virtualization, and production systems.',
+    'Open to Network & Infrastructure Engineer, Systems Engineer, and Cloud Infrastructure roles across Sydney and Australia (full work rights, flexible to relocate).',
   social_email: 'bindascandell@gmail.com',
   social_linkedin: 'https://www.linkedin.com/in/sagar-kandel4742',
   social_github: 'https://github.com/SagarKandel',
   social_phone: '',
-  resume_url: '',
 
   // Footer
-  footer_tagline: 'Network & Systems Engineering — Sydney, NSW, Australia.',
+  footer_tagline: 'Network & Systems Engineer — Sydney, NSW, Australia.',
   footer_copyright: 'Sagar Kandel',
 
   // Theme & Section Visibility
-  theme_accent: 'cyan',
+  theme_accent: 'blue',
   show_marquee: 'true',
   show_about: 'true',
   show_experience: 'true',
@@ -177,25 +179,26 @@ export const DEFAULT_EXPERIENCES: ExperienceItem[] = [
     endDate: null,
     order: 0,
     description: [
-      'Take end-to-end ownership of escalated incidents, service requests, problems, and changes in line with enterprise SLAs and ITIL best practices.',
-      'Design, configure, and manage complex L2/L3 switching and routing environments across Cisco, Brocade (Broadcom), Dell, MikroTik, and FS hardware.',
-      'Engineer and maintain dynamic routing protocols (BGP, OSPF, EIGRP, RIPv1/2) alongside core LAN/WAN technologies including VLANs, DNS, subnetting, ACLs, and IPSec/L2TP VPNs.',
-      'Lead performance tuning and deployment of enterprise storage systems (RAID, Microsoft Storage Spaces) tailored for high-speed VFX workflows and render pipelines.',
-      'Architect and administer enterprise authentication and security controls using 802.1X, DHCP, DNS, NPS, SSO, and SIEM tools for real-time threat detection and compliance reporting.',
-      'Install and support industry-standard VFX software and render infrastructure including Autodesk Maya, Nuke, Houdini, Flame, Adobe Creative Cloud, AWS Thinkbox Deadline, and floating license servers.',
-      'Serve as L3 escalation point across network, system, and application layers while mentoring L1/L2 engineers and maintaining rack deployments, structured cabling, and topology diagrams.',
+      'Designed and deployed a multi-region AWS cloud render farm built around a core VPC with public/private subnets, Internet Gateways, AWS Transit Gateway, and Security Groups enabling remote artists globally.',
+      'Implemented AWS Direct Connect via Equinix SY4 into the core VPC for private dedicated cloud connectivity, paired with Amazon FSx shared storage for cloud render and remote artist workloads.',
+      'Manage inter-office connectivity including site-to-site VPNs and a dedicated Layer 2 link between the Sydney and Auckland studios.',
+      'Design, configure, and manage L2/L3 switching and routing on Cisco, Brocade (Broadcom), Dell, MikroTik, and FS hardware with BGP, OSPF, EIGRP, RIPv1/2, VLANs, and IPSec/L2TP VPNs.',
+      'Deploy and manage FortiGate primary network firewalls alongside enterprise 802.1X, DHCP, DNS, NPS, and Single Sign-On (SSO) access controls with fine-grained departmental permissions.',
+      'Deploy and support a high-availability Proxmox virtualization cluster and enterprise storage tiers across TrueNAS (ZFS), OpenMediaVault, MinIO (S3-compatible object storage), RAID, and clustered Microsoft Storage Spaces.',
+      'Administer SIEM tools (Wazuh) for real-time threat detection, incident response, and compliance reporting, alongside LibreNMS and NetBox network observability and documentation.',
+      'Own escalated incidents, problems, and changes end-to-end under ITIL and enterprise SLAs as the L3 escalation point and L1/L2 mentor, while supporting AYON, AWS Thinkbox Deadline, Maya, Nuke, Houdini, Flame, Adobe CC, and floating license servers.',
     ].join('\n'),
     tech: [
-      'Cisco',
-      'Brocade',
-      'MikroTik',
-      'FS',
+      'AWS Direct Connect (SY4)',
+      'Transit Gateway & FSx',
+      'FortiGate',
+      'Cisco / Brocade / MikroTik',
       'BGP / OSPF / EIGRP',
-      '802.1X & SSO',
-      'SIEM',
-      'RAID & Storage Spaces',
-      'AWS Thinkbox Deadline',
-      'Linux / Windows / macOS',
+      'Proxmox HA',
+      'TrueNAS ZFS & MinIO',
+      '802.1X / NPS / SSO',
+      'Wazuh / LibreNMS / NetBox',
+      'AYON & Deadline',
     ],
   },
   {
@@ -207,64 +210,64 @@ export const DEFAULT_EXPERIENCES: ExperienceItem[] = [
     endDate: 'Nov 2023',
     order: 1,
     description: [
-      'Managed Windows Server estates including Active Directory, Group Policy, registry management, CMD/PowerShell automation, backup/restore, and server role troubleshooting.',
-      'Configured dynamic routing (BGP, OSPF, RIPv1/2) and core LAN/WAN networking across IP stacks, DNS structures, subnetting, VLANs, and IPSec/L2TP VPN tunnels.',
+      'Managed Windows Server OS estates — Active Directory, Group Policy, registry administration, CMD/PowerShell scripting, backup & restore, and server role troubleshooting.',
+      'Configured dynamic routing (BGP, OSPF, RIPv1/2) and core LAN/WAN networking across IP stacks, DNS structures, subnetting, VLANs, and IPSec/L2TP VPNs.',
       'Collaborated with senior IT consultants to design and deploy Hybrid Network Architectures and resolve complex ACL, port redirection, failover, and license server issues.',
-      'Engineered and benchmarked storage configurations covering RAID levels and Microsoft Storage Spaces.',
-      'Deployed enterprise-grade network authentication (802.1X), DHCP, DNS, NPS, and Single Sign-On (SSO) across client environments.',
-      'Executed physical infrastructure builds — server rack mounting, structured network cabling, patching, asset labelling, runbook documentation, and network diagramming.',
-      'Delivered specialist L2/L3 troubleshooting across Windows, macOS, and Linux endpoints while monitoring traffic, capacity, and system health.',
+      'Engineered and performance-tested enterprise storage configurations including RAID levels and Microsoft Storage Spaces.',
+      'Deployed enterprise-grade network authentication (802.1X), DHCP, DNS, NPS, and Single Sign-On (SSO) across multi-client MSP environments.',
+      'Executed physical datacenter and rack deployments — server rack mounting, structured cabling, patching, asset labelling, operational runbooks, and network diagramming.',
+      'Delivered specialist L2/L3 escalation support across Windows, macOS, and Linux while monitoring network traffic, capacity, and uptime.',
     ].join('\n'),
     tech: [
-      'Windows Server',
-      'Active Directory',
-      'PowerShell',
-      'BGP / OSPF',
+      'Windows Server & AD',
+      'PowerShell & Bash',
+      'BGP / OSPF / RIPv1-2',
       'VLANs & IPSec VPN',
-      '802.1X & NPS',
-      'RAID / Storage Spaces',
+      '802.1X / NPS / SSO',
+      'RAID & Storage Spaces',
       'ConnectWise',
+      'Hybrid Networking',
     ],
   },
 ]
 
 export const DEFAULT_SKILLS: SkillItem[] = [
-  { id: 'sk-1', category: 'Networking & Routing', name: 'BGP / OSPF / EIGRP / RIPv1-2', level: 94, order: 0 },
-  { id: 'sk-2', category: 'Networking & Routing', name: 'L2/L3 Switching (Cisco, Brocade, Dell, MikroTik, FS)', level: 95, order: 1 },
-  { id: 'sk-3', category: 'Networking & Routing', name: 'TCP/IP, VLANs, Subnetting, DNS & DHCP', level: 96, order: 2 },
-  { id: 'sk-4', category: 'Networking & Routing', name: 'VPNs (IPSec, L2TP), ACLs & Failover', level: 90, order: 3 },
-  { id: 'sk-5', category: 'Networking & Routing', name: '802.1X, NPS, SSO & SIEM Administration', level: 88, order: 4 },
+  { id: 'sk-1', category: 'Networking & Security', name: 'BGP, OSPF, EIGRP & Dynamic Routing', level: 95, order: 0 },
+  { id: 'sk-2', category: 'Networking & Security', name: 'L2/L3 Switching (Cisco, Brocade, Dell, MikroTik, FS)', level: 95, order: 1 },
+  { id: 'sk-3', category: 'Networking & Security', name: 'FortiGate Firewalls & Site-to-Site / IPSec / L2TP VPNs', level: 92, order: 2 },
+  { id: 'sk-4', category: 'Networking & Security', name: '802.1X, NPS, SSO, VLANs, DNS/DHCP & ACLs', level: 94, order: 3 },
+  { id: 'sk-5', category: 'Networking & Security', name: 'Wazuh SIEM, LibreNMS & NetBox Documentation', level: 88, order: 4 },
 
-  { id: 'sk-6', category: 'Virtualization & Storage', name: 'Hyper-V & SCVMM', level: 92, order: 0 },
-  { id: 'sk-7', category: 'Virtualization & Storage', name: 'VMware ESXi', level: 88, order: 1 },
-  { id: 'sk-8', category: 'Virtualization & Storage', name: 'Proxmox VE, Xen & KVM', level: 88, order: 2 },
-  { id: 'sk-9', category: 'Virtualization & Storage', name: 'Enterprise RAID & Microsoft Storage Spaces', level: 90, order: 3 },
-  { id: 'sk-10', category: 'Virtualization & Storage', name: 'Structured Cabling, Racking & Topology Design', level: 92, order: 4 },
+  { id: 'sk-6', category: 'Cloud & Virtualization', name: 'AWS (Multi-Region VPC, Transit Gateway, Direct Connect, FSx, S3)', level: 92, order: 0 },
+  { id: 'sk-7', category: 'Cloud & Virtualization', name: 'Proxmox VE (HA Cluster), Hyper-V, SCVMM & VMware ESXi', level: 92, order: 1 },
+  { id: 'sk-8', category: 'Cloud & Virtualization', name: 'TrueNAS (ZFS), MinIO (S3), OpenMediaVault & Storage Spaces', level: 90, order: 2 },
+  { id: 'sk-9', category: 'Cloud & Virtualization', name: 'Microsoft Azure, Entra (Azure AD) & Google Cloud (GCP)', level: 84, order: 3 },
+  { id: 'sk-10', category: 'Cloud & Virtualization', name: 'Cloudflare DNS & Hybrid Inter-Office Links (SYD ↔ AKL)', level: 90, order: 4 },
 
-  { id: 'sk-11', category: 'Cloud & Microsoft Stack', name: 'Amazon Web Services (AWS)', level: 88, order: 0 },
-  { id: 'sk-12', category: 'Cloud & Microsoft Stack', name: 'Microsoft Azure & Entra (Azure AD)', level: 86, order: 1 },
-  { id: 'sk-13', category: 'Cloud & Microsoft Stack', name: 'Google Cloud Platform (GCP)', level: 78, order: 2 },
-  { id: 'sk-14', category: 'Cloud & Microsoft Stack', name: 'AD DS, Group Policy, Exchange & Office 365', level: 92, order: 3 },
-  { id: 'sk-15', category: 'Cloud & Microsoft Stack', name: 'SCCM, SCOM & Windows Server', level: 86, order: 4 },
+  { id: 'sk-11', category: 'Microsoft & Operations', name: 'Active Directory, Group Policy, Exchange & Office 365', level: 92, order: 0 },
+  { id: 'sk-12', category: 'Microsoft & Operations', name: 'SCCM, SCOM, SCVMM & Windows Server Administration', level: 86, order: 1 },
+  { id: 'sk-13', category: 'Microsoft & Operations', name: 'RMM Fleet Management (ManageEngine, NinjaOne, Tactical RMM)', level: 90, order: 2 },
+  { id: 'sk-14', category: 'Microsoft & Operations', name: 'Windows, Linux & macOS Hybrid Administration', level: 94, order: 3 },
+  { id: 'sk-15', category: 'Microsoft & Operations', name: 'ITIL Incident/Change Management (ConnectWise, Zendesk, Freshdesk)', level: 90, order: 4 },
 
-  { id: 'sk-16', category: 'Systems, VFX & Automation', name: 'Windows, Linux & macOS Administration', level: 94, order: 0 },
-  { id: 'sk-17', category: 'Systems, VFX & Automation', name: 'PowerShell, Bash & Python Scripting', level: 84, order: 1 },
-  { id: 'sk-18', category: 'Systems, VFX & Automation', name: 'VFX Pipeline (Maya, Nuke, Houdini, Flame, Deadline)', level: 90, order: 2 },
-  { id: 'sk-19', category: 'Systems, VFX & Automation', name: 'Apache HTTP, Nginx & Tomcat', level: 82, order: 3 },
-  { id: 'sk-20', category: 'Systems, VFX & Automation', name: 'GitHub, ITIL / SLA & ConnectWise / Zendesk', level: 88, order: 4 },
+  { id: 'sk-16', category: 'Automation, AI & VFX', name: 'Python, PowerShell & Bash Scripting', level: 86, order: 0 },
+  { id: 'sk-17', category: 'Automation, AI & VFX', name: 'AYON Pipeline & AWS Thinkbox Deadline Render Farms', level: 90, order: 1 },
+  { id: 'sk-18', category: 'Automation, AI & VFX', name: 'Local AI & Workflow Ops (Ollama, ComfyUI, Hugging Face, n8n)', level: 86, order: 2 },
+  { id: 'sk-19', category: 'Automation, AI & VFX', name: 'VFX Suite Support (Maya, Nuke, Houdini, Flame, Adobe CC)', level: 88, order: 3 },
+  { id: 'sk-20', category: 'Automation, AI & VFX', name: 'GitHub Version Control & Structured Rack/Cabling Design', level: 90, order: 4 },
 ]
 
 export const DEFAULT_PROJECTS: ProjectItem[] = [
   {
     id: 'proj-1',
-    title: 'Multi-Vendor L2/L3 Production Network & Dynamic Routing',
-    category: 'Network Architecture',
+    title: 'Multi-Region AWS Cloud Render Farm & Equinix SY4 Direct Connect',
+    category: 'AWS Cloud & WAN',
     description:
-      'Designed, configured, and optimised resilient L2/L3 switching and dynamic routing topologies supporting high-throughput creative and enterprise workloads.',
+      'Designed and deployed a multi-region AWS VPC architecture with Transit Gateway, dedicated Direct Connect via Equinix SY4, and Amazon FSx shared storage powering remote VFX artists worldwide.',
     longDesc:
-      'Engineered multi-vendor switching and routing across Cisco, Brocade (Broadcom), Dell, MikroTik, and FS platforms with BGP, OSPF, and EIGRP failover, strict VLAN segmentation, ACL enforcement, and IPSec/L2TP site connectivity.',
-    metrics: 'Multi-vendor L2/L3 · BGP/OSPF/EIGRP · Zero-bottleneck SLA',
-    tech: ['Cisco', 'Brocade', 'Dell', 'MikroTik', 'FS', 'BGP', 'OSPF', 'EIGRP', 'VLANs'],
+      'Built around a hub core VPC with public/private subnets, Internet Gateways, strict Security Groups, and AWS Transit Gateway routing across regions. Implemented AWS Direct Connect through Equinix SY4 for low-latency private studio-to-cloud transport and mounted Amazon FSx shared storage directly to cloud render nodes and remote artist workstations.',
+    metrics: 'Multi-Region VPC · AWS Direct Connect (SY4) · Transit Gateway · Amazon FSx',
+    tech: ['AWS VPC', 'Transit Gateway', 'Direct Connect', 'Equinix SY4', 'Amazon FSx', 'Thinkbox Deadline', 'S3'],
     github: null,
     demo: null,
     featured: true,
@@ -273,14 +276,14 @@ export const DEFAULT_PROJECTS: ProjectItem[] = [
   },
   {
     id: 'proj-2',
-    title: 'High-Throughput VFX Storage & Render Farm Pipeline',
-    category: 'VFX Infrastructure',
+    title: 'Sydney–Auckland Inter-Office L2 Link & Multi-Vendor L2/L3 Fabric',
+    category: 'Network Architecture',
     description:
-      'Tuned enterprise storage arrays and cross-platform render infrastructure powering artist workstations and automated batch rendering.',
+      'Engineered resilient L2/L3 switching, dynamic routing, and dedicated Sydney–Auckland inter-office connectivity across Cisco, Brocade, Dell, MikroTik, and FS hardware.',
     longDesc:
-      'Led performance tuning of RAID and Microsoft Storage Spaces tiers alongside AWS Thinkbox Deadline render queues, floating license servers, and hybrid Windows/macOS/Linux workstation provisioning for Maya, Nuke, Houdini, Flame, and Adobe Creative Cloud.',
-    metrics: 'RAID + Storage Spaces · Thinkbox Deadline · Hybrid OS Fleet',
-    tech: ['AWS Thinkbox Deadline', 'RAID', 'Microsoft Storage Spaces', 'Maya', 'Nuke', 'Houdini', 'Flame', 'Linux'],
+      'Combined BGP, OSPF, and EIGRP dynamic routing with FortiGate perimeter firewalls, VLAN segmentation, site-to-site IPSec/L2TP VPNs, and a dedicated Layer 2 studio interconnect between Sydney and Auckland — documented in NetBox and monitored in real time with LibreNMS.',
+    metrics: 'SYD ↔ AKL Dedicated L2 · Cisco / Brocade / FortiGate · NetBox + LibreNMS',
+    tech: ['BGP', 'OSPF', 'EIGRP', 'Cisco', 'Brocade', 'FortiGate', 'MikroTik', 'FS', 'NetBox', 'LibreNMS'],
     github: null,
     demo: null,
     featured: true,
@@ -289,14 +292,14 @@ export const DEFAULT_PROJECTS: ProjectItem[] = [
   },
   {
     id: 'proj-3',
-    title: 'Zero-Trust Campus Authentication (802.1X, NPS, SSO) & SIEM',
-    category: 'Security & Identity',
+    title: 'High-Availability Proxmox Cluster & ZFS / S3 Storage Platform',
+    category: 'Virtualization & Storage',
     description:
-      'Architected fine-grained network access control and real-time SIEM visibility across production and corporate departments.',
+      'Deployed an HA Proxmox virtualization cluster alongside performance-tuned TrueNAS (ZFS), MinIO S3-compatible object storage, and clustered Microsoft Storage Spaces.',
     longDesc:
-      'Implemented 802.1X port-based authentication backed by NPS, Active Directory, Microsoft Entra (Azure AD), DHCP/DNS integration, and SSO, paired with SIEM administration for threat detection, incident response, and compliance reporting.',
-    metrics: '802.1X + NPS + SSO · Real-Time SIEM · Dept-Level RBAC',
-    tech: ['802.1X', 'NPS', 'SSO', 'Microsoft Entra', 'SIEM', 'Active Directory', 'Fortinet'],
+      'Consolidated studio compute and high-throughput VFX render storage with automated snapshots, live migration, RAID optimization, and AYON asset pipeline backing so creative teams hit consistent IOPS under peak delivery deadlines.',
+    metrics: 'Proxmox HA · TrueNAS ZFS · MinIO S3 · Clustered Storage Spaces',
+    tech: ['Proxmox HA', 'TrueNAS ZFS', 'MinIO', 'OpenMediaVault', 'Storage Spaces', 'Hyper-V', 'AYON'],
     github: null,
     demo: null,
     featured: true,
@@ -305,14 +308,14 @@ export const DEFAULT_PROJECTS: ProjectItem[] = [
   },
   {
     id: 'proj-4',
-    title: 'Hybrid Virtualization & Multi-Cloud Compute Platform',
-    category: 'Virtualization & Cloud',
+    title: 'Enterprise Zero-Trust Access (802.1X, NPS, SSO) & Wazuh SIEM',
+    category: 'Security & Identity',
     description:
-      'Consolidated server workloads across multi-hypervisor clusters and hybrid cloud platforms with automated PowerShell and Bash tooling.',
+      'Architected fine-grained departmental access control using FortiGate, 802.1X, NPS, Entra ID/SSO, and Wazuh SIEM for continuous threat detection and compliance.',
     longDesc:
-      'Administered Hyper-V, SCVMM, VMware ESXi, Proxmox, and KVM environments integrated with AWS, Azure, and GCP, reducing manual provisioning overhead through repeatable PowerShell, Bash, and Python scripts.',
-    metrics: 'Hyper-V · ESXi · Proxmox · AWS / Azure / GCP',
-    tech: ['Hyper-V', 'SCVMM', 'VMware ESXi', 'Proxmox', 'AWS', 'Azure', 'PowerShell', 'Python'],
+      'Enforced port-level 802.1X authentication tied to Active Directory, Microsoft Entra, DHCP/DNS, and NPS with automated SIEM alerting, log correlation, and ITIL incident escalation workflows across production and back-office networks.',
+    metrics: 'FortiGate + 802.1X + NPS + SSO · Real-Time Wazuh SIEM',
+    tech: ['FortiGate', '802.1X', 'NPS', 'SSO', 'Microsoft Entra', 'Wazuh SIEM', 'Active Directory'],
     github: null,
     demo: null,
     featured: false,
@@ -321,14 +324,14 @@ export const DEFAULT_PROJECTS: ProjectItem[] = [
   },
   {
     id: 'proj-5',
-    title: 'Full-Stack Portfolio & Headless Infrastructure CMS',
-    category: 'Web & Systems',
+    title: 'Self-Hosted AI Workflows, RMM Automation & Portfolio Platform',
+    category: 'Automation & AI',
     description:
-      'Self-managed portfolio platform deployed on Cloudflare Pages with a hardened Express + PostgreSQL CMS, analytics engine, and admin console.',
+      'Deployed local LLM inference (Ollama, ComfyUI) and n8n workflow automation alongside NinjaOne/ManageEngine RMM and this Cloudflare-hosted portfolio CMS.',
     longDesc:
-      'Built a statically exported Next.js frontend paired with a TypeScript/Prisma REST API featuring JWT authentication, rate-limited endpoints, live visitor telemetry, lead tracking, and complete JSON backup/restore.',
-    metrics: 'Cloudflare Pages · Express + Prisma · 100% Admin-Editable',
-    tech: ['Next.js', 'TypeScript', 'Cloudflare Pages', 'Express', 'PostgreSQL', 'Prisma'],
+      'Combined local AI tooling and n8n operational pipelines with automated endpoint management across Windows/macOS/Linux, plus a custom Next.js + encrypted Vercel Blob headless CMS deployed on Cloudflare Pages.',
+    metrics: 'Ollama · ComfyUI · n8n · NinjaOne / ManageEngine RMM',
+    tech: ['Ollama', 'ComfyUI', 'n8n', 'NinjaOne RMM', 'ManageEngine', 'Python', 'PowerShell', 'Cloudflare'],
     github: 'https://github.com/SagarKandel/website',
     demo: 'https://sagarkandel.com',
     featured: false,
@@ -399,7 +402,7 @@ export const DEFAULT_EDUCATION: EducationItem[] = [
     startDate: 'Apr 2020',
     endDate: 'Mar 2021',
     details:
-      'Focused on Australian business culture and environment, workplace engineering standards, professional communication, and enterprise collaboration.',
+      'Australian business culture and environment, workplace engineering standards, professional communication, and enterprise collaboration.',
     order: 0,
   },
   {
@@ -450,8 +453,8 @@ const SiteContentContext = createContext<SiteContentState>({
   refresh: async () => {},
 })
 
-const VALID_ACCENTS = new Set(['cyan', 'teal', 'emerald', 'blue', 'amber'])
-const ALLOW_EMPTY_KEYS = new Set(['resume_url', 'social_phone'])
+const VALID_ACCENTS = new Set(['blue', 'teal', 'emerald', 'slate', 'amber'])
+const ALLOW_EMPTY_KEYS = new Set(['resume_url', 'social_phone', 'profile_photo_url'])
 
 export function SiteContentProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
@@ -498,7 +501,7 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
   }, [refresh])
 
   useEffect(() => {
-    const accent = VALID_ACCENTS.has(settings.theme_accent) ? settings.theme_accent : 'cyan'
+    const accent = VALID_ACCENTS.has(settings.theme_accent) ? settings.theme_accent : 'blue'
     document.documentElement.dataset.accent = accent
   }, [settings.theme_accent])
 

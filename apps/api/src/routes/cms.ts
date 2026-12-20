@@ -333,9 +333,93 @@ router.post('/import', async (req: Request, res: Response) => {
   }
 })
 
+// ── Media Uploads (Resume PDF & Profile Photo) ────────────────────────────────
+
+const mediaUploadSchema = z.object({
+  dataBase64: z.string().min(16),
+  contentType: z.string().trim().min(3).max(80),
+})
+
+router.post('/resume-pdf', async (req: Request, res: Response) => {
+  const parsed = mediaUploadSchema.safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'Invalid PDF payload' })
+  if (parsed.data.contentType !== 'application/pdf') {
+    return res.status(400).json({ error: 'Only application/pdf files are allowed' })
+  }
+  try {
+    const cleaned = parsed.data.dataBase64.replace(/^data:[^;]+;base64,/, '')
+    const buffer = Buffer.from(cleaned, 'base64')
+    if (buffer.length > 5 * 1024 * 1024) {
+      return res.status(413).json({ error: 'PDF must be under 5 MB' })
+    }
+    if (buffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
+      return res.status(400).json({ error: 'File does not appear to be a valid PDF' })
+    }
+    await store.saveMedia('resume-pdf', buffer, 'application/pdf')
+    const url = `https://api.sagarkandel.com/content/resume.pdf?v=${Date.now()}`
+    const doc = await store.getCms()
+    doc.settings.resume_url = url
+    await store.saveCms(doc)
+    res.json({ ok: true, url, size: buffer.length })
+  } catch (err) {
+    console.error('Resume upload error:', err)
+    res.status(500).json({ error: 'Failed to upload resume PDF' })
+  }
+})
+
+router.post('/avatar', async (req: Request, res: Response) => {
+  const parsed = mediaUploadSchema.safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'Invalid image payload' })
+  const allowed = ['image/jpeg', 'image/png', 'image/webp']
+  if (!allowed.includes(parsed.data.contentType)) {
+    return res.status(400).json({ error: 'Only JPEG, PNG, or WebP images are allowed' })
+  }
+  try {
+    const cleaned = parsed.data.dataBase64.replace(/^data:[^;]+;base64,/, '')
+    const buffer = Buffer.from(cleaned, 'base64')
+    if (buffer.length > 3 * 1024 * 1024) {
+      return res.status(413).json({ error: 'Image must be under 3 MB' })
+    }
+    await store.saveMedia('avatar', buffer, parsed.data.contentType)
+    const url = `https://api.sagarkandel.com/content/avatar?v=${Date.now()}`
+    const doc = await store.getCms()
+    doc.settings.profile_photo_url = url
+    await store.saveCms(doc)
+    res.json({ ok: true, url, size: buffer.length })
+  } catch (err) {
+    console.error('Avatar upload error:', err)
+    res.status(500).json({ error: 'Failed to upload profile photo' })
+  }
+})
+
 // ── Public Read-Only Content Router ───────────────────────────────────────────
 
 const publicRouter = Router()
+
+publicRouter.get('/resume.pdf', async (_req, res) => {
+  try {
+    const media = await store.getMedia('resume-pdf')
+    if (!media) return res.status(404).json({ error: 'No custom resume uploaded yet' })
+    res.setHeader('Content-Type', 'application/pdf')
+    res.setHeader('Content-Disposition', 'inline; filename="Sagar_Kandel_Resume.pdf"')
+    res.setHeader('Cache-Control', 'public, max-age=300')
+    res.send(media.buffer)
+  } catch {
+    res.status(500).json({ error: 'Failed to load resume' })
+  }
+})
+
+publicRouter.get('/avatar', async (_req, res) => {
+  try {
+    const media = await store.getMedia('avatar')
+    if (!media) return res.status(404).json({ error: 'No custom avatar uploaded yet' })
+    res.setHeader('Content-Type', media.contentType)
+    res.setHeader('Cache-Control', 'public, max-age=300')
+    res.send(media.buffer)
+  } catch {
+    res.status(500).json({ error: 'Failed to load avatar' })
+  }
+})
 
 publicRouter.get('/projects', async (_req, res) => {
   const doc = await store.getCms()
