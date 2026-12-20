@@ -131,8 +131,8 @@ export default function Navbar() {
               aria-label="Open quick navigation search"
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-line/12 bg-panel px-3 text-xs text-ink-2 transition-colors hover:border-line/25 hover:text-ink"
             >
-              <Search size={13} />
-              <kbd className="font-mono text-xs">⌘K</kbd>
+              <Search size={13} aria-hidden="true" />
+              <kbd aria-hidden="true" className="font-mono text-xs">⌘K</kbd>
             </button>
 
             <Link

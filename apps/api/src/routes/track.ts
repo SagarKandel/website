@@ -86,7 +86,7 @@ router.post('/pageview', async (req: Request, res: Response) => {
     res.status(201).json({ ok: true })
   } catch (err) {
     console.error('Track pageview error:', err)
-    res.status(500).json({ error: 'Failed to track' })
+    res.status(202).json({ ok: true, degraded: true })
   }
 })
 
@@ -108,7 +108,7 @@ router.post('/heartbeat', async (req: Request, res: Response) => {
     await store.saveAnalytics(analytics)
     res.json({ ok: true })
   } catch {
-    res.status(500).json({ error: 'Failed to track heartbeat' })
+    res.status(202).json({ ok: true, degraded: true })
   }
 })
 
@@ -126,7 +126,7 @@ router.post('/resume-download', async (req: Request, res: Response) => {
     res.status(201).json({ ok: true })
   } catch (err) {
     console.error('Track resume error:', err)
-    res.status(500).json({ error: 'Failed to track' })
+    res.status(202).json({ ok: true, degraded: true })
   }
 })
 

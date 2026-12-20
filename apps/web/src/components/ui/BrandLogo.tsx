@@ -100,6 +100,7 @@ export function BrandLogo({
         <span
           className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-black/15 bg-[#111214] shadow-xs ${boxSize} ${className}`}
           title="Blockhead VFX"
+          role="img"
           aria-label="Blockhead VFX logo"
         >
           <svg viewBox="0 0 48 48" className="h-full w-full" fill="none">
@@ -118,6 +119,7 @@ export function BrandLogo({
         <span
           className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-orange-500/20 bg-gradient-to-br from-[#FF8A1E] to-[#EA580C] shadow-xs ${boxSize} ${className}`}
           title="Tangelo Services"
+          role="img"
           aria-label="Tangelo Services logo"
         >
           <svg viewBox="0 0 48 48" className="h-full w-full" fill="none">
@@ -135,6 +137,7 @@ export function BrandLogo({
         <span
           className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[#232F3E]/20 bg-[#232F3E] shadow-xs ${boxSize} ${className}`}
           title="Amazon Web Services (AWS)"
+          role="img"
           aria-label="Amazon Web Services logo"
         >
           <svg viewBox="0 0 48 48" className="h-full w-full" fill="none">
@@ -174,6 +177,7 @@ export function BrandLogo({
         <span
           className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-black/[0.08] bg-white shadow-xs ${boxSize} ${className}`}
           title="Fortinet"
+          role="img"
           aria-label="Fortinet logo"
         >
           <svg viewBox="0 0 48 48" className="h-full w-full" fill="none">
@@ -196,6 +200,7 @@ export function BrandLogo({
         <span
           className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-black/[0.08] bg-white p-1.5 shadow-xs ${boxSize} ${className}`}
           title="Australian Computer Society (ACS)"
+          role="img"
           aria-label="Australian Computer Society logo"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -212,6 +217,7 @@ export function BrandLogo({
         <span
           className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-amber-500/25 bg-gradient-to-br from-[#FFFBEB] to-[#FEF3C7] shadow-xs ${boxSize} ${className}`}
           title="Golden Key International Honour Society"
+          role="img"
           aria-label="Golden Key Honour Society logo"
         >
           <svg viewBox="0 0 48 48" className="h-full w-full" fill="none">
@@ -227,6 +233,7 @@ export function BrandLogo({
         <span
           className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[#002B5C]/20 bg-[#002B5C] shadow-xs ${boxSize} ${className}`}
           title="Victoria University"
+          role="img"
           aria-label="Victoria University logo"
         >
           <svg viewBox="0 0 48 48" className="h-full w-full" fill="none">
@@ -253,6 +260,7 @@ export function BrandLogo({
         <span
           className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-teal-700/20 bg-gradient-to-br from-[#0F766E] to-[#115E59] shadow-xs ${boxSize} ${className}`}
           title="Performance Education"
+          role="img"
           aria-label="Performance Education logo"
         >
           <svg viewBox="0 0 48 48" className="h-full w-full" fill="none">
@@ -278,6 +286,7 @@ export function BrandLogo({
         <span
           className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-black/[0.08] bg-white px-1.5 py-2 shadow-xs ${boxSize} ${className}`}
           title="TAFE NSW"
+          role="img"
           aria-label="TAFE NSW logo"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -294,6 +303,7 @@ export function BrandLogo({
         <span
           className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-black/[0.08] bg-white shadow-xs ${boxSize} ${className}`}
           title="Cisco & Enterprise Networking"
+          role="img"
           aria-label="Cisco networking logo"
         >
           <svg viewBox="0 0 48 48" className="h-full w-full" fill="none">
@@ -326,6 +336,7 @@ export function BrandLogo({
         <span
           className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-black/15 bg-[#1D1D1F] shadow-xs ${boxSize} ${className}`}
           title="Proxmox VE & Storage"
+          role="img"
           aria-label="Proxmox logo"
         >
           <svg viewBox="0 0 48 48" className="h-full w-full" fill="none">
@@ -342,6 +353,7 @@ export function BrandLogo({
         <span
           className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-black/[0.08] bg-white shadow-xs ${boxSize} ${className}`}
           title="Security & Wazuh SIEM"
+          role="img"
           aria-label="Wazuh Security logo"
         >
           <svg viewBox="0 0 48 48" className="h-full w-full" fill="none">
@@ -357,6 +369,7 @@ export function BrandLogo({
         <span
           className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-black/[0.08] bg-white shadow-xs ${boxSize} ${className}`}
           title="Cloudflare & Automation"
+          role="img"
           aria-label="Cloudflare logo"
         >
           <svg viewBox="0 0 48 48" className="h-full w-full" fill="none">
@@ -372,6 +385,7 @@ export function BrandLogo({
         <span
           className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-black/[0.08] bg-white shadow-xs ${boxSize} ${className}`}
           title="Microsoft"
+          role="img"
           aria-label="Microsoft logo"
         >
           <svg viewBox="0 0 48 48" className="h-full w-full" fill="none">
