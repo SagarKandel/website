@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Turnstile, type TurnstileInstance } from '@marsidev/react-turnstile'
 import { toast } from 'sonner'
 import { AlertCircle, ArrowUpRight, Check, CheckCircle2, Copy, Mail, Send } from 'lucide-react'
 import { Reveal, SectionHead } from '@/components/ui/Reveal'
@@ -8,6 +9,10 @@ import { PlainEmailLink } from '@/components/ui/PlainEmailLink'
 import { getApiBase, useSettings } from '@/lib/content'
 
 const empty = { name: '', email: '', subject: '', message: '', website: '' }
+
+const TURNSTILE_SITE_KEY = (
+  process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAG4sphrOREQImOjx'
+).trim()
 
 const QUICK_TOPICS = [
   'Network & Infrastructure Role',
@@ -18,7 +23,9 @@ const QUICK_TOPICS = [
 
 export default function ContactSection() {
   const s = useSettings()
+  const turnstileRef = useRef<TurnstileInstance | null>(null)
   const [form, setForm] = useState(empty)
+  const [turnstileToken, setTurnstileToken] = useState('')
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
@@ -54,17 +61,32 @@ export default function ContactSection() {
     })
   }
 
+  const resetTurnstile = () => {
+    setTurnstileToken('')
+    turnstileRef.current?.reset()
+  }
+
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
+    if (!turnstileToken) {
+      setStatusMessage({
+        type: 'error',
+        text: 'Please complete the security verification check before sending.',
+      })
+      return
+    }
+
     setStatusMessage(null)
     setLoading(true)
 
+    // Exact field name matched to apps/web/functions/api/contact.ts (body.turnstileToken)
     const payload = {
       name: form.name.trim(),
       email: form.email.trim(),
       subject: form.subject.trim(),
       message: form.message.trim(),
       website: form.website,
+      turnstileToken,
     }
 
     try {
@@ -108,6 +130,8 @@ export default function ContactSection() {
       setStatusMessage({ type: 'error', text: errMsg })
       toast.error(errMsg)
     } finally {
+      // Turnstile tokens are single-use: always reset after submit or on error
+      resetTurnstile()
       setLoading(false)
     }
   }
@@ -220,7 +244,7 @@ export default function ContactSection() {
             </div>
           </Reveal>
 
-          {/* Inquiry Form (Real POST /api/contact + Progressive Enhancement + aria-live) */}
+          {/* Inquiry Form (POST /api/contact + Turnstile + aria-live) */}
           <Reveal delay={0.06} className="lg:col-span-7">
             <div className="infra-panel rounded-2xl p-6 sm:p-8">
               <div aria-live="polite" aria-atomic="true">
@@ -250,6 +274,7 @@ export default function ContactSection() {
                     onClick={() => {
                       setSent(false)
                       setStatusMessage(null)
+                      setTurnstileToken('')
                     }}
                     className="btn-secondary mt-6 min-h-[40px]"
                   >
@@ -286,7 +311,7 @@ export default function ContactSection() {
                             onClick={() => setForm((f) => ({ ...f, subject: topic }))}
                             className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                               selected
-                                ? 'bg-accent text-[#0B0D10] font-semibold'
+                                ? 'bg-accent font-semibold text-[#0B0D10]'
                                 : 'border border-line/12 bg-bg text-ink-2 hover:border-line/25 hover:text-ink'
                             }`}
                           >
@@ -371,6 +396,18 @@ export default function ContactSection() {
                     />
                   </div>
 
+                  {/* Cloudflare Turnstile Managed Verification */}
+                  <div className="pt-1">
+                    <Turnstile
+                      ref={turnstileRef}
+                      siteKey={TURNSTILE_SITE_KEY}
+                      onSuccess={(token) => setTurnstileToken(token)}
+                      onExpire={() => setTurnstileToken('')}
+                      onError={() => setTurnstileToken('')}
+                      options={{ theme: 'dark' }}
+                    />
+                  </div>
+
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
                     <span className="inline-flex min-h-[36px] items-center gap-1.5 text-xs text-ink-2">
                       <Mail size={14} className="text-accent" />
@@ -382,8 +419,8 @@ export default function ContactSection() {
                     </span>
                     <button
                       type="submit"
-                      disabled={loading}
-                      className="btn-primary min-h-[44px] px-6 py-2.5 disabled:opacity-60"
+                      disabled={loading || !turnstileToken}
+                      className="btn-primary min-h-[44px] px-6 py-2.5 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Send size={14} />
                       {loading ? 'Sending…' : 'Send message'}
