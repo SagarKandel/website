@@ -278,7 +278,7 @@ export default function SkillsSection() {
                 {visibleEntries.map(([category, list], gi) => (
                   <Reveal key={category} delay={gi * 0.05}>
                     <div className="infra-panel h-full rounded-3xl p-6 sm:p-7">
-                      <div className="mb-5 flex items-center justify-between border-b border-black/[0.06] pb-3.5">
+                      <div className="mb-4 flex items-center justify-between border-b border-black/[0.06] pb-3.5">
                         <h4 className="font-display text-base font-semibold text-ink">
                           {category}
                         </h4>
@@ -286,25 +286,19 @@ export default function SkillsSection() {
                           {list.length}
                         </span>
                       </div>
-                      <ul className="space-y-4">
+                      <ul className="flex flex-wrap gap-2">
                         {[...list]
                           .sort((a, b) => a.order - b.order)
-                          .map((sk, idx) => (
-                            <li key={sk.id}>
-                              <div className="flex items-baseline justify-between gap-3">
-                                <span className="text-sm font-medium text-ink">{sk.name}</span>
-                                <span className="font-mono text-[11px] text-muted">
-                                  {sk.level}%
-                                </span>
-                              </div>
-                              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface">
-                                <motion.div
-                                  className="h-full rounded-full bg-accent"
-                                  initial={query || selectedCategory !== 'All' ? false : { width: 0 }}
-                                  animate={{ width: `${sk.level}%` }}
-                                  transition={{ duration: 0.55, delay: query ? 0 : 0.04 + idx * 0.025, ease }}
-                                />
-                              </div>
+                          .map((sk) => (
+                            <li
+                              key={sk.id}
+                              className="inline-flex items-center gap-2 rounded-full border border-black/[0.07] bg-surface/75 px-3.5 py-1.5 text-[13px] font-medium text-ink transition-colors hover:border-accent/30 hover:bg-accent/[0.06] hover:text-accent"
+                            >
+                              <span
+                                aria-hidden="true"
+                                className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent/70"
+                              />
+                              <span>{sk.name}</span>
                             </li>
                           ))}
                       </ul>

@@ -162,7 +162,7 @@ export default function CommandPalette({
       id: `sk-${sk.id}`,
       group: 'Skills & Credentials',
       title: sk.name,
-      subtitle: `${sk.category} · ${sk.level}%`,
+      subtitle: sk.category,
       keywords: `${sk.category} skill tech`,
       icon: Cpu,
       run: () => jumpTo('#what-i-do'),

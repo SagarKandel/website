@@ -1120,7 +1120,7 @@ export default function AdminPortal() {
                     <div className="min-w-0">
                       <p className="font-mono text-[10px] uppercase tracking-wider text-accent">{sk.category}</p>
                       <p className="truncate text-sm font-medium text-ink">{sk.name}</p>
-                      <p className="font-mono text-xs text-muted">{sk.level}% · order {sk.order}</p>
+                      <p className="font-mono text-xs text-muted">Order {sk.order}</p>
                     </div>
                     <div className="flex shrink-0 gap-1.5">
                       <button type="button" onClick={() => setSkillForm(sk)} className="btn-secondary px-2.5 py-1 text-xs">

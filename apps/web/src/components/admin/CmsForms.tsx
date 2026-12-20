@@ -225,23 +225,10 @@ export function SkillForm({
 
   return (
     <div className="infra-panel space-y-4 rounded-lg p-6">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-3">
         <FormField label="Skill Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
         <FormField label="Category" value={form.category} onChange={(v) => setForm({ ...form, category: v })} />
-      </div>
-      <div className="grid items-end gap-4 sm:grid-cols-2">
-        <div>
-          <label className="mono-label mb-2 block">Proficiency ({form.level}%)</label>
-          <input
-            type="range"
-            min={10}
-            max={100}
-            value={form.level}
-            onChange={(e) => setForm({ ...form, level: Number(e.target.value) })}
-            className="w-full accent-accent"
-          />
-        </div>
-        <FormField label="Order" type="number" value={form.order} onChange={(v) => setForm({ ...form, order: Number(v) || 0 })} />
+        <FormField label="Display Order" type="number" value={form.order} onChange={(v) => setForm({ ...form, order: Number(v) || 0 })} />
       </div>
       <div className="flex gap-3 pt-2">
         <button type="button" onClick={() => onSave(form)} className="btn-primary text-xs">
