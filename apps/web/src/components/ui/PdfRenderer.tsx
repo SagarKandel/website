@@ -62,7 +62,7 @@ export default function PdfRenderer({ url }: { url: string }) {
 
           const badge = document.createElement('div')
           badge.className =
-            'border-t border-black/[0.06] bg-[#F5F5F7] px-4 py-1.5 text-right font-mono text-[10px] text-[#86868B]'
+            'border-t border-white/10 bg-[#14181E] px-4 py-2 text-right font-mono text-xs text-[#A6B0BD]'
           badge.textContent = `Page ${pageNum} of ${pdfDoc.numPages}`
 
           wrapper.appendChild(canvas)
@@ -87,7 +87,7 @@ export default function PdfRenderer({ url }: { url: string }) {
 
   if (fallbackToEmbed) {
     return (
-      <div className="mx-auto max-w-4xl overflow-hidden rounded-2xl border border-black/10 bg-white shadow-lg">
+      <div className="mx-auto max-w-4xl overflow-hidden rounded-2xl border border-line/12 bg-panel shadow-lg">
         <iframe
           src={url}
           title="Sagar Kandel Résumé PDF"
@@ -100,18 +100,18 @@ export default function PdfRenderer({ url }: { url: string }) {
   return (
     <div className="mx-auto max-w-4xl">
       {/* Zoom & page bar */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black/[0.07] bg-white px-4 py-2.5 shadow-sm">
-        <span className="font-mono text-xs text-muted">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line/12 bg-panel px-4 py-2.5">
+        <span className="font-mono text-xs text-ink-2">
           {loading ? 'Rendering PDF…' : `${numPages} ${numPages === 1 ? 'page' : 'pages'} · In-Site PDF Preview`}
         </span>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setScale((s) => Math.max(0.85, Number((s - 0.15).toFixed(2))))}
             aria-label="Zoom out"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-black/10 bg-surface text-ink-2 transition-colors hover:text-ink"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line/15 bg-bg text-ink-2 transition-colors hover:border-accent/50 hover:text-ink"
           >
-            <ZoomOut size={13} />
+            <ZoomOut size={15} />
           </button>
           <span className="w-12 text-center font-mono text-xs text-ink">
             {Math.round((scale / 1.25) * 100)}%
@@ -120,15 +120,15 @@ export default function PdfRenderer({ url }: { url: string }) {
             type="button"
             onClick={() => setScale((s) => Math.min(1.85, Number((s + 0.15).toFixed(2))))}
             aria-label="Zoom in"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-black/10 bg-surface text-ink-2 transition-colors hover:text-ink"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-line/15 bg-bg text-ink-2 transition-colors hover:border-accent/50 hover:text-ink"
           >
-            <ZoomIn size={13} />
+            <ZoomIn size={15} />
           </button>
         </div>
       </div>
 
       {loading && (
-        <div className="flex flex-col items-center justify-center gap-3 py-24 text-sm text-muted">
+        <div className="flex flex-col items-center justify-center gap-3 py-24 text-sm text-ink-2">
           <Loader2 size={24} className="animate-spin text-accent" />
           <span>Rendering latest résumé PDF…</span>
         </div>

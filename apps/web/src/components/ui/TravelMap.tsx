@@ -466,14 +466,14 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
 
       {/* Interactive Map Viewport or Zero-Cost Static Preview */}
       {!mapLoaded ? (
-        <div className="mt-5 rounded-2xl border border-black/[0.08] bg-surface/80 p-6 sm:p-8">
+        <div className="mt-5 rounded-xl border border-line/10 bg-bg p-5 sm:p-6">
           <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <p className="text-sm font-semibold text-ink">
-                7 destinations ready to explore across Nepal, Australia &amp; Asia-Pacific
+                7 destinations across Nepal, Australia &amp; Asia-Pacific
               </p>
               <p className="max-w-xl text-xs leading-relaxed text-ink-2">
-                Includes Bharatpur (Chitwan, Nepal), Sydney (Australia), New Zealand, Singapore, Japan, Hong Kong, and Shenzhen (China) with scroll-wheel zoom, satellite &amp; light layers, and an animated aircraft track.
+                Bharatpur (Chitwan, Nepal), Sydney (Australia), New Zealand, Singapore, Japan, Hong Kong, and Shenzhen (China) — with scroll zoom, satellite &amp; light layers, and an animated flight track.
               </p>
             </div>
             <button
@@ -487,28 +487,28 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
           </div>
         </div>
       ) : (
-        <div className="relative mt-4 overflow-hidden rounded-2xl border border-black/[0.09] bg-[#0B1628] shadow-inner">
+        <div className="relative mt-4 overflow-hidden rounded-xl border border-line/12 bg-[#0B1628]">
           <div
             ref={mapContainerRef}
-            className="h-[420px] w-full sm:h-[500px] lg:h-[540px]"
+            className="h-[400px] w-full sm:h-[480px] lg:h-[520px]"
             aria-label="Interactive GEO satellite map displaying Bharatpur Chitwan Nepal, Sydney Australia, New Zealand, Singapore, Japan, Hong Kong, and Shenzhen China"
           />
 
           {!mapReady && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#0B1628]/80 text-xs font-medium text-white/85">
-              <Compass size={16} className="mr-2 animate-spin text-sky-400" />
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#0B1628]/85 text-xs font-medium text-[#F3F5F7]">
+              <Compass size={16} className="mr-2 animate-spin text-[#65D6A6]" />
               Loading satellite imagery…
             </div>
           )}
 
           {/* Top-Left Layer Switcher */}
-          <div className="absolute left-3.5 top-3.5 z-[450] flex items-center gap-1 rounded-full border border-white/20 bg-slate-900/80 p-1 text-xs font-medium text-white shadow-lg backdrop-blur-md">
+          <div className="absolute left-3.5 top-3.5 z-[450] flex items-center gap-1 rounded-lg border border-white/20 bg-[#0B0D10]/85 p-1 text-xs font-medium text-white backdrop-blur-md">
             <button
               type="button"
               onClick={() => setMapStyle('satellite')}
-              className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3 py-1 transition-all ${
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-3 py-1 transition-colors ${
                 mapStyle === 'satellite'
-                  ? 'bg-white text-ink shadow-sm'
+                  ? 'bg-[#65D6A6] font-semibold text-[#0B0D10]'
                   : 'text-white/85 hover:text-white'
               }`}
             >
@@ -517,9 +517,9 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
             <button
               type="button"
               onClick={() => setMapStyle('light')}
-              className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3 py-1 transition-all ${
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-md px-3 py-1 transition-colors ${
                 mapStyle === 'light'
-                  ? 'bg-white text-ink shadow-sm'
+                  ? 'bg-[#65D6A6] font-semibold text-[#0B0D10]'
                   : 'text-white/85 hover:text-white'
               }`}
             >
@@ -533,11 +533,11 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
               type="button"
               onClick={fitAllPlaces}
               title="Show all 7 places"
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/20 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur-md transition-colors hover:bg-slate-800/90"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/20 bg-[#0B0D10]/85 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors hover:bg-[#14181E]"
             >
               <Maximize2 size={12} /> Show All
             </button>
-            <div className="ml-auto flex flex-col overflow-hidden rounded-xl border border-white/20 bg-slate-900/80 text-white shadow-lg backdrop-blur-md">
+            <div className="ml-auto flex flex-col overflow-hidden rounded-lg border border-white/20 bg-[#0B0D10]/85 text-white backdrop-blur-md">
               <button
                 type="button"
                 onClick={() => mapRef.current?.zoomIn()}
@@ -561,33 +561,33 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
             {selectedPlace && (
               <motion.div
                 key={selectedPlace.code}
-                initial={{ opacity: 0, y: 18, scale: 0.97 }}
+                initial={{ opacity: 0, y: 14, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 12, scale: 0.97 }}
-                transition={{ duration: 0.25, ease }}
-                className="absolute bottom-3.5 left-3.5 right-3.5 z-[450] max-w-md rounded-2xl border border-white/50 bg-white/95 p-4 text-[#1D1D1F] shadow-[0_18px_45px_rgba(0,0,0,0.32)] sm:right-auto"
+                exit={{ opacity: 0, y: 10, scale: 0.98 }}
+                transition={{ duration: 0.2, ease }}
+                className="absolute bottom-3.5 left-3.5 right-3.5 z-[450] max-w-md rounded-xl border border-white/15 bg-[#14181E]/95 p-4 text-[#F3F5F7] shadow-2xl sm:right-auto"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2.5">
                     {isRootsPlace(selectedPlace) ? (
                       <NepalFlag className="h-5 w-4" />
                     ) : isHomePlace(selectedPlace) ? (
                       <AustraliaFlag className="h-4 w-6 rounded-[2px]" />
                     ) : (
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-slate-800">
-                        <MapPin size={13} />
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0B0D10] text-[#65D6A6]">
+                        <MapPin size={14} />
                       </span>
                     )}
                     <div>
                       <div className="flex items-center gap-2">
-                        <h4 className="font-display text-base font-semibold text-slate-900">
+                        <h4 className="font-display text-base font-semibold text-[#F3F5F7]">
                           {selectedPlace.city}
                         </h4>
-                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                        <span className="rounded-md border border-[#65D6A6]/35 bg-[#12211C] px-2 py-0.5 font-mono text-xs text-[#65D6A6]">
                           {selectedPlace.tag}
                         </span>
                       </div>
-                      <p className="font-mono text-xs text-slate-600">
+                      <p className="font-mono text-xs text-[#A6B0BD]">
                         {selectedPlace.country} · {selectedPlace.lat.toFixed(2)}°, {selectedPlace.lng.toFixed(2)}°
                       </p>
                     </div>
@@ -596,23 +596,23 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
                     type="button"
                     onClick={() => setSelectedCode(null)}
                     aria-label="Close place details"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#A6B0BD] transition-colors hover:bg-[#0B0D10] hover:text-[#F3F5F7]"
                   >
                     <X size={16} />
                   </button>
                 </div>
-                <p className="mt-2.5 text-xs leading-relaxed text-slate-700 sm:text-[13px]">
+                <p className="mt-2.5 text-xs leading-relaxed text-[#B4BECB] sm:text-sm">
                   {selectedPlace.note}
                 </p>
-                <div className="mt-3 flex items-center justify-between border-t border-black/[0.08] pt-2.5">
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600">
-                    {isRootsPlace(selectedPlace) ? <Mountain size={12} className="text-amber-700" /> : <Compass size={12} className="text-slate-700" />}
+                <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[#A6B0BD]">
+                    {isRootsPlace(selectedPlace) ? <Mountain size={13} className="text-amber-400" /> : <Compass size={13} className="text-[#65D6A6]" />}
                     {selectedPlace.code}
                   </span>
                   <button
                     type="button"
                     onClick={fitAllPlaces}
-                    className="min-h-[32px] text-xs font-semibold text-blue-700 hover:underline"
+                    className="min-h-[36px] text-xs font-semibold text-[#65D6A6] hover:underline"
                   >
                     Zoom back to all places →
                   </button>
@@ -623,18 +623,21 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
         </div>
       )}
 
-      {/* All 7 Places Quick-Fly Bar (Click any to fly in, or click All to reset) */}
+      {/* All 7 Places Quick-Fly Bar */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          onClick={fitAllPlaces}
-          className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
-            selectedCode === null
-              ? 'bg-ink text-white shadow-sm'
-              : 'border border-black/[0.08] bg-white text-ink-2 hover:border-black/20 hover:text-ink'
+          onClick={() => {
+            setMapLoaded(true)
+            fitAllPlaces()
+          }}
+          className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+            selectedCode === null && mapLoaded
+              ? 'bg-accent text-[#0B0D10]'
+              : 'border border-line/12 bg-bg text-ink-2 hover:border-line/25 hover:text-ink'
           }`}
         >
-          <Globe2 size={12} />
+          <Globe2 size={13} />
           All ({places.length})
         </button>
 
@@ -647,22 +650,22 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
               key={p.code}
               type="button"
               onClick={() => focusPlace(p)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
+              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                 active
-                  ? 'bg-accent text-white shadow-sm'
-                  : 'border border-black/[0.08] bg-white text-ink-2 hover:border-black/20 hover:text-ink'
+                  ? 'bg-accent font-semibold text-[#0B0D10]'
+                  : 'border border-line/12 bg-bg text-ink-2 hover:border-line/25 hover:text-ink'
               }`}
             >
               {isRoots && <NepalFlag className="h-3.5 w-3" />}
               {isHome && <AustraliaFlag className="h-3 w-4.5 rounded-[2px]" />}
               <span>{getPlaceShortLabel(p)}</span>
               {isRoots && (
-                <span className={`text-[10px] ${active ? 'text-white/80' : 'text-amber-700'}`}>
+                <span className={`text-xs ${active ? 'text-[#0B0D10]/80' : 'text-amber-300'}`}>
                   · Born
                 </span>
               )}
               {isHome && (
-                <span className={`text-[10px] ${active ? 'text-white/80' : 'text-accent'}`}>
+                <span className={`text-xs ${active ? 'text-[#0B0D10]/80' : 'text-accent'}`}>
                   · Home
                 </span>
               )}

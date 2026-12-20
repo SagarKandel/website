@@ -97,9 +97,9 @@ export const DEFAULT_SETTINGS = {
   hero_work_rights: 'Australian Permanent Resident · Full Work Rights · Open to Relocate',
   hero_timezone: 'AEST / AEDT (UTC+10/11)',
   hero_status_code: 'Sydney, Australia',
-  hero_headline: 'Building resilient enterprise networks, cloud render fabrics, and systems built to scale.',
+  hero_headline: 'Engineering Reliable Infrastructure. Connecting Systems. Building for Scale.',
   hero_bio:
-    'Network and Systems Engineer with over 6 years of hands-on experience designing, securing, and operating L2/L3 networks, multi-region AWS cloud infrastructure (Direct Connect via Equinix SY4, Transit Gateway, FSx), FortiGate security, and high-availability virtualization across MSP and Media & Entertainment production environments.',
+    'I am a Network & Systems Engineer based in Sydney, Australia, with 6+ years of experience designing, implementing and operating enterprise networking, hybrid cloud infrastructure, virtualisation, security and high-performance production environments.',
   hero_available: 'true',
   hero_available_text: 'Open to Network & Infrastructure Roles',
   hero_primary_cta: 'View Résumé',
@@ -195,7 +195,7 @@ export const DEFAULT_SETTINGS = {
   footer_copyright: 'Sagar Kandel',
 
   // Theme & Section Visibility
-  theme_accent: 'blue',
+  theme_accent: 'emerald',
   show_marquee: 'true',
   show_about: 'true',
   show_experience: 'true',

@@ -7,45 +7,42 @@
   --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --bg: 255 255 255;       /* #FFFFFF luminous pure white canvas */
-  --surface: 245 245 247;  /* #F5F5F7 Apple alabaster band */
-  --panel: 255 255 255;    /* #FFFFFF elevated crisp card */
-  --ink: 29 29 31;         /* #1D1D1F Apple carbon black */
-  --ink-2: 81 81 84;       /* #515154 refined graphite body */
-  --muted: 134 134 139;    /* #86868B Apple muted label gray */
-  --line: 0 0 0;           /* whisper-thin dark hairlines via alpha */
-  --accent: 0 113 227;     /* #0071E3 signature Apple blue */
-  --ok: 21 128 61;         /* #15803D clean operational green */
-  --warn: 180 83 9;        /* #B45309 warm amber */
-  --danger: 220 38 38;     /* #DC2626 clean red */
+  /* Dark Minimal Engineering Palette — every text/background pair verified >= 6.4:1 (WCAG AA/AAA) */
+  --bg: 11 13 16;          /* #0B0D10 near-black canvas */
+  --surface: 16 19 24;     /* #101318 subtle alternating band */
+  --panel: 20 24 30;       /* #14181E dark charcoal cards */
+  --ink: 243 245 247;      /* #F3F5F7 primary off-white (17.9:1 on #0B0D10, 16.1:1 on #14181E) */
+  --ink-2: 180 190 203;    /* #B4BECB secondary text (10.3:1 on #0B0D10, 9.3:1 on #14181E) */
+  --muted: 148 160 176;    /* #94A0B0 muted metadata (7.2:1 on #0B0D10, 6.5:1 on #14181E) */
+  --line: 255 255 255;     /* subtle white hairline borders via alpha */
+  --accent: 101 214 166;   /* #65D6A6 restrained emerald accent (11.1:1 on #0B0D10, 10.0:1 on #14181E) */
+  --ok: 101 214 166;       /* #65D6A6 */
+  --warn: 251 191 36;      /* #FBBF24 warm amber (11.8:1 on #0B0D10) */
+  --danger: 248 113 113;   /* #F87171 accessible coral red (7.5:1 on #0B0D10, 6.7:1 on #14181E) */
 }
 
-/* Admin-configurable light-mode calibrated accent palettes */
+/* Optional admin accent overrides calibrated for dark charcoal contrast (>= 8:1 on #14181E) */
+[data-accent='emerald'] {
+  --accent: 101 214 166;   /* #65D6A6 */
+}
 [data-accent='blue'] {
-  --accent: 0 113 227;     /* #0071E3 Apple Blue */
+  --accent: 101 214 166;   /* Default unified emerald engineering accent */
 }
 [data-accent='teal'] {
-  --accent: 15 118 110;    /* #0F766E Deep Teal */
-}
-[data-accent='emerald'] {
-  --accent: 5 150 105;     /* #059669 Forest Emerald */
+  --accent: 94 234 212;    /* #5EEAD4 */
 }
 [data-accent='slate'] {
-  --accent: 29 78 216;     /* #1D4ED8 Enterprise Cobalt */
+  --accent: 147 197 253;   /* #93C5FD */
 }
 [data-accent='amber'] {
-  --accent: 217 119 6;     /* #D97706 Warm Copper */
-}
-/* Graceful mapping if an older 'cyan' setting exists */
-[data-accent='cyan'] {
-  --accent: 0 113 227;
+  --accent: 252 211 77;    /* #FCD34D */
 }
 
 @layer base {
   html {
     background-color: rgb(var(--bg));
     color: rgb(var(--ink));
-    color-scheme: light;
+    color-scheme: dark;
     scroll-behavior: smooth;
   }
 
@@ -59,7 +56,7 @@
   }
 
   ::selection {
-    background: rgb(var(--accent) / 0.2);
+    background: rgb(var(--accent) / 0.25);
     color: rgb(var(--ink));
   }
 
@@ -94,83 +91,111 @@
 
 @layer components {
   .wrap {
-    @apply mx-auto w-full max-w-[1200px] px-6 md:px-10;
+    @apply mx-auto w-full max-w-[1160px] px-5 sm:px-6 md:px-10;
   }
 
   .display {
     font-family: var(--font-display);
-    letter-spacing: -0.032em;
-    line-height: 1.06;
+    letter-spacing: -0.025em;
+    line-height: 1.12;
   }
 
   .mono-label {
-    @apply font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted;
+    @apply font-mono text-xs font-medium uppercase tracking-[0.12em] text-muted;
   }
 
-  /* Apple-style soft elevated card with delicate ambient shadow */
+  /* Minimal charcoal infrastructure card */
   .infra-panel {
     background: rgb(var(--panel));
-    border: 1px solid rgb(var(--line) / 0.07);
-    box-shadow:
-      0 1px 2px rgba(0, 0, 0, 0.03),
-      0 12px 32px -14px rgba(0, 0, 0, 0.08);
+    border: 1px solid rgb(var(--line) / 0.08);
   }
 
   .infra-panel-hover {
-    @apply infra-panel transition-all duration-300 ease-out;
+    @apply infra-panel transition-colors duration-200;
   }
 
   .infra-panel-hover:hover {
-    border-color: rgb(var(--line) / 0.12);
-    transform: translateY(-2px);
-    box-shadow:
-      0 4px 12px rgba(0, 0, 0, 0.04),
-      0 20px 44px -16px rgba(0, 0, 0, 0.11);
+    border-color: rgb(var(--line) / 0.16);
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white shadow-sm transition-all duration-200 hover:brightness-95 active:scale-[0.98];
+    @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-[#0B0D10] transition-opacity duration-150 hover:opacity-90 active:scale-[0.99];
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line/12 bg-white px-5 py-2.5 text-sm font-medium text-ink transition-all duration-200 hover:border-line/20 hover:bg-surface active:scale-[0.98];
+    @apply inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg border border-line/15 bg-panel px-5 py-2.5 text-sm font-medium text-ink transition-colors duration-150 hover:border-line/30 hover:bg-[#1A2029] active:scale-[0.99];
   }
 
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium text-ink-2 transition-colors hover:bg-surface hover:text-ink;
+    @apply inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-ink-2 transition-colors hover:bg-panel hover:text-ink;
   }
 
   .input-field {
-    @apply w-full rounded-xl border border-line/12 bg-white px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/75 transition-all focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/10;
+    @apply w-full rounded-lg border border-line/15 bg-bg px-3.5 py-2.5 text-sm text-ink placeholder:text-muted transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25;
   }
 
   .tech-chip {
-    @apply inline-flex items-center rounded-full border border-line/8 bg-surface px-3 py-1 font-mono text-[11px] text-ink-2;
+    @apply inline-flex items-center rounded-md border border-line/10 bg-bg px-2.5 py-1 font-mono text-xs text-ink-2;
   }
 }
 
-/* Soft luminous Apple hero wash — airy, zero dark heaviness, zero grid lines */
+/* Subtle top radial light falloff on near-black hero — restrained, zero neon */
 .hero-ambient {
   background:
-    radial-gradient(60% 45% at 78% 12%, rgb(var(--accent) / 0.07) 0%, transparent 72%),
-    radial-gradient(50% 40% at 15% 5%, rgba(148, 163, 184, 0.08) 0%, transparent 70%),
-    linear-gradient(180deg, #ffffff 0%, #fbfbfd 100%);
+    radial-gradient(50% 40% at 75% 0%, rgba(101, 214, 166, 0.06) 0%, transparent 72%),
+    #0b0d10;
 }
 
-/* Crisp light scrollbar */
+/* Dark minimal scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #f5f5f7;
+  background: #0b0d10;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.16);
+  background: rgba(255, 255, 255, 0.16);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.28);
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.leaflet-container {
+  font-family: var(--font-sans);
+  background: #0b1628;
+}
+
+.leaflet-control-attribution {
+  background: rgba(11, 13, 16, 0.78) !important;
+  color: rgba(243, 245, 247, 0.85) !important;
+  border-top-left-radius: 8px;
+  padding: 2px 8px !important;
+  font-size: 12px !important;
+}
+
+.leaflet-control-attribution a {
+  color: #65d6a6 !important;
+}
+
+@keyframes skMapPulse {
+  0% {
+    transform: translate(-50%, -50%) scale(0.75);
+    opacity: 0.7;
+  }
+  70% {
+    transform: translate(-50%, -50%) scale(1.85);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.85);
+    opacity: 0;
+  }
+}
+
+.sk-map-pulse {
+  animation: skMapPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
 @media print {
@@ -178,43 +203,6 @@
     display: none !important;
   }
 }
-
-  .leaflet-container {
-    font-family: var(--font-sans);
-    background: #0b1628;
-  }
-
-  .leaflet-control-attribution {
-    background: rgba(15, 23, 42, 0.58) !important;
-    color: rgba(255, 255, 255, 0.78) !important;
-    backdrop-filter: blur(8px);
-    border-top-left-radius: 10px;
-    padding: 2px 8px !important;
-    font-size: 10px !important;
-  }
-
-  .leaflet-control-attribution a {
-    color: rgba(255, 255, 255, 0.92) !important;
-  }
-
-  @keyframes skMapPulse {
-    0% {
-      transform: translate(-50%, -50%) scale(0.75);
-      opacity: 0.75;
-    }
-    70% {
-      transform: translate(-50%, -50%) scale(1.9);
-      opacity: 0;
-    }
-    100% {
-      transform: translate(-50%, -50%) scale(1.9);
-      opacity: 0;
-    }
-  }
-
-  .sk-map-pulse {
-    animation: skMapPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-  }
 
 @media (prefers-reduced-motion: reduce) {
   html {

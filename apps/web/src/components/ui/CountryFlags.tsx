@@ -66,11 +66,11 @@ export function AustraliaFlag({ className = 'h-4 w-6 shrink-0 rounded-[3px]' }: 
 export function NepalAustraliaBadge({ className = '' }: { className?: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white/90 px-3 py-1 text-xs font-medium text-ink shadow-2xs ${className}`}
+      className={`inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-line/12 bg-panel px-3 py-1.5 text-xs font-medium text-ink ${className}`}
     >
       <NepalFlag className="h-3.5 w-3 shrink-0" />
       <span>Bharatpur, Chitwan</span>
-      <span className="text-accent font-semibold">→</span>
+      <span className="font-semibold text-accent">→</span>
       <AustraliaFlag className="h-3.5 w-5 shrink-0 rounded-[2px]" />
       <span>Sydney, AU</span>
     </span>

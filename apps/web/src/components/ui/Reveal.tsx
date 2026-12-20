@@ -23,10 +23,10 @@ export function Reveal({
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y: 14 }}
+      initial={{ opacity: 0, y: 8 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.05 }}
-      transition={{ duration: 0.45, delay, ease }}
+      viewport={{ once: true, amount: 0.01 }}
+      transition={{ duration: 0.3, delay, ease }}
     >
       {children}
     </motion.div>
