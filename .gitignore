@@ -10,11 +10,6 @@ apps/web/out/
 .env.local
 .env.*.local
 apps/web/.env.local
-apps/api/.env
-apps/api/.env.local
-
-# Build outputs
-apps/api/dist/
 
 # OS
 .DS_Store

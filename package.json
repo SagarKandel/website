@@ -2,6 +2,9 @@
   "name": "sagar-portfolio",
   "private": true,
   "workspaces": ["apps/web"],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "npm run dev --workspace=apps/web",
     "dev:web": "npm run dev --workspace=apps/web",
