@@ -139,6 +139,7 @@ export function SettingsEditor({
           <FormField label="Timezone" value={val('hero_timezone')} onChange={(v) => onChange('hero_timezone', v)} />
           <FormField label="Status Coordinate Line" value={val('hero_status_code')} onChange={(v) => onChange('hero_status_code', v)} />
         </div>
+        <FormField label="Hero Headline" value={val('hero_headline')} onChange={(v) => onChange('hero_headline', v)} />
         <FormField label="Hero Bio / Summary" value={val('hero_bio')} onChange={(v) => onChange('hero_bio', v)} textarea rows={3} />
         <div className="grid gap-4 sm:grid-cols-3">
           <FormField label="Primary Button Text" value={val('hero_primary_cta')} onChange={(v) => onChange('hero_primary_cta', v)} />

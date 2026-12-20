@@ -3,6 +3,7 @@
 import Navbar from '@/components/ui/Navbar'
 import SmoothScroll from '@/components/ui/SmoothScroll'
 import AnalyticsTracker from '@/components/ui/AnalyticsTracker'
+import BackToTop from '@/components/ui/BackToTop'
 import HeroSection from '@/components/sections/HeroSection'
 import Marquee from '@/components/sections/Marquee'
 import AboutSection from '@/components/sections/AboutSection'
@@ -35,6 +36,7 @@ export default function Home() {
         {s.show_contact !== 'false' && <ContactSection />}
       </main>
       <Footer />
+      <BackToTop />
     </>
   )
 }

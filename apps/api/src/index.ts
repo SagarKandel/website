@@ -145,7 +145,36 @@ export async function bootstrap() {
     }
   }
 
-  await store.seedDefaults(false)
+  const doc = await store.seedDefaults(false)
+
+  // One-time idempotent sync for exact legacy v1 defaults (preserves any custom edits made in /admin)
+  let changed = false
+  if (doc.settings.hero_available_text === 'Open to Senior Infrastructure & Network Roles') {
+    doc.settings.hero_available_text = 'Open to Network & Infrastructure Roles'
+    changed = true
+  }
+  if (doc.settings.hero_stat1_value === '4.5+') {
+    doc.settings.hero_stat1_value = '6+'
+    changed = true
+  }
+  if (doc.settings.hero_bio?.includes('4.5+ years')) {
+    doc.settings.hero_bio = doc.settings.hero_bio.replace('4.5+ years', '6+ years')
+    changed = true
+  }
+  if (doc.settings.about_experience === '4.5+ years (MSP & Media / VFX)') {
+    doc.settings.about_experience = '6+ years (MSP & Media / VFX)'
+    changed = true
+  }
+  if (doc.settings.contact_subtitle?.includes('Open to Senior Network Engineer')) {
+    doc.settings.contact_subtitle = doc.settings.contact_subtitle.replace(
+      'Open to Senior Network Engineer',
+      'Open to Network & Infrastructure Engineer'
+    )
+    changed = true
+  }
+  if (changed) {
+    await store.saveCms(doc)
+  }
 }
 
 if (require.main === module) {

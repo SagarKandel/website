@@ -83,14 +83,14 @@ export const DEFAULT_SETTINGS = {
   hero_status_code: 'SYS.OPS // SYDNEY, AU',
   hero_headline: 'Designing resilient networks and high-throughput systems.',
   hero_bio:
-    'Network and Systems Engineer with 4.5+ years of experience across MSP and Media & Entertainment environments. Specialising in enterprise L2/L3 routing and switching, virtualization, cloud infrastructure, identity & security, and high-performance VFX production pipelines.',
+    'Network and Systems Engineer with 6+ years of experience across MSP and Media & Entertainment environments. Specialising in enterprise L2/L3 routing and switching, virtualization, cloud infrastructure, identity & security, and high-performance VFX production pipelines.',
   hero_available: 'true',
-  hero_available_text: 'Open to Senior Infrastructure & Network Roles',
+  hero_available_text: 'Open to Network & Infrastructure Roles',
   hero_primary_cta: 'Get in touch',
   hero_secondary_cta: 'View Résumé',
 
   // Key Metrics Strip
-  hero_stat1_value: '4.5+',
+  hero_stat1_value: '6+',
   hero_stat1_label: 'Years in Network & Systems',
   hero_stat2_value: 'L2 / L3',
   hero_stat2_label: 'BGP · OSPF · EIGRP · VLANs',
@@ -126,7 +126,7 @@ export const DEFAULT_SETTINGS = {
   about_role: 'Systems Engineer (L3 Infrastructure)',
   about_education: 'B.IT (Network & System Computing) — Victoria University, Sydney',
   about_cert: 'AWS Solutions Architect Associate & Fortinet NSE 1–3',
-  about_experience: '4.5+ years (MSP & Media / VFX)',
+  about_experience: '6+ years (MSP & Media / VFX)',
   about_timezone: 'Sydney, Australia (UTC+10/11)',
 
   // Core Capabilities (Title | Description)
@@ -142,7 +142,7 @@ export const DEFAULT_SETTINGS = {
   // Contact & Social
   contact_heading: "Let's build reliable infrastructure.",
   contact_subtitle:
-    'Open to Senior Network Engineer, Systems Engineer, and Cloud Infrastructure opportunities across Sydney and Australia — or technical discussions around routing, virtualization, and production systems.',
+    'Open to Network & Infrastructure Engineer, Systems Engineer, and Cloud Infrastructure opportunities across Sydney and Australia — or technical discussions around routing, virtualization, and production systems.',
   social_email: 'bindascandell@gmail.com',
   social_linkedin: 'https://www.linkedin.com/in/sagar-kandel4742',
   social_github: 'https://github.com/SagarKandel',

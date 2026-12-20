@@ -6,7 +6,7 @@ import { SiteContentProvider } from '@/lib/content'
 export const metadata: Metadata = {
   title: 'Sagar Kandel — Network & Systems Engineer',
   description:
-    'Network and Systems Engineer in Sydney, Australia with 4.5+ years across MSP and VFX production infrastructure — L2/L3 routing (BGP/OSPF/EIGRP), virtualization, AWS/Azure/GCP, 802.1X/SIEM security, and render systems.',
+    'Network and Systems Engineer in Sydney, Australia with 6+ years across MSP and VFX production infrastructure — L2/L3 routing (BGP/OSPF/EIGRP), virtualization, AWS/Azure/GCP, 802.1X/SIEM security, and render systems.',
   keywords: [
     'Sagar Kandel',
     'Network Engineer',
