@@ -83,17 +83,18 @@ export default function Navbar() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={s.brand_logo_url}
+                  srcSet={
+                    s.brand_logo_url === '/images/brand-logo-64.webp'
+                      ? '/images/brand-logo-64.webp 1x, /images/brand-logo-128.webp 2x'
+                      : undefined
+                  }
                   alt={`${s.hero_name} brand logo`}
+                  width={28}
+                  height={28}
+                  decoding="async"
                   className="h-full w-full object-contain"
                 />
               </span>
-            ) : s.profile_photo_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={s.profile_photo_url}
-                alt={s.hero_name}
-                className="h-7 w-7 rounded-full border border-black/10 object-cover"
-              />
             ) : (
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-white">
                 SK

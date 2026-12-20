@@ -10,7 +10,6 @@ import {
   Maximize2,
   Minus,
   Mountain,
-  Plane,
   Plus,
   X,
 } from 'lucide-react'
@@ -133,6 +132,7 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
 
   const [mapStyle, setMapStyle] = useState<MapStyle>('satellite')
   const [selectedCode, setSelectedCode] = useState<string | null>(null)
+  const [mapLoaded, setMapLoaded] = useState(false)
   const [mapReady, setMapReady] = useState(false)
 
   const selectedPlace = useMemo(
@@ -155,14 +155,16 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
 
   const focusPlace = useCallback((place: TravelPlace) => {
     setSelectedCode(place.code)
+    setMapLoaded(true)
     const map = mapRef.current
     if (!map) return
     const zoom = place.code === 'HKG' || place.code === 'SZX' ? 9 : 6
     map.flyTo([place.lat, place.lng], zoom, { duration: 0.95 })
   }, [])
 
-  // Mount interactive Leaflet GEO Satellite map client-side
+  // Mount interactive Leaflet GEO Satellite map ONLY after user opts in (zero ArcGIS tiles on page load)
   useEffect(() => {
+    if (!mapLoaded) return
     const container = mapContainerRef.current
     if (!container || places.length === 0) return
 
@@ -170,6 +172,7 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
     let rafId = 0
 
     ;(async () => {
+      await import('leaflet/dist/leaflet.css')
       const Leaflet = (await import('leaflet')).default
       if (cancelled || !mapContainerRef.current) return
 
@@ -187,7 +190,6 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
 
       mapRef.current = map
 
-      // Real GEO Satellite imagery (Esri World Imagery) + crisp Boundaries & Place Labels overlay
       const satelliteBase = Leaflet.tileLayer(
         'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
         {
@@ -205,7 +207,6 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
       )
       const satelliteGroup = Leaflet.layerGroup([satelliteBase, satelliteLabels])
 
-      // Clean Apple-like light map alternative
       const lightLayer = Leaflet.tileLayer(
         'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
         {
@@ -218,7 +219,6 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
       tileLayersRef.current = { satellite: satelliteGroup, light: lightLayer }
       satelliteGroup.addTo(map)
 
-      // Fit ALL 7 places simultaneously right on load
       const allCoords = places.map((p) => [p.lat, p.lng] as [number, number])
       map.fitBounds(Leaflet.latLngBounds(allCoords), {
         paddingTopLeft: [48, 52],
@@ -226,7 +226,6 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
         maxZoom: 5,
       })
 
-      // 1. Draw subtle global network curves connecting all visited destinations to Sydney
       const nepalAustraliaArc =
         roots && home && roots.code !== home.code
           ? curvedArcPoints([roots.lat, roots.lng], [home.lat, home.lng], 0.18, 72)
@@ -248,9 +247,7 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
           })
       }
 
-      // 2. Highlight the Nepal (Bharatpur) ↔ Australia (Sydney) roots-to-home arc prominently
       if (nepalAustraliaArc) {
-        // Soft outer glow
         Leaflet.polyline(nepalAustraliaArc, {
           color: '#FBBF24',
           weight: 7,
@@ -258,7 +255,6 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
           interactive: false,
         }).addTo(map)
 
-        // Crisp core line
         Leaflet.polyline(nepalAustraliaArc, {
           color: '#FDE68A',
           weight: 2.8,
@@ -267,13 +263,11 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
         }).addTo(map)
       }
 
-      // 3. Add all 7 destination pins simultaneously with flags & clean labels
       places.forEach((place) => {
         const isRoots = isRootsPlace(place)
         const isHome = isHomePlace(place)
         const label = escapeHtml(getPlaceShortLabel(place))
 
-        // Nudge adjacent Hong Kong / Shenzhen labels cleanly so both stay legible when zoomed out
         const labelPositionStyle =
           place.code === 'SZX'
             ? 'bottom: 18px; left: 50%; transform: translateX(-82%);'
@@ -281,23 +275,23 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
               ? 'top: 18px; left: 50%; transform: translateX(-18%);'
               : 'bottom: 18px; left: 50%; transform: translateX(-50%);'
 
-        const dotColor = isRoots ? '#F59E0B' : isHome ? '#0071E3' : '#38BDF8'
+        const dotColor = isRoots ? '#F59E0B' : isHome ? '#65D6A6' : '#38BDF8'
         const ringColor = isRoots
           ? 'rgba(245, 158, 11, 0.55)'
           : isHome
-            ? 'rgba(0, 113, 227, 0.55)'
+            ? 'rgba(101, 214, 166, 0.5)'
             : 'rgba(56, 189, 248, 0.45)'
 
         const flagHtml = isRoots ? NEPAL_FLAG_HTML : isHome ? AU_FLAG_HTML : ''
         const badgeBg = isRoots
-          ? 'rgba(120, 53, 15, 0.88)'
+          ? 'rgba(120, 53, 15, 0.9)'
           : isHome
-            ? 'rgba(12, 37, 74, 0.9)'
-            : 'rgba(15, 23, 42, 0.84)'
+            ? 'rgba(12, 37, 74, 0.92)'
+            : 'rgba(15, 23, 42, 0.88)'
         const badgeBorder = isRoots
           ? 'rgba(251, 191, 36, 0.7)'
           : isHome
-            ? 'rgba(96, 165, 250, 0.75)'
+            ? 'rgba(101, 214, 166, 0.75)'
             : 'rgba(255, 255, 255, 0.28)'
 
         const markerHtml = `
@@ -308,7 +302,7 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
                 : ''
             }
             <span style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:${isRoots || isHome ? 14 : 11}px;height:${isRoots || isHome ? 14 : 11}px;border-radius:9999px;background:${dotColor};border:2.5px solid #FFFFFF;box-shadow:0 2px 10px rgba(0,0,0,0.45);"></span>
-            <div style="position:absolute;${labelPositionStyle}display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:3px 8px;border-radius:9999px;background:${badgeBg};border:1px solid ${badgeBorder};color:#FFFFFF;font-size:11px;font-weight:600;letter-spacing:-0.01em;box-shadow:0 4px 14px rgba(0,0,0,0.38);backdrop-filter:blur(8px);pointer-events:auto;">
+            <div style="position:absolute;${labelPositionStyle}display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:3px 8px;border-radius:9999px;background:${badgeBg};border:1px solid ${badgeBorder};color:#FFFFFF;font-size:12px;font-weight:600;letter-spacing:-0.01em;box-shadow:0 4px 14px rgba(0,0,0,0.38);pointer-events:auto;">
               ${flagHtml}
               <span>${label}</span>
             </div>
@@ -334,8 +328,6 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
         })
       })
 
-      // 4. Animated Airbus widebody plane gliding across the live satellite map!
-      // Builds a smooth continuous loop: Roots (Bharatpur) -> Home (Sydney) -> NZ -> Japan -> HK -> Singapore -> Roots
       const middleCodes = ['AKL', 'HND', 'HKG', 'SIN']
       const middlePlaces = middleCodes
         .map((c) => places.find((p) => p.code === c))
@@ -362,9 +354,9 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
       if (planePath.length > 2) {
         const planeIconHtml = `
           <div class="sk-plane-rotator" style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 3px 8px rgba(0,0,0,0.65));will-change:transform;">
-            <span style="position:absolute;width:30px;height:30px;border-radius:9999px;background:radial-gradient(circle, rgba(56,189,248,0.45) 0%, rgba(56,189,248,0) 70%);"></span>
+            <span style="position:absolute;width:30px;height:30px;border-radius:9999px;background:radial-gradient(circle, rgba(101,214,166,0.45) 0%, rgba(101,214,166,0) 70%);"></span>
             <svg viewBox="0 0 28 28" width="24" height="24" fill="none" aria-hidden="true">
-              <path d="M25.5 14C25.5 13.05 24.4 12.45 22.8 12.45H17.1L11.2 3.4H8.9L11.8 12.45H6.5L4.3 9.35H2.6L3.9 14L2.6 18.65H4.3L6.5 15.55H11.8L8.9 24.6H11.2L17.1 15.55H22.8C24.4 15.55 25.5 14.95 25.5 14Z" fill="#FFFFFF" stroke="#0071E3" stroke-width="1.2" stroke-linejoin="round"/>
+              <path d="M25.5 14C25.5 13.05 24.4 12.45 22.8 12.45H17.1L11.2 3.4H8.9L11.8 12.45H6.5L4.3 9.35H2.6L3.9 14L2.6 18.65H4.3L6.5 15.55H11.8L8.9 24.6H11.2L17.1 15.55H22.8C24.4 15.55 25.5 14.95 25.5 14Z" fill="#FFFFFF" stroke="#0B0D10" stroke-width="1.2" stroke-linejoin="round"/>
             </svg>
           </div>
         `
@@ -387,17 +379,20 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
           window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
         const totalSteps = planePath.length - 1
-        const loopDurationMs = 34000 // Graceful cruise across all Asia-Pacific destinations
-        let startTs = performance.now()
+        const loopDurationMs = 34000
+        let startTs: number | null = null
 
         const animatePlane = (now: number) => {
-          if (cancelled) return
-          const progress = prefersReduced ? 0.08 : ((now - startTs) % loopDurationMs) / loopDurationMs
+          if (cancelled || totalSteps < 1) return
+          if (startTs === null) startTs = now
+          const elapsed = Math.max(0, now - startTs)
+          const progress = prefersReduced ? 0.08 : (elapsed % loopDurationMs) / loopDurationMs
           const exactIdx = progress * totalSteps
-          const idx = Math.floor(exactIdx)
-          const frac = exactIdx - idx
+          const idx = Math.min(Math.max(0, Math.floor(exactIdx)), totalSteps)
+          const frac = Math.max(0, Math.min(1, exactIdx - idx))
           const pA = planePath[idx]
           const pB = planePath[Math.min(idx + 1, totalSteps)]
+          if (!pA || !pB) return
 
           const lat = pA[0] + (pB[0] - pA[0]) * frac
           const lng = pA[1] + (pB[1] - pA[1]) * frac
@@ -414,8 +409,7 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
           }
         }
 
-        // Kick off immediately so plane is visible & oriented on first frame
-        animatePlane(startTs)
+        rafId = requestAnimationFrame(animatePlane)
       }
 
       setMapReady(true)
@@ -430,7 +424,7 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
       }
       tileLayersRef.current = { satellite: null, light: null }
     }
-  }, [places, roots, home])
+  }, [mapLoaded, places, roots, home])
 
   // Switch between Satellite GEO Imagery and Clean Light Map seamlessly
   useEffect(() => {
@@ -455,13 +449,13 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
-            <Globe2 size={13} /> Live GEO Satellite Travel Map
+            <Globe2 size={13} /> Interactive GEO Satellite Travel Map
           </p>
           <h3 className="display mt-1 text-2xl font-semibold text-ink">
-            Everywhere I&apos;ve lived &amp; explored — all at once.
+            Everywhere I&apos;ve lived &amp; explored.
           </h3>
           <p className="mt-1 text-sm text-ink-2">
-            Scroll to zoom, drag to explore real satellite terrain, or tap any pin to fly in.
+            Loaded on demand to keep initial page load fast — click below to explore real satellite imagery across Asia-Pacific.
           </p>
         </div>
 
@@ -470,169 +464,164 @@ export default function TravelMap({ placesRaw }: { placesRaw: string }) {
         </div>
       </div>
 
-      {/* Legend Strip */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[11px] font-medium text-ink-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1">
-            <NepalFlag className="h-3.5 w-3" />
-            <span>Born: Bharatpur, Chitwan</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1">
-            <AustraliaFlag className="h-3.5 w-5 rounded-[2px]" />
-            <span>Based: Sydney, Australia</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1">
-            <span className="h-2 w-2 rounded-full bg-sky-400" />
-            <span>Visited ({places.filter((p) => !isRootsPlace(p) && !isHomePlace(p)).length} countries)</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1">
-            <Plane size={11} className="text-accent" />
-            <span>Live Airbus Flight Track</span>
-          </span>
-        </div>
-
-        <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
-          Scroll wheel / pinch to zoom · Drag to pan
-        </span>
-      </div>
-
-      {/* Full-Width Interactive GEO Satellite Map Viewport */}
-      <div className="relative mt-4 overflow-hidden rounded-2xl border border-black/[0.09] bg-[#0B1628] shadow-inner">
-        <div
-          ref={mapContainerRef}
-          className="h-[440px] w-full sm:h-[520px] lg:h-[560px]"
-          aria-label="Interactive GEO satellite map displaying Bharatpur Chitwan Nepal, Sydney Australia, New Zealand, Singapore, Japan, Hong Kong, and Shenzhen China"
-        />
-
-        {/* Subtle Loading Skeleton */}
-        {!mapReady && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#0B1628]/80 text-xs font-medium text-white/80">
-            <Compass size={16} className="mr-2 animate-spin text-sky-400" />
-            Loading satellite imagery…
-          </div>
-        )}
-
-        {/* Top-Left Layer Switcher (Satellite vs Clean Map) */}
-        <div className="absolute left-3.5 top-3.5 z-[450] flex items-center gap-1 rounded-full border border-white/20 bg-slate-900/75 p-1 text-xs font-medium text-white shadow-lg backdrop-blur-md">
-          <button
-            type="button"
-            onClick={() => setMapStyle('satellite')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 transition-all ${
-              mapStyle === 'satellite'
-                ? 'bg-white text-ink shadow-sm'
-                : 'text-white/80 hover:text-white'
-            }`}
-          >
-            <Globe2 size={12} /> Satellite
-          </button>
-          <button
-            type="button"
-            onClick={() => setMapStyle('light')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 transition-all ${
-              mapStyle === 'light'
-                ? 'bg-white text-ink shadow-sm'
-                : 'text-white/80 hover:text-white'
-            }`}
-          >
-            <Layers size={12} /> Clean Map
-          </button>
-        </div>
-
-        {/* Top-Right Interactive Zoom + Show-All Controls */}
-        <div className="absolute right-3.5 top-3.5 z-[450] flex flex-col gap-1.5">
-          <button
-            type="button"
-            onClick={fitAllPlaces}
-            title="Show all 7 places"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-900/75 px-3 py-1.5 text-[11px] font-semibold text-white shadow-lg backdrop-blur-md transition-colors hover:bg-slate-800/90"
-          >
-            <Maximize2 size={12} /> Show All
-          </button>
-          <div className="ml-auto flex flex-col overflow-hidden rounded-xl border border-white/20 bg-slate-900/75 text-white shadow-lg backdrop-blur-md">
-            <button
-              type="button"
-              onClick={() => mapRef.current?.zoomIn()}
-              aria-label="Zoom in"
-              className="flex h-8 w-8 items-center justify-center border-b border-white/15 transition-colors hover:bg-white/15"
-            >
-              <Plus size={14} />
-            </button>
-            <button
-              type="button"
-              onClick={() => mapRef.current?.zoomOut()}
-              aria-label="Zoom out"
-              className="flex h-8 w-8 items-center justify-center transition-colors hover:bg-white/15"
-            >
-              <Minus size={14} />
-            </button>
-          </div>
-        </div>
-
-        {/* Floating Apple Frosted Detail Popover when a pin/chip is clicked */}
-        <AnimatePresence>
-          {selectedPlace && (
-            <motion.div
-              key={selectedPlace.code}
-              initial={{ opacity: 0, y: 18, scale: 0.97 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 12, scale: 0.97 }}
-              transition={{ duration: 0.25, ease }}
-              className="absolute bottom-3.5 left-3.5 right-3.5 z-[450] max-w-md rounded-2xl border border-white/50 bg-white/95 p-4 shadow-[0_18px_45px_rgba(0,0,0,0.32)] backdrop-blur-xl sm:right-auto"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  {isRootsPlace(selectedPlace) ? (
-                    <NepalFlag className="h-5 w-4" />
-                  ) : isHomePlace(selectedPlace) ? (
-                    <AustraliaFlag className="h-4 w-6 rounded-[2px]" />
-                  ) : (
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-accent/10 text-accent">
-                      <MapPin size={13} />
-                    </span>
-                  )}
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-display text-base font-semibold text-ink">
-                        {selectedPlace.city}
-                      </h4>
-                      <span className="rounded-full bg-surface px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
-                        {selectedPlace.tag}
-                      </span>
-                    </div>
-                    <p className="font-mono text-[11px] text-muted">
-                      {selectedPlace.country} · {selectedPlace.lat.toFixed(2)}°, {selectedPlace.lng.toFixed(2)}°
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedCode(null)}
-                  aria-label="Close place details"
-                  className="rounded-full p-1 text-muted transition-colors hover:bg-surface hover:text-ink"
-                >
-                  <X size={15} />
-                </button>
-              </div>
-              <p className="mt-2.5 text-xs leading-relaxed text-ink-2 sm:text-[13px]">
-                {selectedPlace.note}
+      {/* Interactive Map Viewport or Zero-Cost Static Preview */}
+      {!mapLoaded ? (
+        <div className="mt-5 rounded-2xl border border-black/[0.08] bg-surface/80 p-6 sm:p-8">
+          <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+            <div className="space-y-2">
+              <p className="text-sm font-semibold text-ink">
+                7 destinations ready to explore across Nepal, Australia &amp; Asia-Pacific
               </p>
-              <div className="mt-3 flex items-center justify-between border-t border-black/[0.06] pt-2.5">
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted">
-                  {isRootsPlace(selectedPlace) ? <Mountain size={12} className="text-amber-600" /> : <Compass size={12} className="text-accent" />}
-                  {selectedPlace.code}
-                </span>
-                <button
-                  type="button"
-                  onClick={fitAllPlaces}
-                  className="text-[11px] font-semibold text-accent hover:underline"
-                >
-                  Zoom back to all places →
-                </button>
-              </div>
-            </motion.div>
+              <p className="max-w-xl text-xs leading-relaxed text-ink-2">
+                Includes Bharatpur (Chitwan, Nepal), Sydney (Australia), New Zealand, Singapore, Japan, Hong Kong, and Shenzhen (China) with scroll-wheel zoom, satellite &amp; light layers, and an animated aircraft track.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMapLoaded(true)}
+              className="btn-primary min-h-[44px] shrink-0 px-5 py-2.5 text-sm"
+            >
+              <Globe2 size={15} />
+              Load Interactive Satellite Map
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="relative mt-4 overflow-hidden rounded-2xl border border-black/[0.09] bg-[#0B1628] shadow-inner">
+          <div
+            ref={mapContainerRef}
+            className="h-[420px] w-full sm:h-[500px] lg:h-[540px]"
+            aria-label="Interactive GEO satellite map displaying Bharatpur Chitwan Nepal, Sydney Australia, New Zealand, Singapore, Japan, Hong Kong, and Shenzhen China"
+          />
+
+          {!mapReady && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#0B1628]/80 text-xs font-medium text-white/85">
+              <Compass size={16} className="mr-2 animate-spin text-sky-400" />
+              Loading satellite imagery…
+            </div>
           )}
-        </AnimatePresence>
-      </div>
+
+          {/* Top-Left Layer Switcher */}
+          <div className="absolute left-3.5 top-3.5 z-[450] flex items-center gap-1 rounded-full border border-white/20 bg-slate-900/80 p-1 text-xs font-medium text-white shadow-lg backdrop-blur-md">
+            <button
+              type="button"
+              onClick={() => setMapStyle('satellite')}
+              className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3 py-1 transition-all ${
+                mapStyle === 'satellite'
+                  ? 'bg-white text-ink shadow-sm'
+                  : 'text-white/85 hover:text-white'
+              }`}
+            >
+              <Globe2 size={12} /> Satellite
+            </button>
+            <button
+              type="button"
+              onClick={() => setMapStyle('light')}
+              className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3 py-1 transition-all ${
+                mapStyle === 'light'
+                  ? 'bg-white text-ink shadow-sm'
+                  : 'text-white/85 hover:text-white'
+              }`}
+            >
+              <Layers size={12} /> Clean Map
+            </button>
+          </div>
+
+          {/* Top-Right Interactive Zoom + Show-All Controls */}
+          <div className="absolute right-3.5 top-3.5 z-[450] flex flex-col gap-1.5">
+            <button
+              type="button"
+              onClick={fitAllPlaces}
+              title="Show all 7 places"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/20 bg-slate-900/80 px-3 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur-md transition-colors hover:bg-slate-800/90"
+            >
+              <Maximize2 size={12} /> Show All
+            </button>
+            <div className="ml-auto flex flex-col overflow-hidden rounded-xl border border-white/20 bg-slate-900/80 text-white shadow-lg backdrop-blur-md">
+              <button
+                type="button"
+                onClick={() => mapRef.current?.zoomIn()}
+                aria-label="Zoom in"
+                className="flex h-9 w-9 items-center justify-center border-b border-white/15 transition-colors hover:bg-white/15"
+              >
+                <Plus size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={() => mapRef.current?.zoomOut()}
+                aria-label="Zoom out"
+                className="flex h-9 w-9 items-center justify-center transition-colors hover:bg-white/15"
+              >
+                <Minus size={15} />
+              </button>
+            </div>
+          </div>
+
+          <AnimatePresence>
+            {selectedPlace && (
+              <motion.div
+                key={selectedPlace.code}
+                initial={{ opacity: 0, y: 18, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 12, scale: 0.97 }}
+                transition={{ duration: 0.25, ease }}
+                className="absolute bottom-3.5 left-3.5 right-3.5 z-[450] max-w-md rounded-2xl border border-white/50 bg-white/95 p-4 text-[#1D1D1F] shadow-[0_18px_45px_rgba(0,0,0,0.32)] sm:right-auto"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    {isRootsPlace(selectedPlace) ? (
+                      <NepalFlag className="h-5 w-4" />
+                    ) : isHomePlace(selectedPlace) ? (
+                      <AustraliaFlag className="h-4 w-6 rounded-[2px]" />
+                    ) : (
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-slate-800">
+                        <MapPin size={13} />
+                      </span>
+                    )}
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-display text-base font-semibold text-slate-900">
+                          {selectedPlace.city}
+                        </h4>
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                          {selectedPlace.tag}
+                        </span>
+                      </div>
+                      <p className="font-mono text-xs text-slate-600">
+                        {selectedPlace.country} · {selectedPlace.lat.toFixed(2)}°, {selectedPlace.lng.toFixed(2)}°
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCode(null)}
+                    aria-label="Close place details"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+                <p className="mt-2.5 text-xs leading-relaxed text-slate-700 sm:text-[13px]">
+                  {selectedPlace.note}
+                </p>
+                <div className="mt-3 flex items-center justify-between border-t border-black/[0.08] pt-2.5">
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-600">
+                    {isRootsPlace(selectedPlace) ? <Mountain size={12} className="text-amber-700" /> : <Compass size={12} className="text-slate-700" />}
+                    {selectedPlace.code}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={fitAllPlaces}
+                    className="min-h-[32px] text-xs font-semibold text-blue-700 hover:underline"
+                  >
+                    Zoom back to all places →
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
 
       {/* All 7 Places Quick-Fly Bar (Click any to fly in, or click All to reset) */}
       <div className="mt-4 flex flex-wrap items-center gap-2">

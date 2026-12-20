@@ -49,6 +49,7 @@ import {
   MediaLibraryView,
   type MediaFolder,
 } from '@/components/admin/MediaLibrary'
+import { optimizeFileForCmsUpload } from '@/lib/imageOptimize'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -495,19 +496,14 @@ export default function AdminPortal() {
     const created: MediaAssetItem[] = []
     for (const file of fileArray) {
       try {
-        const dataBase64 = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader()
-          reader.onload = () => resolve(String(reader.result || ''))
-          reader.onerror = () => reject(new Error('Failed to read file'))
-          reader.readAsDataURL(file)
-        })
+        const optimized = await optimizeFileForCmsUpload(file, inferMimeType(file), folder)
         const res = await fetch(`${apiBase}/cms/media`, {
           method: 'POST',
           headers: authHeaders(token),
           body: JSON.stringify({
-            dataBase64,
-            contentType: inferMimeType(file),
-            filename: file.name,
+            dataBase64: optimized.dataBase64,
+            contentType: optimized.contentType,
+            filename: optimized.filename,
             folder,
           }),
         })

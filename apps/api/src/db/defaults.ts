@@ -14,8 +14,8 @@ export const DEFAULT_SITE_SETTINGS: Record<string, string> = {
   hero_available_text: 'Open to Network & Infrastructure Roles',
   hero_primary_cta: 'View Résumé',
   hero_secondary_cta: 'Get in touch',
-  profile_photo_url: '/sagar-profile.jpg',
-  brand_logo_url: '/brand-logo.jpg',
+  profile_photo_url: '/images/sagar-profile-800.webp',
+  brand_logo_url: '/images/brand-logo-64.webp',
   resume_url: '/Sagar_Kandel_Resume.pdf',
   hero_hover_bio:
     'Born in Bharatpur, Chitwan (Nepal) and now based in Sydney (Australia) — 6+ years engineering enterprise networks, AWS cloud fabrics, and self-hosted open-source labs. Powered by coffee, mountains, and Airbus widebodies.',

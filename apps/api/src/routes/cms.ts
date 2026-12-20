@@ -625,7 +625,7 @@ publicRouter.get('/avatar', async (_req, res) => {
     const media = await store.getMedia('avatar')
     if (!media) return res.status(404).json({ error: 'No custom avatar uploaded yet' })
     res.setHeader('Content-Type', media.contentType)
-    res.setHeader('Cache-Control', 'public, max-age=300')
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
     res.send(media.buffer)
   } catch {
     res.status(500).json({ error: 'Failed to load avatar' })
@@ -637,7 +637,7 @@ publicRouter.get('/brand-logo', async (_req, res) => {
     const media = await store.getMedia('brand-logo')
     if (!media) return res.status(404).json({ error: 'No custom brand logo uploaded yet' })
     res.setHeader('Content-Type', media.contentType)
-    res.setHeader('Cache-Control', 'public, max-age=300')
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     if (media.contentType === 'image/svg+xml') {
       res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox")

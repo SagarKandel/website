@@ -104,8 +104,8 @@ export const DEFAULT_SETTINGS = {
   hero_available_text: 'Open to Network & Infrastructure Roles',
   hero_primary_cta: 'View Résumé',
   hero_secondary_cta: 'Get in touch',
-  profile_photo_url: '/sagar-profile.jpg',
-  brand_logo_url: '/brand-logo.jpg',
+  profile_photo_url: '/images/sagar-profile-800.webp',
+  brand_logo_url: '/images/brand-logo-64.webp',
   resume_url: '/Sagar_Kandel_Resume.pdf',
   hero_hover_bio:
     'Born in Bharatpur, Chitwan (Nepal) and now based in Sydney (Australia) — 6+ years engineering enterprise networks, AWS cloud fabrics, and self-hosted open-source labs. Powered by coffee, mountains, and Airbus widebodies.',
@@ -500,6 +500,17 @@ const CMS_CACHE_KEY = 'sk_cms_snapshot_v3'
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? React.useLayoutEffect : useEffect
 
+const LEGACY_PORTRAIT_URLS = new Set([
+  '/sagar-profile.jpg',
+  'https://api.sagarkandel.com/content/media/med_6f531197a463dc04',
+])
+
+const LEGACY_LOGO_URLS = new Set([
+  '/brand-logo.jpg',
+  'https://api.sagarkandel.com/content/brand-logo?v=1797731960771',
+  'https://api.sagarkandel.com/content/brand-logo',
+])
+
 function mergeSettings(raw: unknown): Settings {
   const merged = { ...DEFAULT_SETTINGS } as Record<string, string>
   if (raw && typeof raw === 'object') {
@@ -509,6 +520,12 @@ function mergeSettings(raw: unknown): Settings {
         merged[k] = v
       }
     }
+  }
+  if (LEGACY_PORTRAIT_URLS.has(merged.profile_photo_url)) {
+    merged.profile_photo_url = DEFAULT_SETTINGS.profile_photo_url
+  }
+  if (LEGACY_LOGO_URLS.has(merged.brand_logo_url)) {
+    merged.brand_logo_url = DEFAULT_SETTINGS.brand_logo_url
   }
   return merged as Settings
 }
