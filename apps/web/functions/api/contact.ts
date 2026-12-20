@@ -5,6 +5,24 @@ const RATE_WINDOW_MS = 15 * 60 * 1000
 const RATE_MAX_REQUESTS = 5
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
+// Turnstile: must match the `action` set on the widget in ContactSection.tsx
+const TURNSTILE_ACTION = 'contact'
+// Frontend hostnames allowed to mint tokens (override with env TURNSTILE_HOSTNAMES, comma-separated).
+// Never include localhost/127.0.0.1 here for production.
+const DEFAULT_TURNSTILE_HOSTNAMES = ['sagarkandel.com', 'website-co1.pages.dev']
+const PAGES_PREVIEW_SUFFIX = '.website-co1.pages.dev'
+
+function isAllowedTurnstileHostname(hostname: string | undefined, configured?: string): boolean {
+  if (!hostname) return false
+  const allowed = (configured || '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean)
+  const list = allowed.length > 0 ? allowed : DEFAULT_TURNSTILE_HOSTNAMES
+  const host = hostname.toLowerCase()
+  return list.includes(host) || host.endsWith(PAGES_PREVIEW_SUFFIX)
+}
+
 // Secondary in-isolate rate limit guard in case D1 is temporarily unavailable
 const isolateBuckets = new Map<string, { count: number; resetAt: number }>()
 
@@ -119,6 +137,9 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   if (!turnstileToken) {
     return respondError('Please complete the human verification check and try again.', 400)
   }
+  if (typeof turnstileToken !== 'string' || turnstileToken.length > 2048) {
+    return respondError('Verification failed. Please retry the security check.', 403)
+  }
 
   try {
     const verifyBody = new URLSearchParams({
@@ -128,13 +149,27 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     })
     const verifyRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: verifyBody,
+      signal: AbortSignal.timeout(10_000),
     })
     const verifyData = (await verifyRes.json().catch(() => ({}))) as {
       success?: boolean
+      action?: string
+      hostname?: string
       'error-codes'?: string[]
     }
-    if (!verifyRes.ok || !verifyData.success) {
+    if (
+      !verifyRes.ok ||
+      !verifyData.success ||
+      verifyData.action !== TURNSTILE_ACTION ||
+      !isAllowedTurnstileHostname(verifyData.hostname, env.TURNSTILE_HOSTNAMES)
+    ) {
+      console.warn('Turnstile rejected', {
+        codes: verifyData['error-codes'],
+        action: verifyData.action,
+        hostname: verifyData.hostname,
+      })
       return respondError('Verification failed. Please retry the security check.', 403)
     }
   } catch (err) {

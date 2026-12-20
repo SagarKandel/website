@@ -41,6 +41,7 @@ export interface PagesEnv {
   DB: D1Database
   MEDIA: R2Bucket
   TURNSTILE_SECRET_KEY?: string
+  TURNSTILE_HOSTNAMES?: string
   CF_ACCESS_TEAM_DOMAIN?: string
   CF_ACCESS_AUD?: string
   EMAIL_WORKER_URL?: string
