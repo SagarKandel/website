@@ -21,10 +21,13 @@ export default function Home() {
 
   return (
     <>
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
       <AnalyticsTracker />
       <SmoothScroll />
       <Navbar />
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <HeroSection />
         {s.show_marquee !== 'false' && <Marquee />}
         {s.show_skills !== 'false' && <SkillsSection />}

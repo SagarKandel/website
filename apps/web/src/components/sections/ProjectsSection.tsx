@@ -141,7 +141,7 @@ export default function ProjectsSection() {
                             type="button"
                             onClick={() => setExpandedId(isExpanded ? null : proj.id)}
                             aria-expanded={isExpanded}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent transition-opacity hover:opacity-80"
+                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-accent transition-opacity hover:opacity-80"
                           >
                             <span>
                               {isExpanded ? 'Hide architecture details' : 'Read architecture details'}

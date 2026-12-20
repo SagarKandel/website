@@ -85,8 +85,8 @@ export default function CredentialsSection() {
                               <button
                                 type="button"
                                 onClick={() => copyCredential(cert.id, cert.credentialId!)}
-                                aria-label="Copy credential ID"
-                                className="inline-flex shrink-0 items-center gap-1 pt-0.5 text-[11px] font-medium text-muted transition-colors hover:text-accent sm:pt-0"
+                                aria-label={`Copy credential ID for ${cert.name}`}
+                                className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-muted transition-colors hover:text-accent"
                               >
                                 {copiedId === cert.id ? (
                                   <>
