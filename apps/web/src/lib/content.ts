@@ -2,16 +2,6 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react'
 
-export function getApiBase(): string {
-  if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production') {
-    const override = window.localStorage.getItem('sk_api_url_override')?.trim()
-    if (override) return override.replace(/\/+$/, '')
-  }
-  return (process.env.NEXT_PUBLIC_API_URL || 'https://api.sagarkandel.com').trim().replace(/\/+$/, '')
-}
-
-export const API = (process.env.NEXT_PUBLIC_API_URL || 'https://api.sagarkandel.com').trim().replace(/\/+$/, '')
-
 // ── Shared Types ──────────────────────────────────────────────────────────────
 
 export interface ExperienceItem {
@@ -369,7 +359,7 @@ export const DEFAULT_PROJECTS: ProjectItem[] = [
     description:
       'Deployed local LLM inference (Ollama, ComfyUI) and n8n workflow automation alongside NinjaOne/ManageEngine RMM and this Cloudflare-hosted portfolio CMS.',
     longDesc:
-      'Combined local AI tooling and n8n operational pipelines with automated endpoint management across Windows/macOS/Linux, plus a custom Next.js + encrypted Vercel Blob headless CMS deployed on Cloudflare Pages.',
+      'Combined local AI tooling and n8n operational pipelines with automated endpoint management across Windows/macOS/Linux, plus a custom Next.js portfolio CMS backed by Cloudflare Pages Functions, D1, and R2.',
     metrics: 'Ollama · ComfyUI · n8n · NinjaOne / ManageEngine RMM',
     tech: ['Ollama', 'ComfyUI', 'n8n', 'NinjaOne RMM', 'ManageEngine', 'Python', 'PowerShell', 'Cloudflare'],
     github: 'https://github.com/SagarKandel/website',
@@ -495,21 +485,10 @@ const SiteContentContext = createContext<SiteContentState>({
 
 const VALID_ACCENTS = new Set(['blue', 'teal', 'emerald', 'slate', 'amber'])
 const ALLOW_EMPTY_KEYS = new Set(['resume_url', 'social_phone', 'profile_photo_url', 'brand_logo_url'])
-const CMS_CACHE_KEY = 'sk_cms_snapshot_v3'
+const CMS_CACHE_KEY = 'sk_cms_snapshot_v4'
 
 const useIsomorphicLayoutEffect =
   typeof window !== 'undefined' ? React.useLayoutEffect : useEffect
-
-const LEGACY_PORTRAIT_URLS = new Set([
-  '/sagar-profile.jpg',
-  'https://api.sagarkandel.com/content/media/med_6f531197a463dc04',
-])
-
-const LEGACY_LOGO_URLS = new Set([
-  '/brand-logo.jpg',
-  'https://api.sagarkandel.com/content/brand-logo?v=1797731960771',
-  'https://api.sagarkandel.com/content/brand-logo',
-])
 
 function mergeSettings(raw: unknown): Settings {
   const merged = { ...DEFAULT_SETTINGS } as Record<string, string>
@@ -521,10 +500,10 @@ function mergeSettings(raw: unknown): Settings {
       }
     }
   }
-  if (LEGACY_PORTRAIT_URLS.has(merged.profile_photo_url)) {
+  if (merged.profile_photo_url === '/sagar-profile.jpg') {
     merged.profile_photo_url = DEFAULT_SETTINGS.profile_photo_url
   }
-  if (LEGACY_LOGO_URLS.has(merged.brand_logo_url)) {
+  if (merged.brand_logo_url === '/brand-logo.jpg') {
     merged.brand_logo_url = DEFAULT_SETTINGS.brand_logo_url
   }
   return merged as Settings
@@ -551,7 +530,7 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
     if (Array.isArray(data.education) && data.education.length > 0) setEducation(data.education)
   }, [])
 
-  // Hydrate cached admin snapshot synchronously before paint to eliminate any stale photo/logo flash
+  // Hydrate cached snapshot synchronously before paint to avoid any stale flash
   useIsomorphicLayoutEffect(() => {
     try {
       const raw = window.localStorage.getItem(CMS_CACHE_KEY)
@@ -565,11 +544,8 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
   }, [applyPayload])
 
   const refresh = useCallback(async () => {
-    const base = getApiBase()
-    if (!base) return
-
     try {
-      const res = await fetch(`${base}/content/all`, { cache: 'no-store' })
+      const res = await fetch('/api/content', { headers: { Accept: 'application/json' } })
       if (!res.ok) return
       const data = await res.json()
       setApiConnected(true)
@@ -629,10 +605,4 @@ export function useSiteContent() {
 
 export function useSettings(): Settings {
   return useContext(SiteContentContext).settings
-}
-
-export function trackResume() {
-  const base = getApiBase()
-  if (!base) return
-  fetch(`${base}/track/resume-download`, { method: 'POST' }).catch(() => {})
 }

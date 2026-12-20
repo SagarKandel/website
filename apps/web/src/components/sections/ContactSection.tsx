@@ -6,13 +6,24 @@ import { toast } from 'sonner'
 import { AlertCircle, ArrowUpRight, Check, CheckCircle2, Copy, Mail, Send } from 'lucide-react'
 import { Reveal, SectionHead } from '@/components/ui/Reveal'
 import { PlainEmailLink } from '@/components/ui/PlainEmailLink'
-import { getApiBase, useSettings } from '@/lib/content'
+import { useSettings } from '@/lib/content'
 
 const empty = { name: '', email: '', subject: '', message: '', website: '' }
 
 const TURNSTILE_SITE_KEY = (
   process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '0x4AAAAAAG4sphrOREQImOjx'
 ).trim()
+
+function describeTurnstileError(code?: string): string {
+  const c = String(code || '')
+  if (c.startsWith('1102')) {
+    return `Security check not authorised for this domain (error ${c}). Please email directly.`
+  }
+  if (c.startsWith('3000') || c.startsWith('6000')) {
+    return `Security check could not confirm you (error ${c}). Disable ad-blockers/VPN or try another browser.`
+  }
+  return `Security check failed${c ? ` (error ${c})` : ''}. Please refresh and try again.`
+}
 
 const QUICK_TOPICS = [
   'Network & Infrastructure Role',
@@ -26,6 +37,7 @@ export default function ContactSection() {
   const turnstileRef = useRef<TurnstileInstance | null>(null)
   const [form, setForm] = useState(empty)
   const [turnstileToken, setTurnstileToken] = useState('')
+  const [turnstileError, setTurnstileError] = useState('')
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
@@ -90,29 +102,12 @@ export default function ContactSection() {
     }
 
     try {
-      // Primary: Cloudflare Pages Function POST /api/contact (validation + Turnstile + rate limit)
-      let res = await fetch('/api/contact', {
+      // Cloudflare Pages Function POST /api/contact (validation + Turnstile + D1 rate limit + D1 leads)
+      const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(payload),
       })
-
-      // Local static preview fallback when Cloudflare Pages Functions aren't mounted
-      if (res.status === 404 || res.status === 405) {
-        const base = getApiBase()
-        if (base) {
-          res = await fetch(`${base}/leads`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({
-              name: payload.name,
-              email: payload.email,
-              subject: payload.subject,
-              message: payload.message,
-            }),
-          })
-        }
-      }
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}))
@@ -401,11 +396,30 @@ export default function ContactSection() {
                     <Turnstile
                       ref={turnstileRef}
                       siteKey={TURNSTILE_SITE_KEY}
-                      onSuccess={(token) => setTurnstileToken(token)}
+                      onSuccess={(token) => {
+                        setTurnstileToken(token)
+                        setTurnstileError('')
+                      }}
                       onExpire={() => setTurnstileToken('')}
-                      onError={() => setTurnstileToken('')}
-                      options={{ theme: 'dark' }}
+                      onError={(code) => {
+                        setTurnstileToken('')
+                        setTurnstileError(describeTurnstileError(code))
+                      }}
+                      onUnsupported={() =>
+                        setTurnstileError('Your browser is not supported by the security check. Please email directly.')
+                      }
+                      options={{
+                        theme: 'dark',
+                        action: 'contact',
+                        retry: 'auto',
+                        refreshExpired: 'auto',
+                      }}
                     />
+                    {turnstileError && (
+                      <p role="alert" className="mt-2 text-xs text-amber-300">
+                        {turnstileError}
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-1">

@@ -232,11 +232,11 @@ export function MediaLibraryView({
           </span>
           <p className="mt-3 text-sm font-medium text-ink">
             {uploading
-              ? 'Uploading files to private Vercel Blob storage…'
+              ? 'Uploading files to Cloudflare R2 storage…'
               : 'Drop logos, photos, or PDFs here — or click to browse'}
           </p>
           <p className="mt-1 text-xs text-muted">
-            Supports PNG, SVG (sanitized), WebP, JPG, GIF, ICO, and PDF · up to 5 MB per file · multiple files supported
+            Auto-optimised to WebP (≤ 200 KB for photos/logos), sanitized SVG (≤ 256 KB), or PDF (≤ 5 MB)
           </p>
           <input
             ref={fileInputRef}
