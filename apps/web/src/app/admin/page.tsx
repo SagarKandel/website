@@ -725,20 +725,24 @@ export default function AdminPortal() {
 
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="mono-label mb-1.5 block">Admin Email</label>
+                <label htmlFor="admin-email" className="mono-label mb-1.5 block">Admin Email</label>
                 <input
+                  id="admin-email"
+                  name="email"
                   type="email"
                   required
                   autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@sagarkandel.com"
+                  placeholder="Enter admin email"
                   className="input-field"
                 />
               </div>
               <div>
-                <label className="mono-label mb-1.5 block">Password</label>
+                <label htmlFor="admin-password" className="mono-label mb-1.5 block">Password</label>
                 <input
+                  id="admin-password"
+                  name="password"
                   type="password"
                   required
                   autoComplete="current-password"
@@ -750,7 +754,7 @@ export default function AdminPortal() {
               </div>
 
               {authError && (
-                <p className="rounded border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
+                <p role="alert" className="rounded border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
                   {authError}
                 </p>
               )}
@@ -764,31 +768,31 @@ export default function AdminPortal() {
               </button>
             </form>
 
-            {/* Optional API endpoint override for Railway / Vercel onboarding */}
-            <div className="mt-6 border-t border-line/10 pt-5">
-              <label className="mono-label mb-1.5 block">
-                Backend API Endpoint (Railway / Vercel)
-              </label>
-              <div className="flex gap-2">
-                <input
-                  type="url"
-                  value={apiInput}
-                  onChange={(e) => setApiInput(e.target.value)}
-                  placeholder="https://your-api.up.railway.app"
-                  className="input-field font-mono text-xs"
-                />
-                <button
-                  type="button"
-                  onClick={saveApiOverride}
-                  className="btn-secondary shrink-0 px-3 text-xs"
-                >
-                  Apply
-                </button>
+            {/* Local development API endpoint override only — stripped from production UI */}
+            {process.env.NODE_ENV !== 'production' && (
+              <div className="mt-6 border-t border-line/10 pt-5">
+                <label htmlFor="admin-api-override" className="mono-label mb-1.5 block">
+                  Local Dev API Endpoint Override
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="admin-api-override"
+                    type="url"
+                    value={apiInput}
+                    onChange={(e) => setApiInput(e.target.value)}
+                    placeholder="http://localhost:4000"
+                    className="input-field font-mono text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={saveApiOverride}
+                    className="btn-secondary shrink-0 px-3 text-xs"
+                  >
+                    Apply
+                  </button>
+                </div>
               </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-muted">
-                Set <code className="text-ink-2">NEXT_PUBLIC_API_URL</code> in Cloudflare Pages for permanent connection, or test a Railway/Vercel URL here.
-              </p>
-            </div>
+            )}
           </div>
 
           <div className="text-center">

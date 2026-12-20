@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react'
 
 export function getApiBase(): string {
-  if (typeof window !== 'undefined') {
+  if (typeof window !== 'undefined' && process.env.NODE_ENV !== 'production') {
     const override = window.localStorage.getItem('sk_api_url_override')?.trim()
     if (override) return override.replace(/\/+$/, '')
   }
