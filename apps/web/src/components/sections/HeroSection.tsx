@@ -3,8 +3,9 @@
 import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion'
-import { ArrowDownRight, ArrowUpRight, CheckCircle2, FileText, Mail, MapPin, Sparkles } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight, CheckCircle2, FileText, Mail, Sparkles } from 'lucide-react'
 import { ease, useSydneyClock } from '@/components/ui/Reveal'
+import { AustraliaFlag, NepalFlag } from '@/components/ui/CountryFlags'
 import { trackResume, useSettings } from '@/lib/content'
 
 export default function HeroSection() {
@@ -49,9 +50,12 @@ export default function HeroSection() {
               transition={{ duration: 0.55, ease }}
               className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium text-ink-2"
             >
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin size={13} className="text-accent" />
-                {s.hero_location}
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] bg-white/85 px-2.5 py-1 text-[11px] font-medium text-ink shadow-2xs">
+                <NepalFlag className="h-3.5 w-3" />
+                <span>Nepal</span>
+                <span className="text-accent">→</span>
+                <AustraliaFlag className="h-3.5 w-5 rounded-[2px]" />
+                <span>Sydney, AU</span>
               </span>
               {s.hero_available === 'true' && (
                 <>

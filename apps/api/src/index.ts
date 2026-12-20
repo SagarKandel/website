@@ -8,6 +8,7 @@ import bcrypt from 'bcryptjs'
 
 import { env } from './config/env'
 import { newId, store } from './db/store'
+import { DEFAULT_SITE_SETTINGS } from './db/defaults'
 import { trackRouter } from './routes/track'
 import { leadsRouter } from './routes/leads'
 import { authRouter } from './routes/auth'
@@ -147,11 +148,31 @@ export async function bootstrap() {
 
   const doc = await store.seedDefaults(false)
 
-  // One-time v2 sync to load latest Dec 2026 master resume (AWS Direct Connect SY4, FortiGate, ZFS, Wazuh, NetBox) & Apple light theme
-  if (doc.settings.cms_schema_version !== '2026-v2') {
+  // One-time v2 sync for brand-new / pre-v2 DBs only
+  if (!doc.settings.cms_schema_version) {
     const fresh = await store.seedDefaults(true)
-    fresh.settings.cms_schema_version = '2026-v2'
+    fresh.settings.cms_schema_version = '2026-v3'
     await store.saveCms(fresh)
+    return
+  }
+
+  // Non-destructive v3 sync: update Bharatpur, Chitwan roots & travel coordinates
+  // while strictly preserving all admin uploads (profile_photo_url, brand_logo_url, resume_url, media)
+  if (doc.settings.cms_schema_version !== '2026-v3') {
+    const v3Keys = [
+      'about_roots',
+      'about_story',
+      'hero_hover_bio',
+      'hero_hover_tags',
+      'travel_places',
+    ] as const
+    for (const key of v3Keys) {
+      if (DEFAULT_SITE_SETTINGS[key]) {
+        doc.settings[key] = DEFAULT_SITE_SETTINGS[key]
+      }
+    }
+    doc.settings.cms_schema_version = '2026-v3'
+    await store.saveCms(doc)
   }
 }
 

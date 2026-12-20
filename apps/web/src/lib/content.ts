@@ -105,11 +105,11 @@ export const DEFAULT_SETTINGS = {
   hero_primary_cta: 'View Résumé',
   hero_secondary_cta: 'Get in touch',
   profile_photo_url: '/sagar-profile.jpg',
-  brand_logo_url: '',
+  brand_logo_url: '/brand-logo.jpg',
   resume_url: '/Sagar_Kandel_Resume.pdf',
   hero_hover_bio:
-    'From Nepal to Sydney — 6+ years engineering enterprise networks, AWS cloud fabrics, and self-hosted open-source labs. Powered by specialty coffee, mountain trails, and Airbus widebodies.',
-  hero_hover_tags: 'Nepal → Sydney · Self-Hosted Lab · Open Source · Airbus A350/A380 · Coffee Fuel',
+    'Born in Bharatpur, Chitwan (Nepal) and now based in Sydney (Australia) — 6+ years engineering enterprise networks, AWS cloud fabrics, and self-hosted open-source labs. Powered by coffee, mountains, and Airbus widebodies.',
+  hero_hover_tags: 'Bharatpur, Nepal → Sydney, AU · Self-Hosted Lab · Open Source · Airbus A350/A380 · Coffee Fuel',
 
   // Key Metrics Strip
   hero_stat1_value: '6+',
@@ -136,9 +136,9 @@ export const DEFAULT_SETTINGS = {
   // About / Profile
   about_heading: 'Quiet reliability behind demanding production environments.',
   about_story:
-    'Based in Sydney, Australia (Australian Permanent Resident with full work rights), I bring over 6 years of experience spanning fast-paced MSP operations at Tangelo Services and high-throughput VFX production engineering at Blockhead VFX.\nMy day-to-day sits at the intersection of core L2/L3 networking, hybrid AWS cloud architecture (Direct Connect via Equinix SY4, multi-region VPCs, Transit Gateway, and FSx), FortiGate security, clustered Proxmox and ZFS storage, and L3 ITIL escalation leadership — keeping distributed teams and render farms moving without interruption.',
+    'Born in Bharatpur, Chitwan, Nepal and now based in Sydney, Australia (Australian Permanent Resident with full work rights), I bring over 6 years of experience spanning fast-paced MSP operations at Tangelo Services and high-throughput VFX production engineering at Blockhead VFX.\nMy day-to-day sits at the intersection of core L2/L3 networking, hybrid AWS cloud architecture (Direct Connect via Equinix SY4, multi-region VPCs, Transit Gateway, and FSx), FortiGate security, clustered Proxmox and ZFS storage, and L3 ITIL escalation leadership — keeping distributed teams and render farms moving without interruption.',
   about_roots:
-    'Originally from Nepal — raised in the shadow of the Himalayas — I moved to Australia to study Network & System Computing (TAFE NSW, Victoria University with Golden Key Honours, and Performance Education). Growing up around towering mountains taught me calm focus under pressure and sparked a lifelong love for alpine trails whenever I step away from the rack.',
+    'Born in Bharatpur, Chitwan, Nepal — surrounded by nature and the Himalayan foothills — I moved to Australia to study Network & System Computing (TAFE NSW, Victoria University with Golden Key Honours, and Performance Education) and now call Sydney home. Carrying my Nepali roots into Australia taught me calm focus under pressure and gave me a lifelong love for mountains whenever I step away from the rack.',
   about_it_spark:
     'My obsession with IT began with wanting to know what truly happens under the hood: how BGP steers packets across oceans, how cloud regions stitch together over private fiber, and how open-source software empowers engineers to build enterprise-grade stacks from scratch. Outside work, I run my own self-hosted home lab (Proxmox, Linux, ZFS, NetBox, Wazuh, Ollama, n8n) because the best way to master infrastructure is to build and break it yourself.',
   about_principles: [
@@ -172,13 +172,13 @@ export const DEFAULT_SETTINGS = {
   beyond_cloud_quote:
     'What a match — cloud in tech excites me the most, and so does being above the clouds aboard an Airbus A350 or A380.',
   travel_places: [
-    'SYD | Sydney | Australia | -33.87 | 151.21 | Home Base | Home & engineering base — 6+ years building enterprise networks, AWS cloud render fabrics, and self-hosted studio systems.',
-    'KTM | Kathmandu | Nepal | 27.72 | 85.32 | Roots | Where my story started — raised in the Himalayas, where my lifelong love for mountains and quiet clarity was born.',
-    'AKL | Auckland & South Island | New Zealand | -36.85 | 174.76 | Visited | Trans-Tasman favourite & sister studio link — crisp alpine peaks, dramatic landscapes, and scenic widebody approaches.',
-    'SIN | Singapore | Singapore | 1.35 | 103.82 | Visited | Changi A380 & A350 plane-spotting paradise — remarkable urban engineering, lush architecture, and spotless transit.',
-    'HND | Tokyo & Osaka | Japan | 35.68 | 139.65 | Visited | Precision culture, specialty pour-over coffee bars, Shinkansen reliability, and unforgettable Mt. Fuji views.',
-    'HKG | Hong Kong | Hong Kong | 22.32 | 114.17 | Visited | Steep green mountain peaks rising straight behind a dense skyline — and non-stop widebody action over Lantau.',
-    'SZX | Shenzhen | China | 22.54 | 114.06 | Visited | Global hardware and tech innovation hub — inspiring engineering velocity, electronics culture, and skyline scale.',
+    'BHR | Bharatpur, Chitwan | Nepal | 27.6833 | 84.4333 | Born Here | Where my story started — born and raised in Bharatpur, Chitwan, Nepal, where my lifelong love for mountains and nature began.',
+    'SYD | Sydney | Australia | -33.8688 | 151.2093 | Based Here | Home & engineering base in Australia — 6+ years building enterprise networks, AWS cloud render fabrics, and self-hosted studio systems.',
+    'AKL | Auckland & South Island | New Zealand | -36.8485 | 174.7633 | Visited | Trans-Tasman favourite & sister studio hub — dramatic alpine peaks, crisp mountain air, and scenic widebody approaches.',
+    'SIN | Singapore | Singapore | 1.3521 | 103.8198 | Visited | Changi A380 & A350 plane-spotting paradise — remarkable urban engineering, lush architecture, and spotless transit.',
+    'HND | Tokyo & Osaka | Japan | 35.6762 | 139.6503 | Visited | Precision culture, specialty pour-over coffee bars, Shinkansen reliability, and unforgettable Mt. Fuji views.',
+    'HKG | Hong Kong | Hong Kong | 22.3193 | 114.1694 | Visited | Steep green mountain peaks rising straight behind a dense skyline — and non-stop widebody action over Lantau.',
+    'SZX | Shenzhen | China | 22.5431 | 114.0579 | Visited | Global hardware and tech innovation hub — inspiring engineering velocity, electronics culture, and skyline scale.',
   ].join('\n'),
 
   // Contact & Social
@@ -495,6 +495,23 @@ const SiteContentContext = createContext<SiteContentState>({
 
 const VALID_ACCENTS = new Set(['blue', 'teal', 'emerald', 'slate', 'amber'])
 const ALLOW_EMPTY_KEYS = new Set(['resume_url', 'social_phone', 'profile_photo_url', 'brand_logo_url'])
+const CMS_CACHE_KEY = 'sk_cms_snapshot_v3'
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? React.useLayoutEffect : useEffect
+
+function mergeSettings(raw: unknown): Settings {
+  const merged = { ...DEFAULT_SETTINGS } as Record<string, string>
+  if (raw && typeof raw === 'object') {
+    for (const [k, v] of Object.entries(raw as Record<string, string>)) {
+      if (typeof v !== 'string') continue
+      if (ALLOW_EMPTY_KEYS.has(k) || v.trim() !== '') {
+        merged[k] = v
+      }
+    }
+  }
+  return merged as Settings
+}
 
 export function SiteContentProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
@@ -505,6 +522,31 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
   const [education, setEducation] = useState<EducationItem[]>(DEFAULT_EDUCATION)
   const [apiConnected, setApiConnected] = useState(false)
 
+  const applyPayload = useCallback((data: any) => {
+    if (!data || typeof data !== 'object') return
+    if (data.settings && typeof data.settings === 'object') {
+      setSettings(mergeSettings(data.settings))
+    }
+    if (Array.isArray(data.experience) && data.experience.length > 0) setExperience(data.experience)
+    if (Array.isArray(data.skills) && data.skills.length > 0) setSkills(data.skills)
+    if (Array.isArray(data.projects) && data.projects.length > 0) setProjects(data.projects)
+    if (Array.isArray(data.certifications) && data.certifications.length > 0) setCertifications(data.certifications)
+    if (Array.isArray(data.education) && data.education.length > 0) setEducation(data.education)
+  }, [])
+
+  // Hydrate cached admin snapshot synchronously before paint to eliminate any stale photo/logo flash
+  useIsomorphicLayoutEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(CMS_CACHE_KEY)
+      if (raw) {
+        const cached = JSON.parse(raw)
+        applyPayload(cached)
+      }
+    } catch {
+      // Ignore corrupt cache entries
+    }
+  }, [applyPayload])
+
   const refresh = useCallback(async () => {
     const base = getApiBase()
     if (!base) return
@@ -514,27 +556,16 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
       if (!res.ok) return
       const data = await res.json()
       setApiConnected(true)
-
-      if (data.settings && typeof data.settings === 'object') {
-        const merged = { ...DEFAULT_SETTINGS } as Record<string, string>
-        for (const [k, v] of Object.entries(data.settings as Record<string, string>)) {
-          if (typeof v !== 'string') continue
-          if (ALLOW_EMPTY_KEYS.has(k) || v.trim() !== '') {
-            merged[k] = v
-          }
-        }
-        setSettings(merged as Settings)
+      applyPayload(data)
+      try {
+        window.localStorage.setItem(CMS_CACHE_KEY, JSON.stringify(data))
+      } catch {
+        // Ignore storage quota errors
       }
-
-      if (Array.isArray(data.experience) && data.experience.length > 0) setExperience(data.experience)
-      if (Array.isArray(data.skills) && data.skills.length > 0) setSkills(data.skills)
-      if (Array.isArray(data.projects) && data.projects.length > 0) setProjects(data.projects)
-      if (Array.isArray(data.certifications) && data.certifications.length > 0) setCertifications(data.certifications)
-      if (Array.isArray(data.education) && data.education.length > 0) setEducation(data.education)
     } catch {
       setApiConnected(false)
     }
-  }, [])
+  }, [applyPayload])
 
   useEffect(() => {
     refresh()

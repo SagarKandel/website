@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion'
 import { Compass, Cpu, Terminal } from 'lucide-react'
 import { Reveal, SectionHead } from '@/components/ui/Reveal'
+import { AustraliaFlag, NepalAustraliaBadge, NepalFlag } from '@/components/ui/CountryFlags'
 import { useSettings } from '@/lib/content'
 
 export default function AboutSection() {
@@ -29,13 +30,15 @@ export default function AboutSection() {
 
   const journeyCards = [
     s.about_roots && {
+      id: 'roots',
       icon: Compass,
-      eyebrow: 'Roots · Nepal → Australia',
+      eyebrow: 'Born in Nepal · Based in Sydney',
       title: 'Where I come from',
       body: s.about_roots,
-      tags: ['Himalayan Roots', 'Sydney Home Base', '6+ Years in Tech'],
+      tags: ['Bharatpur, Chitwan', 'Sydney, Australia', '6+ Years in Tech'],
     },
     s.about_it_spark && {
+      id: 'spark',
       icon: Terminal,
       eyebrow: 'Curiosity · Home Lab & Open Source',
       title: 'How I got into IT & what fascinates me',
@@ -43,6 +46,7 @@ export default function AboutSection() {
       tags: ['Self-Hosted Lab', 'Open Source Advocate', 'Packet-to-Cloud'],
     },
   ].filter(Boolean) as {
+    id: string
     icon: typeof Compass
     eyebrow: string
     title: string
@@ -53,11 +57,14 @@ export default function AboutSection() {
   return (
     <section id="profile" className="border-b border-black/[0.06] bg-white py-24 md:py-32">
       <div className="wrap">
+        <div className="mb-4">
+          <NepalAustraliaBadge />
+        </div>
         <SectionHead
           index="02"
           label="My Story & About"
           title={s.about_heading}
-          subtitle="From growing up in the mountains of Nepal to architecting multi-region AWS cloud fabrics, enterprise networks, and self-hosted open-source infrastructure in Sydney."
+          subtitle="Born in Bharatpur, Chitwan (Nepal) and now based in Sydney (Australia) — architecting multi-region AWS cloud fabrics, enterprise networks, and self-hosted open-source infrastructure."
         />
 
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
@@ -82,13 +89,22 @@ export default function AboutSection() {
                         transition={{ type: 'spring', stiffness: 320, damping: 26 }}
                         className="infra-panel-hover flex h-full flex-col rounded-3xl p-6"
                       >
-                        <div className="flex items-center gap-3">
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-accent/[0.09] text-accent">
-                            <Icon size={18} strokeWidth={1.9} />
-                          </span>
-                          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
-                            {card.eyebrow}
-                          </p>
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-accent/[0.09] text-accent">
+                              <Icon size={18} strokeWidth={1.9} />
+                            </span>
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-accent">
+                              {card.eyebrow}
+                            </p>
+                          </div>
+                          {card.id === 'roots' && (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1">
+                              <NepalFlag className="h-3.5 w-3" />
+                              <span className="text-[10px] text-muted">→</span>
+                              <AustraliaFlag className="h-3.5 w-5 rounded-[2px]" />
+                            </span>
+                          )}
                         </div>
                         <h3 className="display mt-4 text-lg font-semibold text-ink">
                           {card.title}

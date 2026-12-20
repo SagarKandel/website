@@ -194,27 +194,16 @@ export function BrandLogo({
     case 'acs':
       return (
         <span
-          className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[#003B71]/20 bg-[#003B71] shadow-xs ${boxSize} ${className}`}
+          className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-black/[0.08] bg-white p-1.5 shadow-xs ${boxSize} ${className}`}
           title="Australian Computer Society (ACS)"
           aria-label="Australian Computer Society logo"
         >
-          <svg viewBox="0 0 48 48" className="h-full w-full" fill="none">
-            <rect width="48" height="48" fill="#003B71" />
-            <path d="M0 37L48 29V48H0V37Z" fill="#00A9E0" fillOpacity="0.22" />
-            <path d="M9 12L15 16L9 20" stroke="#00A9E0" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-            <text
-              x="26.5"
-              y="29"
-              textAnchor="middle"
-              fill="#FFFFFF"
-              fontFamily="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif"
-              fontSize="13.5"
-              fontWeight="800"
-              letterSpacing="0.5"
-            >
-              ACS
-            </text>
-          </svg>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logos/acs.png"
+            alt="Australian Computer Society (ACS) logo"
+            className="h-full w-full object-contain"
+          />
         </span>
       )
 
@@ -287,39 +276,16 @@ export function BrandLogo({
     case 'tafe':
       return (
         <span
-          className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-[#E4002B]/25 bg-[#E4002B] shadow-xs ${boxSize} ${className}`}
+          className={`inline-flex shrink-0 items-center justify-center overflow-hidden border border-black/[0.08] bg-white px-1.5 py-2 shadow-xs ${boxSize} ${className}`}
           title="TAFE NSW"
           aria-label="TAFE NSW logo"
         >
-          <svg viewBox="0 0 48 48" className="h-full w-full" fill="none">
-            <rect width="48" height="48" fill="#E4002B" />
-            <path d="M0 36L48 27V33L0 42V36Z" fill="#FFFFFF" fillOpacity="0.22" />
-            <text
-              x="24"
-              y="25.5"
-              textAnchor="middle"
-              fill="#FFFFFF"
-              fontFamily="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif"
-              fontSize="12.5"
-              fontWeight="900"
-              letterSpacing="0.4"
-            >
-              TAFE
-            </text>
-            <text
-              x="24"
-              y="36.5"
-              textAnchor="middle"
-              fill="#FFFFFF"
-              fillOpacity="0.9"
-              fontFamily="-apple-system, BlinkMacSystemFont, 'Inter', sans-serif"
-              fontSize="7.5"
-              fontWeight="700"
-              letterSpacing="1.2"
-            >
-              NSW
-            </text>
-          </svg>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logos/tafe-nsw.svg"
+            alt="TAFE NSW official logo"
+            className="h-full w-full object-contain"
+          />
         </span>
       )
 

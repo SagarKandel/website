@@ -15,11 +15,11 @@ export const DEFAULT_SITE_SETTINGS: Record<string, string> = {
   hero_primary_cta: 'View Résumé',
   hero_secondary_cta: 'Get in touch',
   profile_photo_url: '/sagar-profile.jpg',
-  brand_logo_url: '',
+  brand_logo_url: '/brand-logo.jpg',
   resume_url: '/Sagar_Kandel_Resume.pdf',
   hero_hover_bio:
-    'From Nepal to Sydney — 6+ years engineering enterprise networks, AWS cloud fabrics, and self-hosted open-source labs. Powered by specialty coffee, mountain trails, and Airbus widebodies.',
-  hero_hover_tags: 'Nepal → Sydney · Self-Hosted Lab · Open Source · Airbus A350/A380 · Coffee Fuel',
+    'Born in Bharatpur, Chitwan (Nepal) and now based in Sydney (Australia) — 6+ years engineering enterprise networks, AWS cloud fabrics, and self-hosted open-source labs. Powered by coffee, mountains, and Airbus widebodies.',
+  hero_hover_tags: 'Bharatpur, Nepal → Sydney, AU · Self-Hosted Lab · Open Source · Airbus A350/A380 · Coffee Fuel',
 
   // Key Metrics Strip
   hero_stat1_value: '6+',
@@ -46,9 +46,9 @@ export const DEFAULT_SITE_SETTINGS: Record<string, string> = {
   // About / Profile
   about_heading: 'Quiet reliability behind demanding production environments.',
   about_story:
-    'Based in Sydney, Australia (Australian Permanent Resident with full work rights), I bring over 6 years of experience spanning fast-paced MSP operations at Tangelo Services and high-throughput VFX production engineering at Blockhead VFX.\nMy day-to-day sits at the intersection of core L2/L3 networking, hybrid AWS cloud architecture (Direct Connect via Equinix SY4, multi-region VPCs, Transit Gateway, and FSx), FortiGate security, clustered Proxmox and ZFS storage, and L3 ITIL escalation leadership — keeping distributed teams and render farms moving without interruption.',
+    'Born in Bharatpur, Chitwan, Nepal and now based in Sydney, Australia (Australian Permanent Resident with full work rights), I bring over 6 years of experience spanning fast-paced MSP operations at Tangelo Services and high-throughput VFX production engineering at Blockhead VFX.\nMy day-to-day sits at the intersection of core L2/L3 networking, hybrid AWS cloud architecture (Direct Connect via Equinix SY4, multi-region VPCs, Transit Gateway, and FSx), FortiGate security, clustered Proxmox and ZFS storage, and L3 ITIL escalation leadership — keeping distributed teams and render farms moving without interruption.',
   about_roots:
-    'Originally from Nepal — raised in the shadow of the Himalayas — I moved to Australia to study Network & System Computing (TAFE NSW, Victoria University with Golden Key Honours, and Performance Education). Growing up around towering mountains taught me calm focus under pressure and sparked a lifelong love for alpine trails whenever I step away from the rack.',
+    'Born in Bharatpur, Chitwan, Nepal — surrounded by nature and the Himalayan foothills — I moved to Australia to study Network & System Computing (TAFE NSW, Victoria University with Golden Key Honours, and Performance Education) and now call Sydney home. Carrying my Nepali roots into Australia taught me calm focus under pressure and gave me a lifelong love for mountains whenever I step away from the rack.',
   about_it_spark:
     'My obsession with IT began with wanting to know what truly happens under the hood: how BGP steers packets across oceans, how cloud regions stitch together over private fiber, and how open-source software empowers engineers to build enterprise-grade stacks from scratch. Outside work, I run my own self-hosted home lab (Proxmox, Linux, ZFS, NetBox, Wazuh, Ollama, n8n) because the best way to master infrastructure is to build and break it yourself.',
   about_principles: [
@@ -82,13 +82,13 @@ export const DEFAULT_SITE_SETTINGS: Record<string, string> = {
   beyond_cloud_quote:
     'What a match — cloud in tech excites me the most, and so does being above the clouds aboard an Airbus A350 or A380.',
   travel_places: [
-    'SYD | Sydney | Australia | -33.87 | 151.21 | Home Base | Home & engineering base — 6+ years building enterprise networks, AWS cloud render fabrics, and self-hosted studio systems.',
-    'KTM | Kathmandu | Nepal | 27.72 | 85.32 | Roots | Where my story started — raised in the Himalayas, where my lifelong love for mountains and quiet clarity was born.',
-    'AKL | Auckland & South Island | New Zealand | -36.85 | 174.76 | Visited | Trans-Tasman favourite & sister studio link — crisp alpine peaks, dramatic landscapes, and scenic widebody approaches.',
-    'SIN | Singapore | Singapore | 1.35 | 103.82 | Visited | Changi A380 & A350 plane-spotting paradise — remarkable urban engineering, lush architecture, and spotless transit.',
-    'HND | Tokyo & Osaka | Japan | 35.68 | 139.65 | Visited | Precision culture, specialty pour-over coffee bars, Shinkansen reliability, and unforgettable Mt. Fuji views.',
-    'HKG | Hong Kong | Hong Kong | 22.32 | 114.17 | Visited | Steep green mountain peaks rising straight behind a dense skyline — and non-stop widebody action over Lantau.',
-    'SZX | Shenzhen | China | 22.54 | 114.06 | Visited | Global hardware and tech innovation hub — inspiring engineering velocity, electronics culture, and skyline scale.',
+    'BHR | Bharatpur, Chitwan | Nepal | 27.6833 | 84.4333 | Born Here | Where my story started — born and raised in Bharatpur, Chitwan, Nepal, where my lifelong love for mountains and nature began.',
+    'SYD | Sydney | Australia | -33.8688 | 151.2093 | Based Here | Home & engineering base in Australia — 6+ years building enterprise networks, AWS cloud render fabrics, and self-hosted studio systems.',
+    'AKL | Auckland & South Island | New Zealand | -36.8485 | 174.7633 | Visited | Trans-Tasman favourite & sister studio hub — dramatic alpine peaks, crisp mountain air, and scenic widebody approaches.',
+    'SIN | Singapore | Singapore | 1.3521 | 103.8198 | Visited | Changi A380 & A350 plane-spotting paradise — remarkable urban engineering, lush architecture, and spotless transit.',
+    'HND | Tokyo & Osaka | Japan | 35.6762 | 139.6503 | Visited | Precision culture, specialty pour-over coffee bars, Shinkansen reliability, and unforgettable Mt. Fuji views.',
+    'HKG | Hong Kong | Hong Kong | 22.3193 | 114.1694 | Visited | Steep green mountain peaks rising straight behind a dense skyline — and non-stop widebody action over Lantau.',
+    'SZX | Shenzhen | China | 22.5431 | 114.0579 | Visited | Global hardware and tech innovation hub — inspiring engineering velocity, electronics culture, and skyline scale.',
   ].join('\n'),
 
   // Contact & Social
