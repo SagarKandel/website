@@ -20,9 +20,12 @@ export const env = {
     .filter(Boolean),
   adminEmail: process.env.ADMIN_EMAIL?.trim() || 'admin@sagarkandel.com',
   adminPassword: process.env.ADMIN_PASSWORD?.trim() || '',
+  emailWorkerUrl: (process.env.EMAIL_WORKER_URL?.trim() || '').replace(/\/+$/, ''),
+  emailWorkerSecret: process.env.EMAIL_WORKER_SECRET?.trim() || '',
   smtpHost: process.env.SMTP_HOST?.trim() || '',
   smtpPort: Number(process.env.SMTP_PORT) || 587,
   smtpUser: process.env.SMTP_USER?.trim() || '',
   smtpPass: process.env.SMTP_PASS?.trim() || '',
+  smtpFrom: process.env.SMTP_FROM?.trim() || 'contact@sagarkandel.com',
   notifyEmail: process.env.NOTIFY_EMAIL?.trim() || '',
 }

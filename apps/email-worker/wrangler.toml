@@ -1,0 +1,12 @@
+name = "sagarkandel-contact-mailer"
+main = "src/index.js"
+compatibility_date = "2025-05-01"
+workers_dev = true
+
+[[send_email]]
+name = "SEND_EMAIL"
+destination_address = "bindascandell@gmail.com"
+
+[vars]
+SENDER_EMAIL = "contact@sagarkandel.com"
+DESTINATION_EMAIL = "bindascandell@gmail.com"
