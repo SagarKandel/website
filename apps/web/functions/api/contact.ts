@@ -1,53 +1,37 @@
-interface PagesEnv {
-  API_BASE_URL?: string
-  TURNSTILE_SECRET_KEY?: string
-}
+import type { PagesContext } from '../_lib/types'
+import { checkDurableRateLimit, ensureSchema, jsonResponse, newId } from '../_lib/db'
 
-interface PagesContext {
-  request: Request
-  env: PagesEnv
-}
-
-interface RateBucket {
-  count: number
-  resetAt: number
-}
-
-// Per-isolate sliding window rate limit (secondary defense in addition to upstream API limiter)
 const RATE_WINDOW_MS = 15 * 60 * 1000
 const RATE_MAX_REQUESTS = 5
-const rateBuckets = new Map<string, RateBucket>()
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
-function isRateLimited(ip: string): boolean {
+// Secondary in-isolate rate limit guard in case D1 is temporarily unavailable
+const isolateBuckets = new Map<string, { count: number; resetAt: number }>()
+
+function isIsolateRateLimited(ip: string): boolean {
   const now = Date.now()
-  const entry = rateBuckets.get(ip)
+  const entry = isolateBuckets.get(ip)
   if (!entry || now > entry.resetAt) {
-    rateBuckets.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS })
+    isolateBuckets.set(ip, { count: 1, resetAt: now + RATE_WINDOW_MS })
     return false
   }
   entry.count += 1
   return entry.count > RATE_MAX_REQUESTS
 }
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
-
-function jsonResponse(body: Record<string, unknown>, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store',
-    },
-  })
-}
-
 export async function onRequestPost(context: PagesContext): Promise<Response> {
   const { request, env } = context
   const contentType = request.headers.get('content-type') || ''
-  const wantsJson = (request.headers.get('accept') || '').includes('application/json') || contentType.includes('application/json')
+  const wantsJson =
+    (request.headers.get('accept') || '').includes('application/json') ||
+    contentType.includes('application/json')
 
-  const respondError = (message: string, status: number): Response => {
-    if (wantsJson) return jsonResponse({ ok: false, error: message }, status)
+  const respondError = (
+    message: string,
+    status: number,
+    extraHeaders: Record<string, string> = {}
+  ): Response => {
+    if (wantsJson) return jsonResponse({ ok: false, error: message }, status, extraHeaders)
     const url = new URL('/#contact', request.url)
     url.searchParams.set('error', message)
     return Response.redirect(url.toString(), 303)
@@ -57,9 +41,25 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     request.headers.get('cf-connecting-ip') ||
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
     'unknown'
+  const country = request.headers.get('cf-ipcountry') || null
 
-  if (isRateLimited(clientIp)) {
-    return respondError('Too many messages sent recently. Please try again in 15 minutes.', 429)
+  // Per-IP rate limiting (durable D1 + in-isolate guard)
+  if (isIsolateRateLimited(clientIp)) {
+    return respondError('Too many messages sent recently. Please try again in 15 minutes.', 429, {
+      'Retry-After': String(Math.ceil(RATE_WINDOW_MS / 1000)),
+    })
+  }
+  if (env.DB) {
+    try {
+      const rl = await checkDurableRateLimit(env.DB, `contact:${clientIp}`, RATE_MAX_REQUESTS, RATE_WINDOW_MS)
+      if (rl.limited) {
+        return respondError('Too many messages sent recently. Please try again in 15 minutes.', 429, {
+          'Retry-After': String(rl.retryAfterSec),
+        })
+      }
+    } catch (err) {
+      console.error('Rate limit check error:', err)
+    }
   }
 
   let name = ''
@@ -110,13 +110,19 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     return respondError('Please enter a message of at least 10 characters.', 400)
   }
 
-  // Verify Cloudflare Turnstile token when secret is configured in Cloudflare Pages
-  if (env.TURNSTILE_SECRET_KEY) {
-    if (!turnstileToken) {
-      return respondError('Please complete the human verification check and try again.', 400)
-    }
+  // Mandatory Cloudflare Turnstile verification
+  const turnstileSecret = env.TURNSTILE_SECRET_KEY?.trim()
+  if (!turnstileSecret) {
+    console.error('TURNSTILE_SECRET_KEY is not configured in Cloudflare Pages environment')
+    return respondError('Contact verification is temporarily unavailable. Please email directly.', 503)
+  }
+  if (!turnstileToken) {
+    return respondError('Please complete the human verification check and try again.', 400)
+  }
+
+  try {
     const verifyBody = new URLSearchParams({
-      secret: env.TURNSTILE_SECRET_KEY,
+      secret: turnstileSecret,
       response: turnstileToken,
       remoteip: clientIp,
     })
@@ -124,37 +130,58 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
       method: 'POST',
       body: verifyBody,
     })
-    const verifyData = (await verifyRes.json().catch(() => ({}))) as { success?: boolean }
-    if (!verifyData.success) {
+    const verifyData = (await verifyRes.json().catch(() => ({}))) as {
+      success?: boolean
+      'error-codes'?: string[]
+    }
+    if (!verifyRes.ok || !verifyData.success) {
       return respondError('Verification failed. Please retry the security check.', 403)
     }
+  } catch (err) {
+    console.error('Turnstile siteverify error:', err)
+    return respondError('Unable to verify security check right now. Please try again.', 502)
   }
 
-  const upstreamBase = (env.API_BASE_URL || 'https://api.sagarkandel.com').replace(/\/+$/, '')
+  if (!env.DB) {
+    console.error('D1 binding env.DB is missing')
+    return respondError('Contact storage is temporarily unavailable. Please email directly.', 503)
+  }
+
+  const id = newId('lead')
+  const now = new Date().toISOString()
 
   try {
-    const upstreamRes = await fetch(`${upstreamBase}/leads`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Forwarded-For': clientIp,
-      },
-      body: JSON.stringify({ name, email, subject, message }),
-    })
-
-    if (!upstreamRes.ok) {
-      const errData = (await upstreamRes.json().catch(() => ({}))) as { error?: string }
-      return respondError(
-        errData.error || 'Could not deliver your message right now. Please email directly.',
-        upstreamRes.status >= 400 && upstreamRes.status < 500 ? upstreamRes.status : 502
-      )
-    }
-
-    if (wantsJson) {
-      return jsonResponse({ ok: true, message: 'Message received.' }, 201)
-    }
-    return Response.redirect(new URL('/?sent=1#contact', request.url).toString(), 303)
-  } catch {
-    return respondError('Upstream contact service is temporarily unreachable. Please email directly.', 503)
+    await ensureSchema(env.DB)
+    await env.DB.prepare(
+      `INSERT INTO leads (id, name, email, subject, message, status, notes, ip, country, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 'NEW', NULL, ?, ?, ?, ?)`
+    )
+      .bind(id, name, email, subject, message, clientIp, country, now, now)
+      .run()
+  } catch (err) {
+    console.error('Failed to insert lead into D1:', err)
+    return respondError('Could not save your message right now. Please email directly.', 500)
   }
+
+  // Optional non-blocking email notification via Cloudflare Email Worker
+  if (env.EMAIL_WORKER_URL) {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    if (env.EMAIL_WORKER_SECRET) {
+      headers['X-Webhook-Secret'] = env.EMAIL_WORKER_SECRET
+    }
+    try {
+      await fetch(env.EMAIL_WORKER_URL, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ id, name, email, subject, message, country, createdAt: now }),
+      })
+    } catch (err) {
+      console.error('Optional Email Worker notification failed:', err)
+    }
+  }
+
+  if (wantsJson) {
+    return jsonResponse({ ok: true, id, message: 'Message received.' }, 201)
+  }
+  return Response.redirect(new URL('/?sent=1#contact', request.url).toString(), 303)
 }

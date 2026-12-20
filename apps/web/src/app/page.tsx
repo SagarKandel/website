@@ -2,7 +2,6 @@
 
 import Navbar from '@/components/ui/Navbar'
 import SmoothScroll from '@/components/ui/SmoothScroll'
-import AnalyticsTracker from '@/components/ui/AnalyticsTracker'
 import BackToTop from '@/components/ui/BackToTop'
 import HeroSection from '@/components/sections/HeroSection'
 import SkillsSection from '@/components/sections/SkillsSection'
@@ -23,7 +22,6 @@ export default function Home() {
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
-      <AnalyticsTracker />
       <SmoothScroll />
       <Navbar />
       <main id="main-content" tabIndex={-1}>

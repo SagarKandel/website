@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { ArrowLeft, Download, ExternalLink, FileText } from 'lucide-react'
-import { trackResume, useSiteContent } from '@/lib/content'
+import { useSiteContent } from '@/lib/content'
 import PdfRenderer from '@/components/ui/PdfRenderer'
 
 export default function ResumePage() {
@@ -36,7 +36,6 @@ export default function ResumePage() {
               href={pdfUrl}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={trackResume}
               className="btn-secondary hidden min-h-[36px] px-3.5 py-1.5 text-xs sm:inline-flex"
             >
               Open Raw PDF <ExternalLink size={12} />
@@ -44,7 +43,6 @@ export default function ResumePage() {
             <a
               href={pdfUrl}
               download="Sagar_Kandel_Resume.pdf"
-              onClick={trackResume}
               className="btn-primary min-h-[36px] px-4 py-1.5 text-xs"
             >
               <Download size={13} /> Download PDF

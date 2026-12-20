@@ -1,0 +1,17 @@
+name = "website"
+compatibility_date = "2025-03-01"
+pages_build_output_dir = "out"
+
+[vars]
+CF_ACCESS_TEAM_DOMAIN = "sagarkandel.cloudflareaccess.com"
+CF_ACCESS_AUD = "d88fffc24046e2ff714a9f69795b84dd335b7fe6ba44af0fce7ff8594aa06e7f"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sagarkandel-db"
+database_id = "75471dc6-a7d9-419b-962d-6d545b6e7b68"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "sagarkandel-media"

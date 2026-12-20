@@ -19,7 +19,7 @@ import {
   User,
   X,
 } from 'lucide-react'
-import { trackResume, useSiteContent } from '@/lib/content'
+import { useSiteContent } from '@/lib/content'
 
 interface CommandItem {
   id: string
@@ -131,7 +131,6 @@ export default function CommandPalette({
         keywords: 'cv pdf download print resume',
         icon: FileText,
         run: () => {
-          trackResume()
           onClose()
           router.push('/resume')
         },

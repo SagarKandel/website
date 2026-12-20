@@ -4,11 +4,18 @@ export interface OptimizedUpload {
   filename: string
 }
 
-const OPTIMIZABLE_RASTER = new Set(['image/jpeg', 'image/png', 'image/webp'])
+const OPTIMIZABLE_RASTER = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif'])
+const MAX_RASTER_BYTES = 195 * 1024 // Stay safely under the 200 KB R2 upload cap
+
+function estimateDataUrlBytes(dataUrl: string): number {
+  const comma = dataUrl.indexOf(',')
+  const b64 = comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl
+  return Math.floor((b64.length * 3) / 4)
+}
 
 /**
- * Downscale raster images on CMS upload and encode as WebP so portraits (<=800px)
- * and logos (<=128px) never ship multi-megabyte originals to visitors.
+ * Resizes and encodes raster images to WebP (<= 200 KB) before upload to Cloudflare R2
+ * so portraits (<= 800px) and logos (<= 128px) stay lightweight and fast for visitors.
  * SVGs, GIFs, ICOs, and PDFs are passed through untouched.
  */
 export async function optimizeFileForCmsUpload(
@@ -21,31 +28,51 @@ export async function optimizeFileForCmsUpload(
     return { dataBase64, contentType: inferredMime, filename: file.name }
   }
 
-  const maxDim = folder === 'logos' ? 128 : 800
-  const quality = folder === 'logos' ? 0.88 : 0.82
+  const initialMaxDim = folder === 'logos' ? 128 : 800
+  const dimSteps = folder === 'logos' ? [128, 96, 64] : [800, 640, 480]
+  const qualitySteps = [0.84, 0.74, 0.64, 0.52, 0.42]
 
   try {
     const objectUrl = URL.createObjectURL(file)
     try {
       const img = await loadImage(objectUrl)
-      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1))
-      const targetW = Math.max(1, Math.round((img.naturalWidth || maxDim) * scale))
-      const targetH = Math.max(1, Math.round((img.naturalHeight || maxDim) * scale))
+      const natW = img.naturalWidth || initialMaxDim
+      const natH = img.naturalHeight || initialMaxDim
+      const stem = file.name.replace(/\.[^.]+$/, '')
 
-      const canvas = document.createElement('canvas')
-      canvas.width = targetW
-      canvas.height = targetH
-      const ctx = canvas.getContext('2d')
-      if (!ctx) throw new Error('Canvas unavailable')
-      ctx.imageSmoothingEnabled = true
-      ctx.imageSmoothingQuality = 'high'
-      ctx.drawImage(img, 0, 0, targetW, targetH)
+      let bestDataUrl = ''
 
-      const webpDataUrl = canvas.toDataURL('image/webp', quality)
-      if (webpDataUrl.startsWith('data:image/webp')) {
-        const stem = file.name.replace(/\.[^.]+$/, '')
+      for (const maxDim of dimSteps) {
+        const scale = Math.min(1, maxDim / Math.max(natW, natH))
+        const targetW = Math.max(1, Math.round(natW * scale))
+        const targetH = Math.max(1, Math.round(natH * scale))
+
+        const canvas = document.createElement('canvas')
+        canvas.width = targetW
+        canvas.height = targetH
+        const ctx = canvas.getContext('2d')
+        if (!ctx) throw new Error('Canvas unavailable')
+        ctx.imageSmoothingEnabled = true
+        ctx.imageSmoothingQuality = 'high'
+        ctx.drawImage(img, 0, 0, targetW, targetH)
+
+        for (const q of qualitySteps) {
+          const webpDataUrl = canvas.toDataURL('image/webp', q)
+          if (!webpDataUrl.startsWith('data:image/webp')) break
+          bestDataUrl = webpDataUrl
+          if (estimateDataUrlBytes(webpDataUrl) <= MAX_RASTER_BYTES) {
+            return {
+              dataBase64: webpDataUrl,
+              contentType: 'image/webp',
+              filename: `${stem}.webp`,
+            }
+          }
+        }
+      }
+
+      if (bestDataUrl) {
         return {
-          dataBase64: webpDataUrl,
+          dataBase64: bestDataUrl,
           contentType: 'image/webp',
           filename: `${stem}.webp`,
         }
@@ -54,7 +81,7 @@ export async function optimizeFileForCmsUpload(
       URL.revokeObjectURL(objectUrl)
     }
   } catch {
-    // Graceful fallback to original file if canvas decode fails
+    // Graceful fallback if browser canvas decoding fails
   }
 
   const dataBase64 = await readAsDataUrl(file)

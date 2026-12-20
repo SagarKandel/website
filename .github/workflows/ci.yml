@@ -15,5 +15,6 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - run: npm run build --workspace=apps/api
-      - run: npm run build --workspace=apps/web
+      - run: npm run typecheck:functions
+      - run: npm run lint
+      - run: npm run build

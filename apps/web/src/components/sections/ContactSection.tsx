@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { AlertCircle, ArrowUpRight, Check, CheckCircle2, Copy, Mail, Send } from 'lucide-react'
 import { Reveal, SectionHead } from '@/components/ui/Reveal'
 import { PlainEmailLink } from '@/components/ui/PlainEmailLink'
-import { getApiBase, useSettings } from '@/lib/content'
+import { useSettings } from '@/lib/content'
 
 const empty = { name: '', email: '', subject: '', message: '', website: '' }
 
@@ -90,29 +90,12 @@ export default function ContactSection() {
     }
 
     try {
-      // Primary: Cloudflare Pages Function POST /api/contact (validation + Turnstile + rate limit)
-      let res = await fetch('/api/contact', {
+      // Cloudflare Pages Function POST /api/contact (validation + Turnstile + D1 rate limit + D1 leads)
+      const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(payload),
       })
-
-      // Local static preview fallback when Cloudflare Pages Functions aren't mounted
-      if (res.status === 404 || res.status === 405) {
-        const base = getApiBase()
-        if (base) {
-          res = await fetch(`${base}/leads`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({
-              name: payload.name,
-              email: payload.email,
-              subject: payload.subject,
-              message: payload.message,
-            }),
-          })
-        }
-      }
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}))

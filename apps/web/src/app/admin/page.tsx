@@ -6,15 +6,17 @@ import { toast } from 'sonner'
 import {
   Activity,
   Award,
+  BarChart3,
   Briefcase,
   Cpu,
+  Database,
   Download,
   ExternalLink,
   FolderGit2,
   GraduationCap,
+  HardDrive,
   Images,
   Inbox,
-  KeyRound,
   LogOut,
   Plus,
   RefreshCw,
@@ -29,7 +31,6 @@ import {
   DEFAULT_SETTINGS,
   EducationItem,
   ExperienceItem,
-  getApiBase,
   MediaAssetItem,
   ProjectItem,
   SkillItem,
@@ -53,24 +54,29 @@ import { optimizeFileForCmsUpload } from '@/lib/imageOptimize'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-interface Stats {
-  pageViews: { total: number; today: number; week: number; month: number }
-  leads: { total: number; new: number }
-  resumeDownloads: { total: number; month: number }
+interface AdminSessionInfo {
+  admin: {
+    email: string
+    sub: string
+    exp: number
+  }
+  storage: {
+    db: string
+    media: boolean
+    turnstile: boolean
+  }
+  counts: {
+    leadsTotal: number
+    leadsNew: number
+    experience: number
+    projects: number
+    skills: number
+    certifications: number
+    education: number
+    media: number
+  }
 }
-interface ViewsData { date: string; views: number }
-interface GeoData { country: string; count: number }
-interface DeviceData { device: string; count: number }
-interface BrowserData { browser: string; count: number }
-interface ReferrerData { referrer: string; count: number }
-interface PageData { page: string; total: number; month: number }
-interface RealtimeSession {
-  sessionId: string
-  page: string
-  lastSeen: string
-  country: string | null
-  device: string | null
-}
+
 interface Lead {
   id: string
   name: string
@@ -107,7 +113,7 @@ function MetricCard({
   accent?: boolean
 }) {
   return (
-    <div className="infra-panel rounded-lg p-5">
+    <div className="infra-panel rounded-xl p-5">
       <p className="mono-label">{label}</p>
       <p className={`display mt-2 text-3xl font-semibold ${accent ? 'text-accent' : 'text-ink'}`}>
         {value}
@@ -117,66 +123,18 @@ function MetricCard({
   )
 }
 
-function BarList({
-  items,
-  labelKey,
-  valueKey,
-}: {
-  items: any[]
-  labelKey: string
-  valueKey: string
-}) {
-  const max = Math.max(...items.map((i) => i[valueKey]), 1)
-  if (!items.length) {
-    return <p className="text-xs text-muted">No telemetry recorded yet.</p>
-  }
-  return (
-    <div className="space-y-2.5">
-      {items.map((item, i) => (
-        <div key={i} className="flex items-center gap-3 text-xs">
-          <span className="w-4 text-right font-mono text-muted">{i + 1}</span>
-          <span className="flex-1 truncate text-ink-2">{item[labelKey] || 'Direct / Unknown'}</span>
-          <div className="h-1.5 w-24 overflow-hidden rounded-full bg-bg">
-            <div
-              className="h-full rounded-full bg-accent/80"
-              style={{ width: `${(item[valueKey] / max) * 100}%` }}
-            />
-          </div>
-          <span className="w-8 text-right font-mono text-ink">{item[valueKey]}</span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
 export default function AdminPortal() {
   const { refresh: refreshPublicContent } = useSiteContent()
 
-  // Connection & Auth
-  const [apiBase, setApiBase] = useState<string>('')
-  const [apiInput, setApiInput] = useState<string>('')
-  const [apiHealth, setApiHealth] = useState<'checking' | 'ok' | 'degraded' | 'offline'>('checking')
-  const [token, setToken] = useState<string | null>(null)
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [authError, setAuthError] = useState('')
-  const [loggingIn, setLoggingIn] = useState(false)
+  // Cloudflare Access session state
+  const [sessionState, setSessionState] = useState<'loading' | 'ready' | 'unauthenticated' | 'error'>('loading')
+  const [sessionInfo, setSessionInfo] = useState<AdminSessionInfo | null>(null)
+  const [errorMessage, setErrorMessage] = useState('')
 
   // Workspace Tab
   const [activeTab, setActiveTab] = useState<AdminTab>('overview')
 
-  // Analytics & Leads
-  const [stats, setStats] = useState<Stats | null>(null)
-  const [views, setViews] = useState<ViewsData[]>([])
-  const [geo, setGeo] = useState<GeoData[]>([])
-  const [devices, setDevices] = useState<DeviceData[]>([])
-  const [browsers, setBrowsers] = useState<BrowserData[]>([])
-  const [referrers, setReferrers] = useState<ReferrerData[]>([])
-  const [pages, setPages] = useState<PageData[]>([])
-  const [realtime, setRealtime] = useState<{ count: number; sessions: RealtimeSession[] }>({
-    count: 0,
-    sessions: [],
-  })
+  // Leads
   const [leads, setLeads] = useState<Lead[]>([])
   const [leadFilter, setLeadFilter] = useState<string>('ALL')
   const [expandedLead, setExpandedLead] = useState<string | null>(null)
@@ -201,249 +159,110 @@ export default function AdminPortal() {
   const [certForm, setCertForm] = useState<Partial<CertificationItem> | 'new' | null>(null)
   const [eduForm, setEduForm] = useState<Partial<EducationItem> | 'new' | null>(null)
 
-  // Security / System state
-  const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirm: '' })
-  const [pwSaving, setPwSaving] = useState(false)
   const importInputRef = useRef<HTMLInputElement>(null)
-  const realtimeInterval = useRef<ReturnType<typeof setInterval> | null>(null)
 
-  // Initialize API base and check health
-  const checkHealth = useCallback(async (baseUrl: string) => {
-    if (!baseUrl) {
-      setApiHealth('offline')
-      return
-    }
-    setApiHealth('checking')
+  const fetchAll = useCallback(async () => {
     try {
-      const res = await fetch(`${baseUrl}/health`, { cache: 'no-store' })
-      if (!res.ok) {
-        setApiHealth('degraded')
+      const meRes = await fetch('/api/admin/me', {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      })
+
+      if (meRes.status === 401 || meRes.status === 403) {
+        setSessionState('unauthenticated')
         return
       }
-      const data = await res.json()
-      setApiHealth(data.db === 'ok' ? 'ok' : 'degraded')
-    } catch {
-      setApiHealth('offline')
-    }
-  }, [])
-
-  useEffect(() => {
-    const resolved = getApiBase()
-    setApiBase(resolved)
-    setApiInput(resolved)
-    checkHealth(resolved)
-
-    const savedToken = window.localStorage.getItem('sk_admin_token')
-    if (savedToken) setToken(savedToken)
-  }, [checkHealth])
-
-  const authHeaders = useCallback(
-    (t: string) => ({
-      Authorization: `Bearer ${t}`,
-      'Content-Type': 'application/json',
-    }),
-    []
-  )
-
-  const logout = useCallback(() => {
-    window.localStorage.removeItem('sk_admin_token')
-    setToken(null)
-    if (realtimeInterval.current) clearInterval(realtimeInterval.current)
-  }, [])
-
-  const fetchAll = useCallback(
-    async (t: string, baseUrl: string) => {
-      if (!baseUrl) return
-      const h = authHeaders(t)
-      try {
-        const [
-          sRes,
-          vRes,
-          gRes,
-          dRes,
-          bRes,
-          rRes,
-          pgRes,
-          rtRes,
-          lRes,
-          pRes,
-          eRes,
-          skRes,
-          cRes,
-          edRes,
-          mRes,
-          stRes,
-        ] = await Promise.all([
-          fetch(`${baseUrl}/dashboard/stats`, { headers: h }),
-          fetch(`${baseUrl}/dashboard/views-over-time`, { headers: h }),
-          fetch(`${baseUrl}/dashboard/geo`, { headers: h }),
-          fetch(`${baseUrl}/dashboard/devices`, { headers: h }),
-          fetch(`${baseUrl}/dashboard/browsers`, { headers: h }),
-          fetch(`${baseUrl}/dashboard/referrers`, { headers: h }),
-          fetch(`${baseUrl}/dashboard/pages`, { headers: h }),
-          fetch(`${baseUrl}/dashboard/realtime`, { headers: h }),
-          fetch(`${baseUrl}/dashboard/leads`, { headers: h }),
-          fetch(`${baseUrl}/cms/projects`, { headers: h }),
-          fetch(`${baseUrl}/cms/experience`, { headers: h }),
-          fetch(`${baseUrl}/cms/skills`, { headers: h }),
-          fetch(`${baseUrl}/cms/certifications`, { headers: h }),
-          fetch(`${baseUrl}/cms/education`, { headers: h }),
-          fetch(`${baseUrl}/cms/media`, { headers: h }),
-          fetch(`${baseUrl}/settings`),
-        ])
-
-        if (sRes.status === 401) {
-          logout()
-          toast.error('Session expired — please sign in again.')
-          return
-        }
-
-        const [
-          s,
-          v,
-          g,
-          d,
-          b,
-          r,
-          pg,
-          rt,
-          l,
-          p,
-          e,
-          sk,
-          c,
-          ed,
-          m,
-          st,
-        ] = await Promise.all([
-          sRes.json(),
-          vRes.json(),
-          gRes.json(),
-          dRes.json(),
-          bRes.json(),
-          rRes.json(),
-          pgRes.json(),
-          rtRes.json(),
-          lRes.json(),
-          pRes.json(),
-          eRes.json(),
-          skRes.json(),
-          cRes.json(),
-          edRes.json(),
-          mRes.ok ? mRes.json() : [],
-          stRes.json(),
-        ])
-
-        if (!s.error) setStats(s)
-        if (Array.isArray(v)) setViews(v)
-        if (Array.isArray(g)) setGeo(g)
-        if (Array.isArray(d)) setDevices(d)
-        if (Array.isArray(b)) setBrowsers(b)
-        if (Array.isArray(r)) setReferrers(r)
-        if (Array.isArray(pg)) setPages(pg)
-        if (rt && typeof rt.count === 'number') setRealtime(rt)
-        if (Array.isArray(l?.leads)) setLeads(l.leads)
-        if (Array.isArray(p)) setProjects(p)
-        if (Array.isArray(e)) setExperience(e)
-        if (Array.isArray(sk)) setSkills(sk)
-        if (Array.isArray(c)) setCertifications(c)
-        if (Array.isArray(ed)) setEducation(ed)
-        if (Array.isArray(m)) setMedia(m)
-        if (st && typeof st === 'object') {
-          setSettings({ ...DEFAULT_SETTINGS, ...st })
-        }
-      } catch {
-        toast.error('Unable to reach backend API.')
+      if (!meRes.ok) {
+        const err = await meRes.json().catch(() => ({}))
+        setErrorMessage(err.error || `Admin API returned HTTP ${meRes.status}`)
+        setSessionState('error')
+        return
       }
-    },
-    [authHeaders, logout]
-  )
+
+      const meData = (await meRes.json()) as AdminSessionInfo
+      setSessionInfo(meData)
+
+      const reqInit: RequestInit = {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: { Accept: 'application/json' },
+      }
+
+      const [lRes, stRes, pRes, eRes, skRes, cRes, edRes, mRes] = await Promise.all([
+        fetch('/api/admin/leads', reqInit),
+        fetch('/api/admin/settings', reqInit),
+        fetch('/api/admin/cms/projects', reqInit),
+        fetch('/api/admin/cms/experience', reqInit),
+        fetch('/api/admin/cms/skills', reqInit),
+        fetch('/api/admin/cms/certifications', reqInit),
+        fetch('/api/admin/cms/education', reqInit),
+        fetch('/api/admin/media', reqInit),
+      ])
+
+      const [l, st, p, e, sk, c, ed, m] = await Promise.all([
+        lRes.ok ? lRes.json() : { leads: [] },
+        stRes.ok ? stRes.json() : {},
+        pRes.ok ? pRes.json() : [],
+        eRes.ok ? eRes.json() : [],
+        skRes.ok ? skRes.json() : [],
+        cRes.ok ? cRes.json() : [],
+        edRes.ok ? edRes.json() : [],
+        mRes.ok ? mRes.json() : [],
+      ])
+
+      if (Array.isArray(l?.leads)) setLeads(l.leads)
+      if (st && typeof st === 'object') setSettings({ ...DEFAULT_SETTINGS, ...st })
+      if (Array.isArray(p)) setProjects(p)
+      if (Array.isArray(e)) setExperience(e)
+      if (Array.isArray(sk)) setSkills(sk)
+      if (Array.isArray(c)) setCertifications(c)
+      if (Array.isArray(ed)) setEducation(ed)
+      if (Array.isArray(m)) setMedia(m)
+
+      setSessionState('ready')
+    } catch {
+      setErrorMessage('Unable to reach /api/admin endpoints.')
+      setSessionState('error')
+    }
+  }, [])
 
   useEffect(() => {
-    if (!token || !apiBase) return
-    fetchAll(token, apiBase)
-
-    realtimeInterval.current = setInterval(async () => {
-      try {
-        const res = await fetch(`${apiBase}/dashboard/realtime`, {
-          headers: authHeaders(token),
-        })
-        if (res.ok) setRealtime(await res.json())
-      } catch {}
-    }, 30_000)
-
-    return () => {
-      if (realtimeInterval.current) clearInterval(realtimeInterval.current)
-    }
-  }, [token, apiBase, fetchAll, authHeaders])
-
-  const saveApiOverride = () => {
-    const cleaned = apiInput.trim().replace(/\/+$/, '')
-    if (cleaned) {
-      window.localStorage.setItem('sk_api_url_override', cleaned)
-    } else {
-      window.localStorage.removeItem('sk_api_url_override')
-    }
-    const resolved = getApiBase()
-    setApiBase(resolved)
-    checkHealth(resolved)
-    toast.success(resolved ? `API endpoint set to ${resolved}` : 'Cleared API override')
-  }
-
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!apiBase) {
-      setAuthError('No API endpoint configured. Deploy apps/api on Railway or Vercel and set NEXT_PUBLIC_API_URL (or enter it below).')
-      return
-    }
-    setLoggingIn(true)
-    setAuthError('')
-    try {
-      const res = await fetch(`${apiBase}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Authentication failed')
-      window.localStorage.setItem('sk_admin_token', data.token)
-      setToken(data.token)
-      setPassword('')
-      toast.success('Authenticated')
-    } catch (err: any) {
-      setAuthError(err?.message || 'Unable to connect to API')
-    } finally {
-      setLoggingIn(false)
-    }
-  }
+    fetchAll()
+  }, [fetchAll])
 
   // Generic CMS helper
-  const cmsMutate = async (method: string, path: string, body?: any) => {
-    if (!token || !apiBase) return
-    const res = await fetch(`${apiBase}/cms${path}`, {
+  const cmsMutate = async (method: string, path: string, body?: unknown) => {
+    const res = await fetch(`/api/admin${path}`, {
       method,
-      headers: authHeaders(token),
-      body: body ? JSON.stringify(body) : undefined,
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
     })
+    if (res.status === 401 || res.status === 403) {
+      setSessionState('unauthenticated')
+      toast.error('Cloudflare Access session expired — reload to re-authenticate.')
+      return false
+    }
     if (!res.ok) {
       const err = await res.json().catch(() => ({}))
       toast.error(typeof err.error === 'string' ? err.error : 'Save failed — check inputs')
       return false
     }
-    await fetchAll(token, apiBase)
+    await fetchAll()
     await refreshPublicContent()
-    toast.success('Changes published')
+    toast.success('Changes published to D1')
     return true
   }
 
   const saveSettings = async () => {
-    if (!token || !apiBase) return
     setSettingsSaving(true)
     try {
       const entries = Object.entries(settings).map(([key, value]) => ({ key, value }))
-      const res = await fetch(`${apiBase}/settings`, {
+      const res = await fetch('/api/admin/settings', {
         method: 'PUT',
-        headers: authHeaders(token),
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(entries),
       })
       if (!res.ok) throw new Error()
@@ -458,119 +277,14 @@ export default function AdminPortal() {
     }
   }
 
-  const uploadMedia = async (type: 'resume-pdf' | 'avatar' | 'brand-logo', file: File) => {
-    const folder: MediaFolder =
-      type === 'resume-pdf' ? 'documents' : type === 'brand-logo' ? 'logos' : 'photos'
-    const created = await uploadToMediaLibrary([file], folder)
-    if (!created[0]) return
-    const key =
-      type === 'resume-pdf'
-        ? 'resume_url'
-        : type === 'brand-logo'
-          ? 'brand_logo_url'
-          : 'profile_photo_url'
-    await assignMediaToSetting(key, created[0].url)
-  }
-
-  const resetBrandLogo = async () => {
-    if (!token || !apiBase) return
-    const res = await fetch(`${apiBase}/cms/brand-logo`, {
-      method: 'DELETE',
-      headers: authHeaders(token),
-    })
-    if (!res.ok) {
-      toast.error('Failed to reset brand icon')
-      return
-    }
-    setSettings((prev) => ({ ...prev, brand_logo_url: '' }))
-    await refreshPublicContent()
-    toast.success('Reverted to default brand icon')
-  }
-
-  const uploadToMediaLibrary = async (
-    files: FileList | File[],
-    folder: MediaFolder
-  ): Promise<MediaAssetItem[]> => {
-    if (!token || !apiBase) return []
-    const fileArray = Array.from(files)
-    const created: MediaAssetItem[] = []
-    for (const file of fileArray) {
-      try {
-        const optimized = await optimizeFileForCmsUpload(file, inferMimeType(file), folder)
-        const res = await fetch(`${apiBase}/cms/media`, {
-          method: 'POST',
-          headers: authHeaders(token),
-          body: JSON.stringify({
-            dataBase64: optimized.dataBase64,
-            contentType: optimized.contentType,
-            filename: optimized.filename,
-            folder,
-          }),
-        })
-        const data = await res.json().catch(() => ({}))
-        if (!res.ok) {
-          toast.error(`${file.name}: ${data.error || 'Upload failed'}`)
-          continue
-        }
-        created.push(data as MediaAssetItem)
-      } catch (err: any) {
-        toast.error(`${file.name}: ${err?.message || 'Upload failed'}`)
-      }
-    }
-    if (created.length > 0) {
-      setMedia((prev) => [...created, ...prev])
-      toast.success(
-        created.length === 1
-          ? `Uploaded "${created[0].filename}" to Media Library`
-          : `Uploaded ${created.length} files to Media Library`
-      )
-    }
-    return created
-  }
-
-  const updateMediaAsset = async (
-    id: string,
-    patch: { filename?: string; alt?: string; folder?: MediaFolder }
-  ): Promise<boolean> => {
-    if (!token || !apiBase) return false
-    const res = await fetch(`${apiBase}/cms/media/${id}`, {
-      method: 'PATCH',
-      headers: authHeaders(token),
-      body: JSON.stringify(patch),
-    })
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok) {
-      toast.error(data.error || 'Failed to update media details')
-      return false
-    }
-    setMedia((prev) => prev.map((m) => (m.id === id ? (data as MediaAssetItem) : m)))
-    toast.success('Media details updated')
-    return true
-  }
-
-  const deleteMediaAsset = async (id: string): Promise<boolean> => {
-    if (!token || !apiBase) return false
-    const res = await fetch(`${apiBase}/cms/media/${id}`, {
-      method: 'DELETE',
-      headers: authHeaders(token),
-    })
-    if (!res.ok) {
-      toast.error('Failed to delete media item')
-      return false
-    }
-    setMedia((prev) => prev.filter((m) => m.id !== id))
-    toast.success('Deleted from Media Library')
-    return true
-  }
-
   const assignMediaToSetting = async (
     key: 'brand_logo_url' | 'profile_photo_url' | 'resume_url',
     url: string
   ) => {
-    if (!token || !apiBase) return
-    const res = await fetch(`${apiBase}/settings`, {
+    const res = await fetch('/api/admin/settings', {
       method: 'PUT',
-      headers: authHeaders(token),
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify([{ key, value: url }]),
     })
     if (!res.ok) {
@@ -589,11 +303,106 @@ export default function AdminPortal() {
     )
   }
 
-  const updateLead = async (id: string, patch: { status?: string; notes?: string }) => {
-    if (!token || !apiBase) return
-    const res = await fetch(`${apiBase}/dashboard/leads/${id}`, {
+  const uploadToMediaLibrary = async (
+    files: FileList | File[],
+    folder: MediaFolder
+  ): Promise<MediaAssetItem[]> => {
+    const fileArray = Array.from(files)
+    const created: MediaAssetItem[] = []
+    for (const file of fileArray) {
+      try {
+        const optimized = await optimizeFileForCmsUpload(file, inferMimeType(file), folder)
+        const res = await fetch('/api/admin/media', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            dataBase64: optimized.dataBase64,
+            contentType: optimized.contentType,
+            filename: optimized.filename,
+            folder,
+          }),
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) {
+          toast.error(`${file.name}: ${data.error || 'Upload failed'}`)
+          continue
+        }
+        created.push(data as MediaAssetItem)
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Upload failed'
+        toast.error(`${file.name}: ${message}`)
+      }
+    }
+    if (created.length > 0) {
+      setMedia((prev) => [...created, ...prev])
+      toast.success(
+        created.length === 1
+          ? `Uploaded "${created[0].filename}" to Cloudflare R2`
+          : `Uploaded ${created.length} files to Cloudflare R2`
+      )
+    }
+    return created
+  }
+
+  const uploadMedia = async (type: 'resume-pdf' | 'avatar' | 'brand-logo', file: File) => {
+    const folder: MediaFolder =
+      type === 'resume-pdf' ? 'documents' : type === 'brand-logo' ? 'logos' : 'photos'
+    const created = await uploadToMediaLibrary([file], folder)
+    if (!created[0]) return
+    const key =
+      type === 'resume-pdf'
+        ? 'resume_url'
+        : type === 'brand-logo'
+          ? 'brand_logo_url'
+          : 'profile_photo_url'
+    await assignMediaToSetting(key, created[0].url)
+  }
+
+  const resetBrandLogo = async () => {
+    await assignMediaToSetting('brand_logo_url', '/images/brand-logo-64.webp')
+  }
+
+  const updateMediaAsset = async (
+    id: string,
+    patch: { filename?: string; alt?: string; folder?: MediaFolder }
+  ): Promise<boolean> => {
+    const res = await fetch(`/api/admin/media/${id}`, {
       method: 'PATCH',
-      headers: authHeaders(token),
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(patch),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      toast.error(data.error || 'Failed to update media details')
+      return false
+    }
+    setMedia((prev) => prev.map((m) => (m.id === id ? (data as MediaAssetItem) : m)))
+    toast.success('Media details updated')
+    return true
+  }
+
+  const deleteMediaAsset = async (id: string): Promise<boolean> => {
+    const res = await fetch(`/api/admin/media/${id}`, {
+      method: 'DELETE',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    })
+    if (!res.ok) {
+      toast.error('Failed to delete media item')
+      return false
+    }
+    setMedia((prev) => prev.filter((m) => m.id !== id))
+    toast.success('Deleted from Cloudflare R2 & D1')
+    return true
+  }
+
+  const updateLead = async (id: string, patch: { status?: string; notes?: string }) => {
+    const res = await fetch(`/api/admin/leads/${id}`, {
+      method: 'PATCH',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(patch),
     })
     if (res.ok) {
@@ -604,10 +413,11 @@ export default function AdminPortal() {
   }
 
   const deleteLead = async (id: string) => {
-    if (!token || !apiBase || !window.confirm('Delete this lead permanently?')) return
-    const res = await fetch(`${apiBase}/dashboard/leads/${id}`, {
+    if (!window.confirm('Delete this lead permanently?')) return
+    const res = await fetch(`/api/admin/leads/${id}`, {
       method: 'DELETE',
-      headers: authHeaders(token),
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
     })
     if (res.ok) {
       setLeads((prev) => prev.filter((l) => l.id !== id))
@@ -615,41 +425,8 @@ export default function AdminPortal() {
     }
   }
 
-  const changePassword = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!token || !apiBase) return
-    if (pwForm.newPassword.length < 10) {
-      toast.error('New password must be at least 10 characters.')
-      return
-    }
-    if (pwForm.newPassword !== pwForm.confirm) {
-      toast.error('New passwords do not match.')
-      return
-    }
-    setPwSaving(true)
-    try {
-      const res = await fetch(`${apiBase}/auth/change-password`, {
-        method: 'POST',
-        headers: authHeaders(token),
-        body: JSON.stringify({
-          currentPassword: pwForm.currentPassword,
-          newPassword: pwForm.newPassword,
-        }),
-      })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(data.error || 'Password update failed')
-      setPwForm({ currentPassword: '', newPassword: '', confirm: '' })
-      toast.success('Admin password updated')
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to update password')
-    } finally {
-      setPwSaving(false)
-    }
-  }
-
   const exportBackup = async () => {
-    if (!token || !apiBase) return
-    const res = await fetch(`${apiBase}/cms/export`, { headers: authHeaders(token) })
+    const res = await fetch('/api/admin/export', { credentials: 'same-origin' })
     if (!res.ok) return toast.error('Export failed')
     const data = await res.json()
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
@@ -663,172 +440,115 @@ export default function AdminPortal() {
   }
 
   const importBackup = async (file: File) => {
-    if (!token || !apiBase) return
     try {
       const parsed = JSON.parse(await file.text())
-      const res = await fetch(`${apiBase}/cms/import`, {
+      const res = await fetch('/api/admin/import', {
         method: 'POST',
-        headers: authHeaders(token),
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify(parsed),
       })
       if (!res.ok) throw new Error('Invalid backup format')
-      await fetchAll(token, apiBase)
+      await fetchAll()
       await refreshPublicContent()
-      toast.success('Backup restored successfully')
-    } catch (err: any) {
-      toast.error(err?.message || 'Failed to import backup')
+      toast.success('Backup restored into Cloudflare D1')
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to import backup'
+      toast.error(message)
     }
   }
 
   const seedDefaults = async (force: boolean) => {
-    if (force && !window.confirm('Overwrite all CMS entries with default 2025 resume data?')) {
+    if (force && !window.confirm('Overwrite all CMS entries in D1 with canonical defaults?')) {
       return
     }
     await cmsMutate('POST', '/seed-defaults', { force })
   }
 
-  // ── Login Gate ──────────────────────────────────────────────────────────────
+  // ── Session Loading / Access Gate Feedback ──────────────────────────────────
 
-  if (!token) {
+  if (sessionState === 'loading') {
     return (
-      <div className="hero-ambient flex min-h-screen items-center justify-center bg-bg px-6 py-12">
-        <div className="w-full max-w-md space-y-6">
-          <div className="infra-panel rounded-lg p-7 sm:p-8">
-            <div className="mb-6 flex items-center justify-between">
-              <div>
-                <p className="mono-label text-accent">SYS.ADMIN // CONSOLE</p>
-                <h1 className="display mt-1 text-2xl font-semibold text-ink">
-                  Portfolio Admin
-                </h1>
-              </div>
-              <span
-                className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider ${
-                  apiHealth === 'ok'
-                    ? 'border-ok/30 bg-ok/10 text-ok'
-                    : apiHealth === 'checking'
-                    ? 'border-line/15 bg-bg text-muted'
-                    : 'border-warn/30 bg-warn/10 text-warn'
-                }`}
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                {apiHealth === 'ok'
-                  ? 'API Online'
-                  : apiHealth === 'checking'
-                  ? 'Checking…'
-                  : 'API Offline'}
-              </span>
-            </div>
+      <div className="flex min-h-screen items-center justify-center bg-bg px-6 py-12 text-ink">
+        <div className="infra-panel w-full max-w-md rounded-2xl p-8 text-center">
+          <p className="font-mono text-xs uppercase tracking-wider text-accent">
+            Cloudflare Access
+          </p>
+          <h1 className="display mt-2 text-xl font-semibold text-ink">
+            Verifying Zero Trust session…
+          </h1>
+          <p className="mt-2 text-xs text-muted">
+            Validating Cloudflare Access JWT and connecting to D1 &amp; R2.
+          </p>
+        </div>
+      </div>
+    )
+  }
 
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <label htmlFor="admin-email" className="mono-label mb-1.5 block">Admin Email</label>
-                <input
-                  id="admin-email"
-                  name="email"
-                  type="email"
-                  required
-                  autoComplete="username"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter admin email"
-                  className="input-field"
-                />
-              </div>
-              <div>
-                <label htmlFor="admin-password" className="mono-label mb-1.5 block">Password</label>
-                <input
-                  id="admin-password"
-                  name="password"
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  className="input-field"
-                />
-              </div>
-
-              {authError && (
-                <p role="alert" className="rounded border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger">
-                  {authError}
-                </p>
-              )}
-
+  if (sessionState === 'unauthenticated' || sessionState === 'error') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-bg px-6 py-12 text-ink">
+        <div className="w-full max-w-md space-y-5">
+          <div className="infra-panel rounded-2xl p-7">
+            <p className="font-mono text-xs uppercase tracking-wider text-accent">
+              Cloudflare Zero Trust
+            </p>
+            <h1 className="display mt-2 text-2xl font-semibold text-ink">
+              {sessionState === 'unauthenticated'
+                ? 'Cloudflare Access session required'
+                : 'Admin API unavailable'}
+            </h1>
+            <p className="mt-2.5 text-sm leading-relaxed text-ink-2">
+              {sessionState === 'unauthenticated'
+                ? 'This admin console is protected exclusively by Cloudflare Access. Sign in via your Access policy to continue.'
+                : errorMessage || 'Unable to verify the Cloudflare Access session against /api/admin/me.'}
+            </p>
+            <div className="mt-6 flex flex-wrap gap-2.5">
               <button
-                type="submit"
-                disabled={loggingIn}
-                className="btn-primary w-full disabled:opacity-60"
+                type="button"
+                onClick={() => window.location.reload()}
+                className="btn-primary text-xs"
               >
-                {loggingIn ? 'Authenticating…' : 'Sign in to Console'}
+                <RefreshCw size={14} /> Reload &amp; Verify Session
               </button>
-            </form>
-
-            {/* Local development API endpoint override only — stripped from production UI */}
-            {process.env.NODE_ENV !== 'production' && (
-              <div className="mt-6 border-t border-line/10 pt-5">
-                <label htmlFor="admin-api-override" className="mono-label mb-1.5 block">
-                  Local Dev API Endpoint Override
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    id="admin-api-override"
-                    type="url"
-                    value={apiInput}
-                    onChange={(e) => setApiInput(e.target.value)}
-                    placeholder="http://localhost:4000"
-                    className="input-field font-mono text-xs"
-                  />
-                  <button
-                    type="button"
-                    onClick={saveApiOverride}
-                    className="btn-secondary shrink-0 px-3 text-xs"
-                  >
-                    Apply
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="text-center">
-            <Link href="/" className="text-xs text-muted transition-colors hover:text-ink">
-              ← Return to sagarkandel.com
-            </Link>
+              <Link href="/" className="btn-secondary text-xs">
+                Return to sagarkandel.com
+              </Link>
+            </div>
           </div>
         </div>
       </div>
     )
   }
 
-  // ── Authenticated Admin Console ─────────────────────────────────────────────
+  // ── Authenticated Admin Console (Cloudflare Access) ─────────────────────────
+
+  const unreadLeads = leads.filter((l) => l.status === 'NEW').length
 
   const navItems: { id: AdminTab; label: string; icon: any; badge?: number }[] = [
-    { id: 'overview', label: 'Overview & Traffic', icon: Activity },
-    { id: 'leads', label: 'Leads Inbox', icon: Inbox, badge: stats?.leads.new || undefined },
+    { id: 'overview', label: 'Overview', icon: Activity },
+    { id: 'leads', label: 'Leads Inbox', icon: Inbox, badge: unreadLeads || undefined },
     { id: 'settings', label: 'Site Content & Theme', icon: Sliders },
-    { id: 'media', label: 'Media Library', icon: Images, badge: media.length || undefined },
+    { id: 'media', label: 'Media Library (R2)', icon: Images, badge: media.length || undefined },
     { id: 'experience', label: 'Experience', icon: Briefcase, badge: experience.length || undefined },
     { id: 'projects', label: 'Projects', icon: FolderGit2, badge: projects.length || undefined },
     { id: 'skills', label: 'Skills', icon: Cpu, badge: skills.length || undefined },
-    { id: 'certifications', label: 'Certifications', icon: Award, badge: certifications.length || undefined },
+    { id: 'certifications', label: 'Credentials', icon: Award, badge: certifications.length || undefined },
     { id: 'education', label: 'Education', icon: GraduationCap, badge: education.length || undefined },
-    { id: 'system', label: 'System & Security', icon: ShieldCheck },
+    { id: 'system', label: 'System & Backup', icon: ShieldCheck },
   ]
 
   const filteredLeads =
     leadFilter === 'ALL' ? leads : leads.filter((l) => l.status === leadFilter)
 
-  const maxView = Math.max(...views.map((v) => v.views), 1)
-
   return (
-    <div className="min-h-screen bg-surface text-ink">
+    <div className="min-h-screen bg-bg text-ink">
       {/* Top Bar */}
-      <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-white/85 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-line/10 bg-[#0B0D10]/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
             {settings.brand_logo_url ? (
-              <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl border border-black/[0.08] bg-white p-0.5 shadow-2xs">
+              <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-line/15 bg-panel p-0.5">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={settings.brand_logo_url}
@@ -837,7 +557,7 @@ export default function AdminPortal() {
                 />
               </span>
             ) : (
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-ink font-display text-[11px] font-bold text-white">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-accent/30 bg-panel font-mono text-[11px] font-bold text-accent">
                 SK
               </span>
             )}
@@ -845,31 +565,36 @@ export default function AdminPortal() {
               <p className="font-display text-sm font-semibold leading-none text-ink">
                 Admin Control Plane
               </p>
-              <p className="mt-0.5 font-mono text-[10px] text-muted">
-                {apiBase || 'Not connected'}
+              <p className="mt-0.5 font-mono text-[11px] text-muted">
+                Cloudflare Access · {sessionInfo?.admin.email || 'Verified'}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <span className="hidden items-center gap-1.5 rounded border border-ok/25 bg-ok/10 px-2.5 py-1 font-mono text-[11px] text-ok sm:inline-flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-ok" />
-              {realtime.count} live
+            <span className="hidden items-center gap-1.5 rounded-md border border-accent/30 bg-accent/10 px-2.5 py-1 font-mono text-xs text-accent sm:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+              D1 + R2 Live
             </span>
             <button
               type="button"
-              onClick={() => fetchAll(token, apiBase)}
+              onClick={fetchAll}
               className="btn-ghost"
               title="Refresh data"
+              aria-label="Refresh admin data"
             >
               <RefreshCw size={14} />
             </button>
             <Link href="/" target="_blank" className="btn-secondary px-3 py-1.5 text-xs">
               Live Site <ExternalLink size={12} />
             </Link>
-            <button type="button" onClick={logout} className="btn-ghost text-danger hover:text-danger">
+            <a
+              href="/cdn-cgi/access/logout"
+              className="btn-ghost text-danger hover:text-danger"
+              title="End Cloudflare Access session"
+            >
               <LogOut size={14} /> <span className="hidden sm:inline">Sign out</span>
-            </button>
+            </a>
           </div>
         </div>
       </header>
@@ -877,7 +602,10 @@ export default function AdminPortal() {
       <div className="mx-auto grid max-w-[1440px] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
         {/* Sidebar Navigation */}
         <aside className="lg:col-span-3 xl:col-span-2">
-          <nav className="flex gap-1.5 overflow-x-auto pb-2 lg:sticky lg:top-20 lg:flex-col lg:overflow-visible lg:pb-0">
+          <nav
+            aria-label="Admin sections"
+            className="flex gap-1.5 overflow-x-auto pb-2 lg:sticky lg:top-20 lg:flex-col lg:overflow-visible lg:pb-0"
+          >
             {navItems.map((item) => {
               const Icon = item.icon
               const active = activeTab === item.id
@@ -886,10 +614,10 @@ export default function AdminPortal() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex shrink-0 items-center justify-between gap-2.5 rounded-md px-3 py-2 text-left text-xs font-medium transition-colors ${
+                  className={`flex shrink-0 items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors ${
                     active
                       ? 'bg-panel text-ink ring-1 ring-line/15'
-                      : 'text-ink-2 hover:bg-surface hover:text-ink'
+                      : 'text-ink-2 hover:bg-panel/60 hover:text-ink'
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
@@ -897,7 +625,7 @@ export default function AdminPortal() {
                     {item.label}
                   </span>
                   {item.badge !== undefined && (
-                    <span className="rounded bg-bg px-1.5 py-0.5 font-mono text-[10px] text-ink-2">
+                    <span className="rounded bg-bg px-1.5 py-0.5 font-mono text-[11px] text-ink-2">
                       {item.badge}
                     </span>
                   )}
@@ -909,79 +637,123 @@ export default function AdminPortal() {
 
         {/* Main Workspace */}
         <main className="min-w-0 lg:col-span-9 xl:col-span-10">
-          {/* OVERVIEW & TRAFFIC */}
+          {/* OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <MetricCard
-                  label="Active Visitors (5m)"
-                  value={realtime.count}
-                  sub="Auto-refreshes every 30s"
+                  label="Unread Leads"
+                  value={unreadLeads}
+                  sub={`${leads.length} total stored in D1`}
                   accent
                 />
                 <MetricCard
-                  label="Page Views"
-                  value={stats?.pageViews.total ?? 0}
-                  sub={`Today: ${stats?.pageViews.today ?? 0} · 7d: ${stats?.pageViews.week ?? 0} · 30d: ${stats?.pageViews.month ?? 0}`}
+                  label="Published Projects"
+                  value={projects.filter((p) => p.published).length}
+                  sub={`${projects.length} total in CMS`}
                 />
                 <MetricCard
-                  label="Contact Leads"
-                  value={stats?.leads.total ?? 0}
-                  sub={`${stats?.leads.new ?? 0} unread`}
+                  label="Technical Skills"
+                  value={skills.length}
+                  sub={`${certifications.length} credentials · ${education.length} education`}
                 />
                 <MetricCard
-                  label="Résumé Views / Downloads"
-                  value={stats?.resumeDownloads.total ?? 0}
-                  sub={`Last 30 days: ${stats?.resumeDownloads.month ?? 0}`}
+                  label="R2 Media Assets"
+                  value={media.length}
+                  sub="Served via /media/<key> immutable cache"
                 />
-              </div>
-
-              {/* 30-day traffic bar chart */}
-              <div className="infra-panel rounded-lg p-6">
-                <div className="mb-4 flex items-center justify-between">
-                  <p className="mono-label text-accent">Page Views — Last 30 Days</p>
-                  <span className="font-mono text-xs text-muted">Peak: {maxView}/day</span>
-                </div>
-                <div className="flex h-36 items-end gap-1">
-                  {views.map((v) => (
-                    <div
-                      key={v.date}
-                      title={`${v.date}: ${v.views} views`}
-                      className="group relative flex flex-1 flex-col items-center justify-end"
-                      style={{ height: '100%' }}
-                    >
-                      <div
-                        className="w-full rounded-t bg-accent/70 transition-colors group-hover:bg-accent"
-                        style={{
-                          height: `${Math.max((v.views / maxView) * 100, v.views > 0 ? 6 : 2)}%`,
-                        }}
-                      />
-                    </div>
-                  ))}
-                </div>
               </div>
 
               <div className="grid gap-6 md:grid-cols-2">
-                <div className="infra-panel rounded-lg p-6">
-                  <p className="mono-label mb-4 text-accent">Top Pages</p>
-                  <BarList items={pages} labelKey="page" valueKey="total" />
-                </div>
-                <div className="infra-panel rounded-lg p-6">
-                  <p className="mono-label mb-4 text-accent">Top Referrers</p>
-                  <BarList items={referrers} labelKey="referrer" valueKey="count" />
-                </div>
-                <div className="infra-panel rounded-lg p-6">
-                  <p className="mono-label mb-4 text-accent">Top Countries</p>
-                  <BarList items={geo} labelKey="country" valueKey="count" />
-                </div>
-                <div className="infra-panel rounded-lg p-6">
-                  <p className="mono-label mb-4 text-accent">Devices & Browsers</p>
-                  <div className="space-y-5">
-                    <BarList items={devices} labelKey="device" valueKey="count" />
-                    <div className="border-t border-line/10 pt-4">
-                      <BarList items={browsers} labelKey="browser" valueKey="count" />
+                {/* Cloudflare Stack Health */}
+                <div className="infra-panel rounded-xl p-6">
+                  <p className="mono-label text-accent">Cloudflare Edge Backend</p>
+                  <h2 className="display mt-1 text-lg font-semibold text-ink">
+                    Infrastructure Status
+                  </h2>
+                  <dl className="mt-4 space-y-3 text-xs">
+                    <div className="flex items-center justify-between border-b border-line/10 pb-2.5">
+                      <dt className="flex items-center gap-2 text-ink-2">
+                        <Database size={14} className="text-accent" />
+                        Cloudflare D1 (sagarkandel-db)
+                      </dt>
+                      <dd className="font-mono text-accent">Connected</dd>
                     </div>
+                    <div className="flex items-center justify-between border-b border-line/10 pb-2.5">
+                      <dt className="flex items-center gap-2 text-ink-2">
+                        <HardDrive size={14} className="text-accent" />
+                        Cloudflare R2 (sagarkandel-media)
+                      </dt>
+                      <dd className="font-mono text-accent">
+                        {sessionInfo?.storage.media ? 'Bound' : 'Unbound'}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between border-b border-line/10 pb-2.5">
+                      <dt className="flex items-center gap-2 text-ink-2">
+                        <ShieldCheck size={14} className="text-accent" />
+                        Cloudflare Turnstile (Contact)
+                      </dt>
+                      <dd className="font-mono text-accent">
+                        {sessionInfo?.storage.turnstile ? 'Enforced' : 'Secret missing'}
+                      </dd>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <dt className="flex items-center gap-2 text-ink-2">
+                        <BarChart3 size={14} className="text-accent" />
+                        Traffic &amp; Web Vitals
+                      </dt>
+                      <dd>
+                        <a
+                          href="https://dash.cloudflare.com/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-mono text-accent hover:underline"
+                        >
+                          Cloudflare Web Analytics <ExternalLink size={11} />
+                        </a>
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+
+                {/* Recent Leads */}
+                <div className="infra-panel rounded-xl p-6">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="mono-label text-accent">Recent Inquiries</p>
+                      <h2 className="display mt-1 text-lg font-semibold text-ink">
+                        Latest Contact Leads
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('leads')}
+                      className="btn-secondary px-3 py-1.5 text-xs"
+                    >
+                      Open Inbox
+                    </button>
                   </div>
+                  {leads.length === 0 ? (
+                    <p className="mt-5 text-xs text-muted">
+                      No contact submissions stored in D1 yet.
+                    </p>
+                  ) : (
+                    <ul className="mt-4 divide-y divide-line/10">
+                      {leads.slice(0, 4).map((lead) => (
+                        <li key={lead.id} className="py-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="truncate text-sm font-medium text-ink">{lead.subject}</p>
+                            <span className="shrink-0 font-mono text-[11px] text-accent">
+                              {lead.status}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 truncate text-xs text-muted">
+                            {lead.name} · {lead.email}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </div>
             </div>
@@ -998,10 +770,10 @@ export default function AdminPortal() {
                       key={st}
                       type="button"
                       onClick={() => setLeadFilter(st)}
-                      className={`rounded border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                      className={`rounded-md border px-2.5 py-1 font-mono text-xs transition-colors ${
                         leadFilter === st
                           ? 'border-accent/60 bg-accent/10 text-accent'
-                          : 'border-line/10 bg-surface text-muted hover:text-ink'
+                          : 'border-line/10 bg-panel text-muted hover:text-ink'
                       }`}
                     >
                       {st}
@@ -1011,7 +783,7 @@ export default function AdminPortal() {
               </div>
 
               {filteredLeads.length === 0 ? (
-                <div className="infra-panel rounded-lg p-10 text-center text-sm text-muted">
+                <div className="infra-panel rounded-xl p-10 text-center text-sm text-muted">
                   No leads matching filter.
                 </div>
               ) : (
@@ -1019,7 +791,7 @@ export default function AdminPortal() {
                   {filteredLeads.map((lead) => {
                     const open = expandedLead === lead.id
                     return (
-                      <div key={lead.id} className="infra-panel rounded-lg p-5">
+                      <div key={lead.id} className="infra-panel rounded-xl p-5">
                         <div className="flex flex-wrap items-start justify-between gap-4">
                           <button
                             type="button"
@@ -1028,12 +800,12 @@ export default function AdminPortal() {
                           >
                             <div className="flex flex-wrap items-center gap-2">
                               <span
-                                className={`rounded border px-2 py-0.5 font-mono text-[10px] ${
+                                className={`rounded border px-2 py-0.5 font-mono text-[11px] ${
                                   lead.status === 'NEW'
                                     ? 'border-accent/40 bg-accent/10 text-accent'
                                     : lead.status === 'REPLIED'
-                                    ? 'border-ok/30 bg-ok/10 text-ok'
-                                    : 'border-line/12 bg-bg text-muted'
+                                      ? 'border-ok/30 bg-ok/10 text-ok'
+                                      : 'border-line/12 bg-bg text-muted'
                                 }`}
                               >
                                 {lead.status}
@@ -1051,6 +823,7 @@ export default function AdminPortal() {
 
                           <div className="flex items-center gap-2">
                             <select
+                              aria-label={`Status for ${lead.subject}`}
                               value={lead.status}
                               onChange={(e) => updateLead(lead.id, { status: e.target.value })}
                               className="input-field py-1 font-mono text-xs"
@@ -1079,7 +852,7 @@ export default function AdminPortal() {
 
                         {open && (
                           <div className="mt-4 space-y-3 border-t border-line/10 pt-4">
-                            <p className="whitespace-pre-wrap rounded border border-line/10 bg-bg/70 p-4 text-sm leading-relaxed text-ink-2">
+                            <p className="whitespace-pre-wrap rounded-lg border border-line/10 bg-bg/70 p-4 text-sm leading-relaxed text-ink-2">
                               {lead.message}
                             </p>
                             <div className="flex gap-2">
@@ -1130,7 +903,7 @@ export default function AdminPortal() {
             />
           )}
 
-          {/* WORDPRESS-STYLE MEDIA LIBRARY */}
+          {/* R2 MEDIA LIBRARY */}
           {activeTab === 'media' && (
             <MediaLibraryView
               items={media}
@@ -1159,8 +932,8 @@ export default function AdminPortal() {
                   onSave={async (data) => {
                     const ok =
                       expForm === 'new'
-                        ? await cmsMutate('POST', '/experience', data)
-                        : await cmsMutate('PUT', `/experience/${expForm.id}`, data)
+                        ? await cmsMutate('POST', '/cms/experience', data)
+                        : await cmsMutate('PUT', `/cms/experience/${expForm.id}`, data)
                     if (ok) setExpForm(null)
                   }}
                 />
@@ -1182,12 +955,13 @@ export default function AdminPortal() {
                     </div>
                     <div className="flex gap-2">
                       <button type="button" onClick={() => setExpForm(exp)} className="btn-secondary px-3 py-1.5 text-xs">
-                        Edit & Logo
+                        Edit &amp; Logo
                       </button>
                       <button
                         type="button"
-                        onClick={() => window.confirm('Delete role?') && cmsMutate('DELETE', `/experience/${exp.id}`)}
+                        onClick={() => window.confirm('Delete role?') && cmsMutate('DELETE', `/cms/experience/${exp.id}`)}
                         className="btn-ghost text-danger"
+                        aria-label={`Delete ${exp.company}`}
                       >
                         <Trash2 size={14} />
                       </button>
@@ -1202,7 +976,7 @@ export default function AdminPortal() {
           {activeTab === 'projects' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="display text-xl font-semibold">Architecture & Projects ({projects.length})</h2>
+                <h2 className="display text-xl font-semibold">Architecture &amp; Projects ({projects.length})</h2>
                 <button type="button" onClick={() => setProjForm('new')} className="btn-primary text-xs">
                   <Plus size={14} /> Add Project
                 </button>
@@ -1216,8 +990,8 @@ export default function AdminPortal() {
                   onSave={async (data) => {
                     const ok =
                       projForm === 'new'
-                        ? await cmsMutate('POST', '/projects', data)
-                        : await cmsMutate('PUT', `/projects/${projForm.id}`, data)
+                        ? await cmsMutate('POST', '/cms/projects', data)
+                        : await cmsMutate('PUT', `/cms/projects/${projForm.id}`, data)
                     if (ok) setProjForm(null)
                   }}
                 />
@@ -1234,9 +1008,9 @@ export default function AdminPortal() {
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono text-[11px] text-accent">{p.category}</span>
-                          {p.featured && <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[10px] text-accent">Featured</span>}
-                          {!p.published && <span className="rounded bg-warn/15 px-1.5 py-0.5 font-mono text-[10px] text-warn">Draft</span>}
+                          <span className="font-mono text-xs text-accent">{p.category}</span>
+                          {p.featured && <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[11px] text-accent">Featured</span>}
+                          {!p.published && <span className="rounded bg-warn/15 px-1.5 py-0.5 font-mono text-[11px] text-warn">Draft</span>}
                         </div>
                         <h3 className="mt-1 font-display text-base font-semibold text-ink">{p.title}</h3>
                         <p className="mt-1 text-xs text-ink-2">{p.description}</p>
@@ -1244,12 +1018,13 @@ export default function AdminPortal() {
                     </div>
                     <div className="flex gap-2">
                       <button type="button" onClick={() => setProjForm(p)} className="btn-secondary px-3 py-1.5 text-xs">
-                        Edit & Logo
+                        Edit &amp; Logo
                       </button>
                       <button
                         type="button"
-                        onClick={() => window.confirm('Delete project?') && cmsMutate('DELETE', `/projects/${p.id}`)}
+                        onClick={() => window.confirm('Delete project?') && cmsMutate('DELETE', `/cms/projects/${p.id}`)}
                         className="btn-ghost text-danger"
+                        aria-label={`Delete ${p.title}`}
                       >
                         <Trash2 size={14} />
                       </button>
@@ -1276,8 +1051,8 @@ export default function AdminPortal() {
                   onSave={async (data) => {
                     const ok =
                       skillForm === 'new'
-                        ? await cmsMutate('POST', '/skills', data)
-                        : await cmsMutate('PUT', `/skills/${skillForm.id}`, data)
+                        ? await cmsMutate('POST', '/cms/skills', data)
+                        : await cmsMutate('PUT', `/cms/skills/${skillForm.id}`, data)
                     if (ok) setSkillForm(null)
                   }}
                 />
@@ -1286,7 +1061,7 @@ export default function AdminPortal() {
                 {skills.map((sk) => (
                   <div key={sk.id} className="infra-panel flex items-center justify-between gap-3 rounded-2xl p-4">
                     <div className="min-w-0">
-                      <p className="font-mono text-[10px] uppercase tracking-wider text-accent">{sk.category}</p>
+                      <p className="font-mono text-[11px] uppercase tracking-wider text-accent">{sk.category}</p>
                       <p className="truncate text-sm font-medium text-ink">{sk.name}</p>
                       <p className="font-mono text-xs text-muted">Order {sk.order}</p>
                     </div>
@@ -1296,8 +1071,9 @@ export default function AdminPortal() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => cmsMutate('DELETE', `/skills/${sk.id}`)}
+                        onClick={() => cmsMutate('DELETE', `/cms/skills/${sk.id}`)}
                         className="btn-ghost text-danger"
+                        aria-label={`Delete ${sk.name}`}
                       >
                         <Trash2 size={14} />
                       </button>
@@ -1313,7 +1089,7 @@ export default function AdminPortal() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="display text-xl font-semibold">
-                  Certifications & Honours ({certifications.length})
+                  Certifications &amp; Memberships ({certifications.length})
                 </h2>
                 <button type="button" onClick={() => setCertForm('new')} className="btn-primary text-xs">
                   <Plus size={14} /> Add Credential
@@ -1328,8 +1104,8 @@ export default function AdminPortal() {
                   onSave={async (data) => {
                     const ok =
                       certForm === 'new'
-                        ? await cmsMutate('POST', '/certifications', data)
-                        : await cmsMutate('PUT', `/certifications/${certForm.id}`, data)
+                        ? await cmsMutate('POST', '/cms/certifications', data)
+                        : await cmsMutate('PUT', `/cms/certifications/${certForm.id}`, data)
                     if (ok) setCertForm(null)
                   }}
                 />
@@ -1340,7 +1116,7 @@ export default function AdminPortal() {
                     <div className="flex min-w-0 flex-1 items-start gap-3.5">
                       <BrandLogo name={c.issuer} hint={c.name} logoUrl={c.logoUrl} size="md" />
                       <div className="min-w-0">
-                        <p className="font-mono text-[11px] text-accent">
+                        <p className="font-mono text-xs text-accent">
                           {c.category} · {c.issuedDate}
                         </p>
                         <h3 className="mt-1 font-display text-base font-semibold text-ink">{c.name}</h3>
@@ -1351,12 +1127,13 @@ export default function AdminPortal() {
                     </div>
                     <div className="flex gap-2">
                       <button type="button" onClick={() => setCertForm(c)} className="btn-secondary px-3 py-1.5 text-xs">
-                        Edit & Logo
+                        Edit &amp; Logo
                       </button>
                       <button
                         type="button"
-                        onClick={() => window.confirm('Delete credential?') && cmsMutate('DELETE', `/certifications/${c.id}`)}
+                        onClick={() => window.confirm('Delete credential?') && cmsMutate('DELETE', `/cms/certifications/${c.id}`)}
                         className="btn-ghost text-danger"
+                        aria-label={`Delete ${c.name}`}
                       >
                         <Trash2 size={14} />
                       </button>
@@ -1385,8 +1162,8 @@ export default function AdminPortal() {
                   onSave={async (data) => {
                     const ok =
                       eduForm === 'new'
-                        ? await cmsMutate('POST', '/education', data)
-                        : await cmsMutate('PUT', `/education/${eduForm.id}`, data)
+                        ? await cmsMutate('POST', '/cms/education', data)
+                        : await cmsMutate('PUT', `/cms/education/${eduForm.id}`, data)
                     if (ok) setEduForm(null)
                   }}
                 />
@@ -1408,12 +1185,13 @@ export default function AdminPortal() {
                     </div>
                     <div className="flex gap-2">
                       <button type="button" onClick={() => setEduForm(ed)} className="btn-secondary px-3 py-1.5 text-xs">
-                        Edit & Logo
+                        Edit &amp; Logo
                       </button>
                       <button
                         type="button"
-                        onClick={() => window.confirm('Delete education entry?') && cmsMutate('DELETE', `/education/${ed.id}`)}
+                        onClick={() => window.confirm('Delete education entry?') && cmsMutate('DELETE', `/cms/education/${ed.id}`)}
                         className="btn-ghost text-danger"
+                        aria-label={`Delete ${ed.institution}`}
                       >
                         <Trash2 size={14} />
                       </button>
@@ -1424,62 +1202,51 @@ export default function AdminPortal() {
             </div>
           )}
 
-          {/* SYSTEM & SECURITY */}
+          {/* SYSTEM & BACKUP */}
           {activeTab === 'system' && (
             <div className="grid gap-6 lg:grid-cols-2">
-              {/* Rotate Admin Password */}
-              <div className="infra-panel rounded-lg p-6">
-                <div className="mb-4 flex items-center gap-2 text-accent">
-                  <KeyRound size={16} />
-                  <p className="mono-label text-accent">Rotate Admin Password</p>
+              {/* Cloudflare Access Identity */}
+              <div className="infra-panel space-y-4 rounded-xl p-6">
+                <div className="flex items-center gap-2 text-accent">
+                  <ShieldCheck size={16} />
+                  <p className="mono-label text-accent">Cloudflare Zero Trust Auth</p>
                 </div>
-                <form onSubmit={changePassword} className="space-y-3.5">
-                  <div>
-                    <label className="mono-label mb-1 block">Current Password</label>
-                    <input
-                      type="password"
-                      required
-                      value={pwForm.currentPassword}
-                      onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })}
-                      className="input-field"
-                    />
+                <p className="text-xs leading-relaxed text-ink-2">
+                  Admin authentication is handled exclusively by Cloudflare Access. Every request to{' '}
+                  <code className="font-mono text-ink">/api/admin/*</code> verifies the signed{' '}
+                  <code className="font-mono text-ink">Cf-Access-Jwt-Assertion</code> RS256 token
+                  against Cloudflare Access JWKS, AUD tag, issuer, and expiry.
+                </p>
+                <dl className="space-y-2 rounded-lg border border-line/10 bg-bg/70 p-4 text-xs">
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted">Authenticated Email</dt>
+                    <dd className="font-mono text-ink">{sessionInfo?.admin.email}</dd>
                   </div>
-                  <div>
-                    <label className="mono-label mb-1 block">New Password (min 10 chars)</label>
-                    <input
-                      type="password"
-                      required
-                      minLength={10}
-                      value={pwForm.newPassword}
-                      onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
-                      className="input-field"
-                    />
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted">Session Expires</dt>
+                    <dd className="font-mono text-ink">
+                      {sessionInfo?.admin.exp
+                        ? new Date(sessionInfo.admin.exp * 1000).toLocaleString()
+                        : 'Managed by Access'}
+                    </dd>
                   </div>
-                  <div>
-                    <label className="mono-label mb-1 block">Confirm New Password</label>
-                    <input
-                      type="password"
-                      required
-                      minLength={10}
-                      value={pwForm.confirm}
-                      onChange={(e) => setPwForm({ ...pwForm, confirm: e.target.value })}
-                      className="input-field"
-                    />
-                  </div>
-                  <button type="submit" disabled={pwSaving} className="btn-primary text-xs">
-                    {pwSaving ? 'Updating…' : 'Update Password'}
-                  </button>
-                </form>
+                </dl>
+                <div>
+                  <a href="/cdn-cgi/access/logout" className="btn-secondary text-xs">
+                    <LogOut size={13} /> Sign out of Cloudflare Access
+                  </a>
+                </div>
               </div>
 
               {/* Backup, Restore & Defaults */}
-              <div className="infra-panel space-y-5 rounded-lg p-6">
+              <div className="infra-panel space-y-5 rounded-xl p-6">
                 <div className="flex items-center gap-2 text-accent">
                   <Server size={16} />
-                  <p className="mono-label text-accent">Data Backup & Defaults</p>
+                  <p className="mono-label text-accent">D1 Data Backup &amp; Defaults</p>
                 </div>
                 <p className="text-xs leading-relaxed text-ink-2">
-                  Export your entire website configuration and CMS tables as JSON, restore a backup, or re-populate missing 2025 resume defaults without losing custom edits.
+                  Export your entire website configuration, leads, and CMS tables from Cloudflare D1
+                  as JSON, restore a backup, or seed missing canonical defaults.
                 </p>
 
                 <div className="flex flex-wrap gap-3">
@@ -1519,7 +1286,7 @@ export default function AdminPortal() {
                     onClick={() => seedDefaults(true)}
                     className="btn-ghost border border-danger/30 text-danger hover:bg-danger/10"
                   >
-                    Reset All to 2025 Resume Defaults
+                    Reset All to Canonical Defaults
                   </button>
                 </div>
               </div>

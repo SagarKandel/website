@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { FileText, Menu, Search, X } from 'lucide-react'
-import { trackResume, useSettings } from '@/lib/content'
+import { useSettings } from '@/lib/content'
 import CommandPalette from '@/components/ui/CommandPalette'
 
 export default function Navbar() {
@@ -137,7 +137,6 @@ export default function Navbar() {
 
             <Link
               href="/resume/"
-              onClick={trackResume}
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-line/15 bg-panel px-3.5 text-xs font-medium text-ink transition-colors hover:border-line/30"
             >
               <FileText size={13} className="text-accent" />
@@ -193,10 +192,7 @@ export default function Navbar() {
               <div className="mt-3 flex gap-2.5 border-t border-line/10 pt-3">
                 <Link
                   href="/resume/"
-                  onClick={() => {
-                    trackResume()
-                    setOpen(false)
-                  }}
+                  onClick={() => setOpen(false)}
                   className="btn-secondary flex-1 py-2 text-xs"
                 >
                   <FileText size={14} /> View Résumé

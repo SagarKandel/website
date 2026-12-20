@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { ArrowDown, ArrowUpRight, CheckCircle2, Download, FolderGit2, Mail, MapPin } from 'lucide-react'
 import { AustraliaFlag, NepalFlag } from '@/components/ui/CountryFlags'
-import { trackResume, useSettings } from '@/lib/content'
+import { useSettings } from '@/lib/content'
 
 export default function HeroSection() {
   const s = useSettings()
@@ -53,7 +53,6 @@ export default function HeroSection() {
 
               <Link
                 href="/resume/"
-                onClick={trackResume}
                 className="btn-secondary px-5 py-2.5"
               >
                 <Download size={15} className="text-accent" />
@@ -91,7 +90,6 @@ export default function HeroSection() {
               <a
                 href={resumeHref}
                 download="Sagar_Kandel_Resume.pdf"
-                onClick={trackResume}
                 className="inline-flex min-h-[36px] items-center gap-1 transition-colors hover:text-accent"
               >
                 Direct PDF <ArrowDown size={13} />
