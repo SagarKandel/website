@@ -1,199 +1,124 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
-import { ArrowUpRight, ChevronDown, Github } from 'lucide-react'
-import { ease, Reveal, SectionHead } from '@/components/ui/Reveal'
-import { BrandLogo } from '@/components/ui/BrandLogo'
-import { useSiteContent } from '@/lib/content'
+import Link from 'next/link'
+import { ArrowRight } from 'lucide-react'
+import { Reveal, SectionHead } from '@/components/ui/Reveal'
+import { ArchitectureDiagram } from '@/components/ui/ArchitectureDiagram'
+import { CASE_STUDIES } from '@/lib/caseStudies'
 
 export default function ProjectsSection() {
-  const { projects } = useSiteContent()
-  const [expandedId, setExpandedId] = useState<string | null>(null)
   const [activeCategory, setActiveCategory] = useState<string>('All')
 
-  const sorted = useMemo(
-    () =>
-      [...projects]
-        .filter((p) => p.published !== false)
-        .sort((a, b) => Number(b.featured) - Number(a.featured) || a.order - b.order),
-    [projects]
-  )
-
   const categories = useMemo(
-    () => ['All', ...Array.from(new Set(sorted.map((p) => p.category || 'Infrastructure')))],
-    [sorted]
+    () => ['All', ...Array.from(new Set(CASE_STUDIES.map((cs) => cs.category)))],
+    []
   )
 
   const visible =
     activeCategory === 'All'
-      ? sorted
-      : sorted.filter((p) => (p.category || 'Infrastructure') === activeCategory)
+      ? CASE_STUDIES
+      : CASE_STUDIES.filter((cs) => cs.category === activeCategory)
 
   return (
-    <section id="projects" className="border-b border-black/[0.06] bg-white py-24 md:py-32">
+    <section id="projects" className="border-b border-line/10 bg-bg py-20 md:py-28">
       <div className="wrap">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <SectionHead
-            index="04"
-            label="Selected Work"
-            title="Key infrastructure & cloud deployments."
-            subtitle="Production systems architected for reliability, clean routing, security governance, and creative studio performance."
+            index="02"
+            label="Engineering Case Studies"
+            title="Production infrastructure & cloud architecture."
+            subtitle="Detailed architectural case studies with sanitised topologies, implementation methodology, engineering trade-offs, and verified operational scope."
           />
 
-          {categories.length > 2 && (
-            <div className="mb-10 flex flex-wrap gap-1.5 lg:mb-16">
-              {categories.map((cat) => {
-                const active = activeCategory === cat
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setActiveCategory(cat)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
-                      active
-                        ? 'bg-ink text-white shadow-sm'
-                        : 'border border-black/[0.08] bg-surface text-ink-2 hover:border-black/15 hover:text-ink'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                )
-              })}
-            </div>
-          )}
+          <div
+            className="mb-10 flex flex-wrap gap-2 lg:mb-14"
+            role="tablist"
+            aria-label="Filter case studies by domain"
+          >
+            {categories.map((cat) => {
+              const active = activeCategory === cat
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setActiveCategory(cat)}
+                  className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    active
+                      ? 'bg-accent text-[#0B0D10] font-semibold'
+                      : 'border border-line/12 bg-panel text-ink-2 hover:border-line/25 hover:text-ink'
+                  }`}
+                >
+                  {cat}
+                </button>
+              )
+            })}
+          </div>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-2">
-          {visible.map((proj, idx) => {
-            const isExpanded = expandedId === proj.id
-            const isLeadCard = activeCategory === 'All' && proj.featured && idx === 0
+          {visible.map((cs, idx) => {
+            const isLead = activeCategory === 'All' && idx === 0
 
             return (
               <Reveal
-                key={proj.id}
-                delay={Math.min(idx, 4) * 0.05}
-                className={isLeadCard ? 'lg:col-span-2' : ''}
+                key={cs.slug}
+                delay={Math.min(idx, 4) * 0.04}
+                className={isLead ? 'lg:col-span-2' : ''}
               >
-                <article className="infra-panel-hover flex h-full flex-col rounded-3xl p-6 sm:p-8">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <BrandLogo
-                        name={proj.category || proj.title}
-                        hint={`${proj.title} ${proj.tech.join(' ')}`}
-                        logoUrl={proj.logoUrl}
-                        size="sm"
-                      />
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-accent">
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-                          {proj.category || 'Infrastructure'}
-                        </span>
+                <article className="infra-panel-hover flex h-full flex-col rounded-2xl p-6 sm:p-7">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-medium uppercase tracking-wider text-accent">
+                      {String(idx + 1).padStart(2, '0')} · {cs.category}
+                    </span>
+                    {cs.featured && (
+                      <span className="rounded-md border border-accent/30 bg-[#12211C] px-2.5 py-0.5 font-mono text-xs text-accent">
+                        Core Case Study
+                      </span>
+                    )}
+                  </div>
+
+                  <div className={isLead ? 'mt-4 grid gap-6 lg:grid-cols-12 lg:items-center' : 'mt-4 flex flex-1 flex-col'}>
+                    <div className={isLead ? 'lg:col-span-5' : 'flex-1'}>
+                      <h3 className="display text-xl font-semibold text-ink sm:text-2xl">
+                        <Link
+                          href={`/projects/${cs.slug}/`}
+                          className="transition-colors hover:text-accent"
+                        >
+                          {cs.title}
+                        </Link>
+                      </h3>
+
+                      <p className="mt-3 text-sm leading-relaxed text-ink-2">
+                        {cs.summary}
+                      </p>
+
+                      <div className="mt-4 flex flex-wrap gap-1.5">
+                        {cs.keyStack.map((tech) => (
+                          <span key={tech} className="tech-chip">
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
+
+                      <div className="mt-6">
+                        <Link
+                          href={`/projects/${cs.slug}/`}
+                          className="inline-flex min-h-[40px] items-center gap-2 rounded-lg border border-accent/35 bg-[#12211C] px-4 py-2 text-xs font-semibold text-accent transition-colors hover:bg-accent hover:text-[#0B0D10]"
+                        >
+                          <span>Read full case study</span>
+                          <ArrowRight size={14} />
+                        </Link>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      {proj.featured && (
-                        <span className="rounded-full bg-accent/10 px-2.5 py-0.5 text-[11px] font-semibold text-accent">
-                          Featured
-                        </span>
-                      )}
-                      {proj.github && (
-                        <a
-                          href={proj.github}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`${proj.title} GitHub repository`}
-                          className="text-muted transition-colors hover:text-ink"
-                        >
-                          <Github size={16} />
-                        </a>
-                      )}
-                      {proj.demo && (
-                        <a
-                          href={proj.demo}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label={`Open ${proj.title}`}
-                          className="text-muted transition-colors hover:text-accent"
-                        >
-                          <ArrowUpRight size={17} />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className={isLeadCard ? 'mt-4 grid gap-6 lg:grid-cols-12' : 'mt-4'}>
-                    <div className={isLeadCard ? 'lg:col-span-7' : ''}>
-                      <h3 className="display text-xl font-semibold text-ink sm:text-2xl">
-                        {proj.title}
-                      </h3>
-
-                      <p className="mt-3 text-sm leading-relaxed text-ink-2 sm:text-[15px]">
-                        {proj.description}
-                      </p>
-
-                      {proj.longDesc && (
-                        <div className="mt-4">
-                          <button
-                            type="button"
-                            onClick={() => setExpandedId(isExpanded ? null : proj.id)}
-                            aria-expanded={isExpanded}
-                            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-accent transition-opacity hover:opacity-80"
-                          >
-                            <span>
-                              {isExpanded ? 'Hide architecture details' : 'Read architecture details'}
-                            </span>
-                            <ChevronDown
-                              size={14}
-                              className={`transition-transform duration-200 ${
-                                isExpanded ? 'rotate-180' : ''
-                              }`}
-                            />
-                          </button>
-
-                          <AnimatePresence initial={false}>
-                            {isExpanded && (
-                              <motion.div
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: 'auto', opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                transition={{ duration: 0.25, ease }}
-                                className="overflow-hidden"
-                              >
-                                <p className="mt-3 border-l-2 border-accent/40 pl-4 text-sm leading-relaxed text-ink-2">
-                                  {proj.longDesc}
-                                </p>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className={isLeadCard ? 'flex flex-col justify-between lg:col-span-5' : ''}>
-                      {proj.metrics && (
-                        <div
-                          className={`${
-                            isLeadCard ? '' : 'mt-4'
-                          } rounded-2xl bg-surface px-4 py-3 font-mono text-[11px] font-medium text-ink`}
-                        >
-                          {proj.metrics}
-                        </div>
-                      )}
-
-                      {proj.tech.length > 0 && (
-                        <div className="mt-5 flex flex-wrap gap-1.5">
-                          {proj.tech.map((t) => (
-                            <span key={t} className="tech-chip">
-                              {t}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                    {isLead && (
+                      <div className="lg:col-span-7">
+                        <ArchitectureDiagram type={cs.diagram} title={cs.title} />
+                      </div>
+                    )}
                   </div>
                 </article>
               </Reveal>

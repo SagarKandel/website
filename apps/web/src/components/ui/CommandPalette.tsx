@@ -58,22 +58,22 @@ export default function CommandPalette({
 
     const nav: CommandItem[] = [
       {
-        id: 'nav-what-i-do',
+        id: 'nav-expertise',
         group: 'Navigation',
-        title: 'What I Do & Technical Matrix',
-        subtitle: 'AWS Direct Connect, Networking, FortiGate, Proxmox, Storage & AI',
+        title: 'Technical Expertise & Skills',
+        subtitle: 'Enterprise Networking, AWS Cloud, Virtualisation, Security, Automation & M&E',
         keywords: 'skills stack protocols bgp ospf cisco aws proxmox fortigate truenas',
         icon: Cpu,
-        run: () => jumpTo('#what-i-do'),
+        run: () => jumpTo('#expertise'),
       },
       {
-        id: 'nav-profile',
+        id: 'nav-projects',
         group: 'Navigation',
-        title: 'About & Principles',
-        subtitle: 'Background, Australian PR work rights & engineering philosophy',
-        keywords: 'about bio summary languages sydney hornsby',
-        icon: User,
-        run: () => jumpTo('#profile'),
+        title: 'Projects & Engineering Case Studies',
+        subtitle: 'AWS render farm, Direct Connect SY4, SYD–AKL L2, Proxmox HA & Wazuh SIEM',
+        keywords: 'projects network storage vfx siem equinix sy4 case studies',
+        icon: FolderGit2,
+        run: () => jumpTo('#projects'),
       },
       {
         id: 'nav-experience',
@@ -85,29 +85,29 @@ export default function CommandPalette({
         run: () => jumpTo('#experience'),
       },
       {
-        id: 'nav-projects',
+        id: 'nav-about',
         group: 'Navigation',
-        title: 'Key Projects & Architecture',
-        subtitle: 'AWS cloud render farm, SYD–AKL L2 link, Proxmox HA & Wazuh SIEM',
-        keywords: 'projects network storage vfx siem equinix sy4',
-        icon: FolderGit2,
-        run: () => jumpTo('#projects'),
+        title: 'About Me',
+        subtitle: 'Bharatpur, Nepal → Sydney, Australia · Home lab & open source',
+        keywords: 'about bio summary languages sydney bharatpur nepal homelab',
+        icon: User,
+        run: () => jumpTo('#about'),
       },
       {
         id: 'nav-credentials',
         group: 'Navigation',
-        title: 'Certifications & Education',
-        subtitle: 'AWS SAA, Fortinet NSE 1–3, ACS, Victoria University',
-        keywords: 'certifications degrees honors golden key tafe',
+        title: 'Certifications, Membership & Education',
+        subtitle: 'AWS, Fortinet NSE 1–3, ACS (AIT), Victoria University, TAFE NSW',
+        keywords: 'certifications degrees honors golden key tafe acs',
         icon: Award,
         run: () => jumpTo('#credentials'),
       },
       {
         id: 'nav-beyond',
         group: 'Navigation',
-        title: 'Beyond the Rack — Aviation, Hobbies & Travel Map',
-        subtitle: 'Airbus A350/A380, Boeing 747, mountains, coffee, home lab & Asia-Pacific map',
-        keywords: 'planes airbus a350 a380 boeing 747 plane spotting mountains coffee homelab open source travel map nepal new zealand singapore japan hong kong shenzhen china',
+        title: 'Beyond Infrastructure',
+        subtitle: 'Aviation (A350/A380/747), travel map, mountains & home lab',
+        keywords: 'planes airbus a350 a380 boeing 747 mountains homelab open source travel map nepal new zealand singapore japan hong kong shenzhen china',
         icon: Plane,
         run: () => jumpTo('#beyond'),
       },
@@ -241,21 +241,21 @@ export default function CommandPalette({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.16 }}
-          className="fixed inset-0 z-[70] flex items-start justify-center bg-black/25 px-4 pt-[12vh] backdrop-blur-sm"
+          className="fixed inset-0 z-[70] flex items-start justify-center bg-black/70 px-4 pt-[12vh] backdrop-blur-sm"
           onClick={onClose}
           role="dialog"
           aria-modal="true"
           aria-label="Quick command palette"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.97, y: -8 }}
+            initial={{ opacity: 0, scale: 0.98, y: -6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: -8 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ opacity: 0, scale: 0.98, y: -6 }}
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl overflow-hidden rounded-2xl border border-black/10 bg-white/95 shadow-2xl backdrop-blur-2xl"
+            className="w-full max-w-xl overflow-hidden rounded-2xl border border-line/15 bg-panel shadow-2xl"
           >
-            <div className="flex items-center gap-3 border-b border-black/[0.06] px-4 py-3.5">
+            <div className="flex items-center gap-3 border-b border-line/10 px-4 py-3.5">
               <Search size={16} className="shrink-0 text-muted" />
               <input
                 ref={inputRef}
@@ -269,9 +269,9 @@ export default function CommandPalette({
                 type="button"
                 onClick={onClose}
                 aria-label="Close command palette"
-                className="rounded-full p-1 text-muted transition-colors hover:bg-surface hover:text-ink"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-bg hover:text-ink"
               >
-                <X size={15} />
+                <X size={16} />
               </button>
             </div>
 
@@ -283,7 +283,7 @@ export default function CommandPalette({
               ) : (
                 grouped.map(([groupName, list]) => (
                   <div key={groupName} className="mb-2 last:mb-0">
-                    <p className="px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-widest text-muted">
+                    <p className="px-3 py-1.5 font-mono text-xs font-medium uppercase tracking-widest text-muted">
                       {groupName}
                     </p>
                     <div className="space-y-0.5">
@@ -298,17 +298,17 @@ export default function CommandPalette({
                             type="button"
                             onMouseEnter={() => setSelected(idx)}
                             onClick={item.run}
-                            className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
-                              isSelected ? 'bg-surface text-ink' : 'text-ink-2 hover:bg-surface/60'
+                            className={`flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                              isSelected ? 'bg-bg text-ink' : 'text-ink-2 hover:bg-bg/60'
                             }`}
                           >
                             <div className="flex min-w-0 items-center gap-3">
                               <span
-                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
-                                  isSelected ? 'bg-accent/10 text-accent' : 'bg-surface text-muted'
+                                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                                  isSelected ? 'bg-accent/15 text-accent' : 'bg-bg text-muted'
                                 }`}
                               >
-                                <Icon size={14} />
+                                <Icon size={15} />
                               </span>
                               <div className="min-w-0">
                                 <p className="truncate text-sm font-medium text-ink">{item.title}</p>
@@ -318,7 +318,7 @@ export default function CommandPalette({
                               </div>
                             </div>
                             <ArrowRight
-                              size={13}
+                              size={14}
                               className={`shrink-0 transition-opacity ${
                                 isSelected ? 'text-accent opacity-100' : 'opacity-0'
                               }`}
@@ -332,13 +332,13 @@ export default function CommandPalette({
               )}
             </div>
 
-            <div className="flex items-center justify-between border-t border-black/[0.06] bg-surface/60 px-4 py-2 font-mono text-[10px] text-muted">
+            <div className="flex items-center justify-between border-t border-line/10 bg-bg/70 px-4 py-2.5 font-mono text-xs text-muted">
               <div className="flex items-center gap-3">
                 <span>↑↓ navigate</span>
                 <span>↵ open</span>
                 <span>esc close</span>
               </div>
-              <span>Spotlight · sagarkandel.com</span>
+              <span>sagarkandel.com</span>
             </div>
           </motion.div>
         </motion.div>

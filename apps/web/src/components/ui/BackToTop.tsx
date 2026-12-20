@@ -25,9 +25,9 @@ export default function BackToTop() {
           transition={{ duration: 0.22 }}
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label="Back to top"
-          className="fixed bottom-6 right-6 z-40 inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-white/90 text-ink shadow-lg backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-black/20 hover:text-accent"
+          className="fixed bottom-6 right-6 z-40 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line/15 bg-panel text-ink shadow-lg transition-colors hover:border-accent/50 hover:text-accent"
         >
-          <ArrowUp size={16} />
+          <ArrowUp size={18} />
         </motion.button>
       )}
     </AnimatePresence>

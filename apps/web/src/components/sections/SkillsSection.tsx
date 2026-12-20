@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
 import {
   Activity,
   Cloud,
@@ -12,301 +11,273 @@ import {
   Shield,
   X,
 } from 'lucide-react'
-import { ease, Reveal, SectionHead } from '@/components/ui/Reveal'
-import { useSiteContent } from '@/lib/content'
+import { Reveal, SectionHead } from '@/components/ui/Reveal'
 
-const DOMAIN_ICONS = [Network, Cloud, Shield, Server, Activity, Film]
-
-interface ArchLayer {
-  title: string
-  stack: string
+interface SkillCategoryGroup {
+  id: string
+  category: string
+  tier: 'core' | 'supporting'
+  tierLabel: string
   summary: string
+  icon: typeof Network
+  primary: string[]
+  secondary: string[]
 }
 
-function parseLayers(raw: string): ArchLayer[] {
-  return raw
-    .split('\n')
-    .map((line) => line.split('|').map((p) => p.trim()))
-    .filter(([title]) => Boolean(title))
-    .map(([title, stack = '', summary = '']) => ({ title, stack, summary }))
-}
+// Reorganised into 6 clear categories — FortiGate listed under Enterprise Networking ONLY (no duplication)
+const SKILL_CATEGORIES: SkillCategoryGroup[] = [
+  {
+    id: 'enterprise-networking',
+    category: 'Enterprise Networking',
+    tier: 'core',
+    tierLabel: 'Core Infrastructure',
+    summary: 'Multi-vendor L2/L3 switching, dynamic routing, perimeter firewalls, and inter-office WAN connectivity.',
+    icon: Network,
+    primary: ['BGP', 'OSPF', 'EIGRP', 'FortiGate', 'Cisco', 'Brocade'],
+    secondary: ['Dell', 'MikroTik', 'FS', 'VLANs', 'Routing & Switching', 'IPSec / L2TP VPN'],
+  },
+  {
+    id: 'cloud-hybrid',
+    category: 'Cloud & Hybrid Infrastructure',
+    tier: 'core',
+    tierLabel: 'Core Infrastructure',
+    summary: 'Multi-region AWS architecture, private Equinix SY4 Direct Connect fabrics, and hybrid studio-to-cloud workloads.',
+    icon: Cloud,
+    primary: ['AWS', 'Direct Connect', 'Transit Gateway', 'VPC', 'Amazon FSx'],
+    secondary: ['Microsoft Azure', 'Hybrid Infrastructure', 'Amazon S3', 'Security Groups'],
+  },
+  {
+    id: 'virtualisation-storage',
+    category: 'Virtualisation & Storage',
+    tier: 'core',
+    tierLabel: 'Core Infrastructure',
+    summary: 'High-availability hypervisor clusters paired with ZFS, S3-compatible object tiers, and Windows storage estates.',
+    icon: Server,
+    primary: ['Proxmox VE', 'VMware ESXi', 'Hyper-V', 'TrueNAS', 'ZFS'],
+    secondary: ['MinIO', 'Storage Spaces', 'OpenMediaVault', 'RAID', 'SCVMM'],
+  },
+  {
+    id: 'security-identity',
+    category: 'Security & Identity',
+    tier: 'core',
+    tierLabel: 'Core Infrastructure',
+    summary: 'Zero-trust port access control, unified Microsoft directory/SSO governance, and real-time SIEM visibility.',
+    icon: Shield,
+    primary: ['Active Directory', 'Microsoft Entra ID', '802.1X', 'NPS', 'Wazuh SIEM'],
+    secondary: ['SSO', 'Group Policy', 'Enterprise DNS & DHCP', 'ITIL Incident Response'],
+  },
+  {
+    id: 'automation-observability',
+    category: 'Automation & Observability',
+    tier: 'supporting',
+    tierLabel: 'Operations & Tooling',
+    summary: 'Scripting, workflow automation, source-of-truth IPAM/DCIM documentation, and fleet telemetry.',
+    icon: Activity,
+    primary: ['Python', 'PowerShell', 'Bash', 'NetBox', 'LibreNMS'],
+    secondary: ['n8n', 'Cloudflare', 'NinjaOne / ManageEngine RMM', 'Ollama'],
+  },
+  {
+    id: 'media-entertainment',
+    category: 'Media & Entertainment Infrastructure',
+    tier: 'supporting',
+    tierLabel: 'Production Domain',
+    summary: 'High-throughput VFX studio pipelines, render orchestration, and multi-OS creative workstation systems.',
+    icon: Film,
+    primary: ['AYON', 'AWS Thinkbox Deadline', 'Creative Production Infrastructure'],
+    secondary: ['Houdini', 'Maya', 'Nuke', 'Flame', 'Floating License Servers'],
+  },
+]
 
 export default function SkillsSection() {
-  const { settings, skills } = useSiteContent()
   const [selectedCategory, setSelectedCategory] = useState<string>('All')
   const [query, setQuery] = useState('')
-  const [activeLayer, setActiveLayer] = useState(0)
 
-  const specialisms = settings.specialisms
-    .split('\n')
-    .map((line) => line.split('|').map((x) => x.trim()))
-    .filter(([title]) => Boolean(title))
+  const categories = useMemo(() => ['All', ...SKILL_CATEGORIES.map((c) => c.category)], [])
 
-  const layers = useMemo(() => parseLayers(settings.arch_layers), [settings.arch_layers])
-  const currentLayer = layers[activeLayer] ?? layers[0]
-  const currentChips = currentLayer
-    ? currentLayer.stack
-        .split(/[,·&]/)
-        .map((t) => t.trim())
-        .filter(Boolean)
-    : []
-
-  const groups = useMemo(
-    () =>
-      skills.reduce<Record<string, typeof skills>>((acc, sk) => {
-        ;(acc[sk.category] ||= []).push(sk)
-        return acc
-      }, {}),
-    [skills]
-  )
-
-  const categories = Object.keys(groups)
-
-  const visibleEntries = useMemo(() => {
+  const visibleGroups = useMemo(() => {
     const q = query.trim().toLowerCase()
-    const base =
-      selectedCategory === 'All'
-        ? Object.entries(groups)
-        : Object.entries(groups).filter(([cat]) => cat === selectedCategory)
-
-    if (!q) return base
-    return base
-      .map(([cat, list]) => {
-        const matchesCat = cat.toLowerCase().includes(q)
-        const filtered = matchesCat
-          ? list
-          : list.filter((sk) => sk.name.toLowerCase().includes(q))
-        return [cat, filtered] as const
-      })
-      .filter(([, list]) => list.length > 0)
-  }, [groups, selectedCategory, query])
+    return SKILL_CATEGORIES.filter((group) => {
+      if (selectedCategory !== 'All' && group.category !== selectedCategory) return false
+      if (!q) return true
+      const haystack = [
+        group.category,
+        group.summary,
+        ...group.primary,
+        ...group.secondary,
+      ]
+        .join(' ')
+        .toLowerCase()
+      return haystack.includes(q)
+    }).map((group) => {
+      if (!q || group.category.toLowerCase().includes(q)) return group
+      return {
+        ...group,
+        primary: group.primary.filter((s) => s.toLowerCase().includes(q)),
+        secondary: group.secondary.filter((s) => s.toLowerCase().includes(q)),
+      }
+    })
+  }, [selectedCategory, query])
 
   return (
-    <section id="what-i-do" className="border-b border-black/[0.06] bg-surface py-24 md:py-32">
+    <section id="expertise" className="border-b border-line/10 bg-surface py-20 md:py-28">
       <div className="wrap">
         <SectionHead
           index="01"
-          label="What I Do"
-          title="End-to-end infrastructure, engineered to stay out of the way."
-          subtitle="From physical L2/L3 switching and multi-region AWS Direct Connect fabrics to FortiGate security, clustered storage, and VFX studio operations."
+          label="Technical Expertise"
+          title="Core infrastructure domains & production tooling."
+          subtitle="Structured by architectural priority — core networking, AWS hybrid cloud, virtualisation, and security at the foundation, supported by automation, observability, and VFX production systems."
         />
 
-        {/* 6 Crisp Apple-style "What I Do" Capability Cards */}
-        {specialisms.length > 0 && (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {specialisms.map(([title, desc], i) => {
-              const Icon = DOMAIN_ICONS[i % DOMAIN_ICONS.length]
+        {/* Search & Filter Controls */}
+        <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="relative w-full lg:max-w-xs">
+            <Search
+              size={15}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search AWS, BGP, Proxmox…"
+              aria-label="Search technical skills and infrastructure domains"
+              className="input-field min-h-[40px] pl-10 pr-10 text-sm"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                aria-label="Clear skills search"
+                className="absolute right-1.5 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-muted hover:text-ink"
+              >
+                <X size={15} />
+              </button>
+            )}
+          </div>
+
+          <div
+            className="flex flex-wrap gap-2"
+            role="tablist"
+            aria-label="Filter technical expertise by category"
+          >
+            {categories.map((cat) => {
+              const active = selectedCategory === cat
               return (
-                <Reveal key={title} delay={(i % 3) * 0.05}>
-                  <div className="infra-panel-hover flex h-full flex-col rounded-3xl p-7">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-accent/[0.09] text-accent">
-                      <Icon size={20} strokeWidth={1.8} />
-                    </span>
-                    <h3 className="display mt-5 text-lg font-semibold text-ink">
-                      {title}
-                    </h3>
-                    {desc && (
-                      <p className="mt-2.5 text-sm leading-relaxed text-ink-2">
-                        {desc}
-                      </p>
-                    )}
-                  </div>
-                </Reveal>
+                <button
+                  key={cat}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    active
+                      ? 'bg-accent text-[#0B0D10] font-semibold'
+                      : 'border border-line/12 bg-panel text-ink-2 hover:border-line/25 hover:text-ink'
+                  }`}
+                >
+                  {cat}
+                </button>
               )
             })}
           </div>
-        )}
+        </div>
 
-        {/* Fluid Interactive Infrastructure Stack Explorer */}
-        {layers.length > 0 && (
-          <Reveal delay={0.08} className="mt-14">
-            <div className="infra-panel rounded-3xl p-6 sm:p-8">
-              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
-                    Infrastructure Stack
-                  </p>
-                  <h3 className="display mt-1 text-2xl font-semibold text-ink">
-                    How the layers connect in production.
-                  </h3>
-                </div>
+        {visibleGroups.length === 0 ? (
+          <div className="infra-panel rounded-2xl p-10 text-center">
+            <p className="text-sm text-ink-2">
+              No technologies matched <span className="font-mono text-accent">&ldquo;{query}&rdquo;</span>.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('')
+                setSelectedCategory('All')
+              }}
+              className="btn-secondary mt-4 min-h-[36px] text-xs"
+            >
+              Reset filters
+            </button>
+          </div>
+        ) : (
+          <div className="grid gap-5 md:grid-cols-2">
+            {visibleGroups.map((group, idx) => {
+              const Icon = group.icon
+              const isCore = group.tier === 'core'
 
-                {/* Apple Segmented Control Tabs */}
-                <div
-                  className="inline-flex flex-wrap gap-1 rounded-2xl bg-surface p-1.5"
-                  role="tablist"
-                  aria-label="Infrastructure stack layers"
-                >
-                  {layers.map((layer, idx) => {
-                    const active = idx === activeLayer
-                    return (
-                      <button
-                        key={layer.title}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => setActiveLayer(idx)}
-                        className={`relative rounded-xl px-3.5 py-2 text-xs font-medium transition-colors ${
-                          active ? 'text-ink' : 'text-ink-2 hover:text-ink'
-                        }`}
-                      >
-                        {active && (
-                          <motion.span
-                            layoutId="stack-segment-pill"
-                            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                            className="absolute inset-0 rounded-xl bg-white shadow-sm"
-                          />
-                        )}
-                        <span className="relative z-10">{layer.title}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-
-              {currentLayer && (
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={currentLayer.title}
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -8 }}
-                    transition={{ duration: 0.24, ease }}
-                    className="mt-6 rounded-2xl bg-surface/80 p-6"
+              return (
+                <Reveal key={group.id} delay={Math.min(idx, 4) * 0.04}>
+                  <article
+                    className={`flex h-full flex-col rounded-2xl border p-6 transition-colors ${
+                      isCore
+                        ? 'border-accent/25 bg-panel hover:border-accent/45'
+                        : 'border-line/10 bg-panel/75 hover:border-line/20'
+                    }`}
                   >
-                    <p className="max-w-3xl text-base leading-relaxed text-ink">
-                      {currentLayer.summary}
-                    </p>
-                    {currentChips.length > 0 && (
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        {currentChips.map((chip) => (
-                          <span
-                            key={chip}
-                            className="rounded-full border border-black/[0.06] bg-white px-3 py-1 font-mono text-[11px] font-medium text-ink-2 shadow-2xs"
-                          >
-                            {chip}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </motion.div>
-                </AnimatePresence>
-              )}
-            </div>
-          </Reveal>
-        )}
-
-        {/* Searchable & Filterable Technical Matrix */}
-        {categories.length > 0 && (
-          <div id="skills" className="mt-16">
-            <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
-                  Technical Depth
-                </p>
-                <h3 className="display mt-1 text-2xl font-semibold text-ink sm:text-3xl">
-                  Skills & toolset.
-                </h3>
-              </div>
-
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <div className="relative w-full sm:w-64">
-                  <Search
-                    size={14}
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
-                  />
-                  <input
-                    type="text"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Search AWS, BGP, Cisco…"
-                    aria-label="Filter technical skills"
-                    className="input-field rounded-full py-2 pl-9 pr-9 text-xs"
-                  />
-                  {query && (
-                    <button
-                      type="button"
-                      onClick={() => setQuery('')}
-                      aria-label="Clear skill search"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
-                    >
-                      <X size={13} />
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {['All', ...categories].map((cat) => {
-                    const active = selectedCategory === cat
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setSelectedCategory(cat)}
-                        className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
-                          active
-                            ? 'bg-ink text-white shadow-sm'
-                            : 'border border-black/[0.08] bg-white text-ink-2 hover:border-black/15 hover:text-ink'
-                        }`}
-                      >
-                        {cat}
-                      </button>
-                    )
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {visibleEntries.length === 0 ? (
-              <div className="infra-panel rounded-3xl p-10 text-center">
-                <p className="text-sm text-ink-2">
-                  No skills matching <span className="font-mono text-accent">&ldquo;{query}&rdquo;</span>.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setQuery('')
-                    setSelectedCategory('All')
-                  }}
-                  className="btn-secondary mt-4 text-xs"
-                >
-                  Reset filters
-                </button>
-              </div>
-            ) : (
-              <div className="grid gap-6 md:grid-cols-2">
-                {visibleEntries.map(([category, list], gi) => (
-                  <Reveal key={category} delay={gi * 0.05}>
-                    <div className="infra-panel h-full rounded-3xl p-6 sm:p-7">
-                      <div className="mb-4 flex items-center justify-between border-b border-black/[0.06] pb-3.5">
-                        <h4 className="font-display text-base font-semibold text-ink">
-                          {category}
-                        </h4>
-                        <span className="rounded-full bg-surface px-2.5 py-0.5 font-mono text-[11px] text-muted">
-                          {list.length}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+                            isCore
+                              ? 'border-accent/30 bg-accent/10 text-accent'
+                              : 'border-line/12 bg-bg text-ink-2'
+                          }`}
+                        >
+                          <Icon size={18} />
                         </span>
+                        <div>
+                          <p
+                            className={`font-mono text-xs uppercase tracking-wider ${
+                              isCore ? 'text-accent' : 'text-muted'
+                            }`}
+                          >
+                            {group.tierLabel}
+                          </p>
+                          <h3 className="display mt-0.5 text-lg font-semibold text-ink">
+                            {group.category}
+                          </h3>
+                        </div>
                       </div>
-                      <ul className="flex flex-wrap gap-2">
-                        {[...list]
-                          .sort((a, b) => a.order - b.order)
-                          .map((sk) => (
+                    </div>
+
+                    <p className="mt-3 text-sm leading-relaxed text-ink-2">
+                      {group.summary}
+                    </p>
+
+                    <div className="mt-5 space-y-2.5 pt-1">
+                      {group.primary.length > 0 && (
+                        <ul className="flex flex-wrap gap-2" aria-label={`Primary ${group.category} skills`}>
+                          {group.primary.map((tech) => (
                             <li
-                              key={sk.id}
-                              className="inline-flex items-center gap-2 rounded-full border border-black/[0.07] bg-surface/75 px-3.5 py-1.5 text-[13px] font-medium text-ink transition-colors hover:border-accent/30 hover:bg-accent/[0.06] hover:text-accent"
+                              key={tech}
+                              className={`inline-flex items-center rounded-md border px-2.5 py-1 font-mono text-xs font-medium ${
+                                isCore
+                                  ? 'border-accent/35 bg-[#12211C] text-ink'
+                                  : 'border-line/15 bg-bg text-ink'
+                              }`}
                             >
-                              <span
-                                aria-hidden="true"
-                                className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent/70"
-                              />
-                              <span>{sk.name}</span>
+                              {tech}
                             </li>
                           ))}
-                      </ul>
+                        </ul>
+                      )}
+
+                      {group.secondary.length > 0 && (
+                        <ul className="flex flex-wrap gap-1.5" aria-label={`Additional ${group.category} tools`}>
+                          {group.secondary.map((tech) => (
+                            <li
+                              key={tech}
+                              className="inline-flex items-center rounded-md border border-line/10 bg-bg/70 px-2.5 py-1 font-mono text-xs text-ink-2"
+                            >
+                              {tech}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
-                  </Reveal>
-                ))}
-              </div>
-            )}
+                  </article>
+                </Reveal>
+              )
+            })}
           </div>
         )}
       </div>

@@ -38,7 +38,7 @@ function formatTenure(startDate: string, endDate?: string | null): string | null
   return `${months} mo`
 }
 
-const DEFAULT_VISIBLE = 4
+const DEFAULT_VISIBLE = 5
 
 export default function ExperienceSection() {
   const { experience } = useSiteContent()
@@ -46,19 +46,19 @@ export default function ExperienceSection() {
   const sorted = [...experience].sort((a, b) => a.order - b.order)
 
   return (
-    <section id="experience" className="border-b border-black/[0.06] bg-surface py-24 md:py-32">
+    <section id="experience" className="border-b border-line/10 bg-surface py-20 md:py-28">
       <div className="wrap">
         <SectionHead
           index="03"
-          label="Experience"
-          title="6+ years across MSP & VFX production infrastructure."
-          subtitle="Proven hands-on delivery across enterprise routing, AWS cloud render farms, FortiGate security, clustered storage, and L3 ITIL operations."
+          label="Professional Experience"
+          title="6+ years operating enterprise & studio infrastructure."
+          subtitle="Hands-on engineering ownership across multi-vendor networking, AWS hybrid cloud architecture, high-availability virtualisation, security operations, and L3 ITIL escalations."
         />
 
         <div className="relative pl-6 md:pl-10">
           <span
-            aria-hidden
-            className="absolute bottom-6 left-[7px] top-6 w-px bg-black/10 md:left-[11px]"
+            aria-hidden="true"
+            className="absolute bottom-6 left-[7px] top-6 w-px bg-line/15 md:left-[11px]"
           />
 
           <div className="space-y-6">
@@ -74,46 +74,44 @@ export default function ExperienceSection() {
               const visibleBullets = isExpanded ? bullets : bullets.slice(0, DEFAULT_VISIBLE)
 
               return (
-                <Reveal key={exp.id} delay={idx * 0.06} className="relative">
+                <Reveal key={exp.id} delay={idx * 0.05} className="relative">
                   <span
-                    aria-hidden
+                    aria-hidden="true"
                     className={`absolute -left-[22px] top-8 h-3 w-3 rounded-full border-2 md:-left-[34px] ${
                       isCurrent
                         ? 'border-accent bg-accent'
-                        : 'border-black/25 bg-white'
+                        : 'border-line/35 bg-bg'
                     }`}
                   />
 
-                  <article className="infra-panel-hover rounded-3xl p-6 sm:p-8">
+                  <article className="infra-panel-hover rounded-2xl p-6 sm:p-8">
                     <div className="grid gap-6 lg:grid-cols-12 lg:gap-10">
                       <div className="lg:col-span-4">
-                        <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-2">
-                          <span className="font-mono">
+                        <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-ink-2">
+                          <span>
                             {exp.startDate} —{' '}
                             <span className={isCurrent ? 'text-accent' : 'text-ink-2'}>
                               {exp.endDate || 'Present'}
                             </span>
                           </span>
-                          {tenure && (
-                            <span className="font-mono text-[11px] text-muted">· {tenure}</span>
-                          )}
+                          {tenure && <span className="text-muted">· {tenure}</span>}
                         </div>
 
                         <div className="mt-4 flex items-start gap-3.5">
-                          <BrandLogo name={exp.company} logoUrl={exp.logoUrl} size="lg" />
+                          <BrandLogo name={exp.company} logoUrl={exp.logoUrl} size="md" />
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="display text-xl font-semibold text-ink sm:text-2xl">
+                              <h3 className="display text-xl font-semibold text-ink">
                                 {exp.role}
                               </h3>
                               {isCurrent && (
-                                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-ok">
+                                <span className="rounded-md border border-accent/35 bg-[#12211C] px-2 py-0.5 font-mono text-xs font-medium text-accent">
                                   Current
                                 </span>
                               )}
                             </div>
 
-                            <p className="mt-1 font-display text-base font-semibold text-accent">
+                            <p className="mt-1 font-display text-base font-medium text-accent">
                               {exp.company}
                             </p>
                             {exp.location && (
@@ -133,14 +131,20 @@ export default function ExperienceSection() {
                         )}
                       </div>
 
-                      <div className="border-t border-black/[0.06] pt-6 lg:col-span-8 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+                      <div className="border-t border-line/10 pt-6 lg:col-span-8 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+                        <p className="mb-3 font-mono text-xs uppercase tracking-wider text-muted">
+                          Key Engineering Achievements &amp; Ownership
+                        </p>
                         <ul className="space-y-3">
                           {visibleBullets.map((b, bi) => (
                             <li
                               key={bi}
-                              className="flex gap-3 text-sm leading-relaxed text-ink-2 sm:text-[15px]"
+                              className="flex gap-3 text-sm leading-relaxed text-ink-2"
                             >
-                              <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                              <span
+                                aria-hidden="true"
+                                className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
+                              />
                               <span>{b}</span>
                             </li>
                           ))}
@@ -153,12 +157,12 @@ export default function ExperienceSection() {
                               setExpanded((prev) => ({ ...prev, [exp.id]: !prev[exp.id] }))
                             }
                             aria-expanded={isExpanded}
-                            className="mt-4 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-accent transition-opacity hover:opacity-80"
+                            className="mt-4 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-line/12 bg-bg px-3.5 py-1.5 text-xs font-medium text-accent transition-colors hover:border-accent/40"
                           >
                             <span>
                               {isExpanded
-                                ? 'Show fewer highlights'
-                                : `Show ${bullets.length - DEFAULT_VISIBLE} more responsibilities`}
+                                ? 'Show fewer achievements'
+                                : `Show ${bullets.length - DEFAULT_VISIBLE} more engineering highlights`}
                             </span>
                             <ChevronDown
                               size={14}
