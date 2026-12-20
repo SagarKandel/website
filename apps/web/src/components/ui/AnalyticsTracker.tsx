@@ -21,6 +21,15 @@ export default function AnalyticsTracker() {
     const base = getApiBase()
     if (!base) return
 
+    // Send at most one lightweight pageview per browser session path to avoid unnecessary API/storage writes
+    const pathKey = `sk_pv_${window.location.pathname}`
+    try {
+      if (sessionStorage.getItem(pathKey)) return
+      sessionStorage.setItem(pathKey, '1')
+    } catch {
+      // ignore storage restrictions
+    }
+
     const sid = getSessionId()
 
     fetch(`${base}/track/pageview`, {
@@ -35,18 +44,6 @@ export default function AnalyticsTracker() {
         sessionId: sid,
       }),
     }).catch(() => {})
-
-    const heartbeat = () => {
-      fetch(`${base}/track/heartbeat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId: sid, page: window.location.pathname }),
-      }).catch(() => {})
-    }
-
-    heartbeat()
-    const interval = setInterval(heartbeat, 30_000)
-    return () => clearInterval(interval)
   }, [])
 
   return null

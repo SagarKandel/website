@@ -1,6 +1,14 @@
 import { Router, Request, Response } from 'express'
 import { z } from 'zod'
 import { newId, store } from '../db/store'
+import {
+  DEFAULT_CERTIFICATIONS,
+  DEFAULT_EDUCATION,
+  DEFAULT_EXPERIENCES,
+  DEFAULT_PROJECTS,
+  DEFAULT_SITE_SETTINGS,
+  DEFAULT_SKILLS,
+} from '../db/defaults'
 
 const router = Router()
 
@@ -674,9 +682,9 @@ publicRouter.get('/education', async (_req, res) => {
 })
 
 publicRouter.get('/all', async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store')
   try {
     const doc = await store.getCms()
-    res.setHeader('Cache-Control', 'no-store')
     res.json({
       settings: doc.settings,
       experience: [...doc.experience].sort((a, b) => a.order - b.order),
@@ -686,8 +694,16 @@ publicRouter.get('/all', async (_req, res) => {
       education: [...doc.education].sort((a, b) => a.order - b.order),
     })
   } catch (err) {
-    console.error('Content all error:', err)
-    res.status(500).json({ error: 'Failed to load site content' })
+    console.error('Content all degraded fallback:', err)
+    res.json({
+      degraded: true,
+      settings: DEFAULT_SITE_SETTINGS,
+      experience: DEFAULT_EXPERIENCES.map((e, i) => ({ id: `exp-${i}`, ...e })),
+      skills: DEFAULT_SKILLS.map((s, i) => ({ id: `sk-${i}`, ...s })),
+      projects: DEFAULT_PROJECTS.map((p, i) => ({ id: `proj-${i}`, ...p })),
+      certifications: DEFAULT_CERTIFICATIONS.map((c, i) => ({ id: `cert-${i}`, ...c })),
+      education: DEFAULT_EDUCATION.map((e, i) => ({ id: `edu-${i}`, ...e })),
+    })
   }
 })
 
