@@ -5,19 +5,23 @@ import { authMiddleware } from '../middleware/auth'
 
 const router = Router()
 
-const settingsPayloadSchema = z
-  .array(
-    z.object({
-      key: z.string().trim().min(1).max(100).regex(/^[a-z0-9_]+$/),
-      value: z.string().max(10000),
-    })
-  )
-  .max(200)
+const settingEntrySchema = z.object({
+  key: z.string().trim().min(1).max(100).regex(/^[a-z0-9_]+$/),
+  value: z.string().max(10000),
+})
+
+const settingsPayloadSchema = z.union([
+  z.array(settingEntrySchema).max(200),
+  z
+    .record(z.string().trim().min(1).max(100).regex(/^[a-z0-9_]+$/), z.string().max(10000))
+    .transform((obj) => Object.entries(obj).map(([key, value]) => ({ key, value }))),
+])
 
 // GET /settings — public
 router.get('/', async (_req: Request, res: Response) => {
   try {
     const doc = await store.getCms()
+    res.setHeader('Cache-Control', 'no-store')
     res.json(doc.settings)
   } catch (err) {
     console.error('Settings GET error:', err)

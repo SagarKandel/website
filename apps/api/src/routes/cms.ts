@@ -676,6 +676,7 @@ publicRouter.get('/education', async (_req, res) => {
 publicRouter.get('/all', async (_req, res) => {
   try {
     const doc = await store.getCms()
+    res.setHeader('Cache-Control', 'no-store')
     res.json({
       settings: doc.settings,
       experience: [...doc.experience].sort((a, b) => a.order - b.order),

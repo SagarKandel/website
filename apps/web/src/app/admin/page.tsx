@@ -572,17 +572,17 @@ export default function AdminPortal() {
     url: string
   ) => {
     if (!token || !apiBase) return
-    const nextSettings = { ...settings, [key]: url }
     const res = await fetch(`${apiBase}/settings`, {
       method: 'PUT',
       headers: authHeaders(token),
-      body: JSON.stringify({ [key]: url }),
+      body: JSON.stringify([{ key, value: url }]),
     })
     if (!res.ok) {
-      toast.error('Failed to apply media to site settings')
+      const err = await res.json().catch(() => ({}))
+      toast.error(err.error || 'Failed to apply media to site settings')
       return
     }
-    setSettings(nextSettings)
+    setSettings((prev) => ({ ...prev, [key]: url }))
     await refreshPublicContent()
     toast.success(
       key === 'brand_logo_url'
