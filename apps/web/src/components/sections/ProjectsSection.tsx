@@ -81,6 +81,7 @@ export default function ProjectsSection() {
                       <BrandLogo
                         name={proj.category || proj.title}
                         hint={`${proj.title} ${proj.tech.join(' ')}`}
+                        logoUrl={proj.logoUrl}
                         size="sm"
                       />
                       <div className="flex items-center gap-2">

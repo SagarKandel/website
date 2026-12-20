@@ -12,6 +12,7 @@ import {
   ExternalLink,
   FolderGit2,
   GraduationCap,
+  Images,
   Inbox,
   KeyRound,
   LogOut,
@@ -29,10 +30,12 @@ import {
   EducationItem,
   ExperienceItem,
   getApiBase,
+  MediaAssetItem,
   ProjectItem,
   SkillItem,
   useSiteContent,
 } from '@/lib/content'
+import { BrandLogo } from '@/components/ui/BrandLogo'
 import {
   CertificationForm,
   EducationForm,
@@ -41,6 +44,11 @@ import {
   SkillForm,
 } from '@/components/admin/CmsForms'
 import { SettingsEditor } from '@/components/admin/SettingsEditor'
+import {
+  inferMimeType,
+  MediaLibraryView,
+  type MediaFolder,
+} from '@/components/admin/MediaLibrary'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -78,6 +86,7 @@ type AdminTab =
   | 'overview'
   | 'leads'
   | 'settings'
+  | 'media'
   | 'experience'
   | 'projects'
   | 'skills'
@@ -182,6 +191,7 @@ export default function AdminPortal() {
   const [skills, setSkills] = useState<SkillItem[]>([])
   const [certifications, setCertifications] = useState<CertificationItem[]>([])
   const [education, setEducation] = useState<EducationItem[]>([])
+  const [media, setMedia] = useState<MediaAssetItem[]>([])
 
   // Active CRUD forms
   const [expForm, setExpForm] = useState<Partial<ExperienceItem> | 'new' | null>(null)
@@ -260,6 +270,7 @@ export default function AdminPortal() {
           skRes,
           cRes,
           edRes,
+          mRes,
           stRes,
         ] = await Promise.all([
           fetch(`${baseUrl}/dashboard/stats`, { headers: h }),
@@ -276,6 +287,7 @@ export default function AdminPortal() {
           fetch(`${baseUrl}/cms/skills`, { headers: h }),
           fetch(`${baseUrl}/cms/certifications`, { headers: h }),
           fetch(`${baseUrl}/cms/education`, { headers: h }),
+          fetch(`${baseUrl}/cms/media`, { headers: h }),
           fetch(`${baseUrl}/settings`),
         ])
 
@@ -300,6 +312,7 @@ export default function AdminPortal() {
           sk,
           c,
           ed,
+          m,
           st,
         ] = await Promise.all([
           sRes.json(),
@@ -316,6 +329,7 @@ export default function AdminPortal() {
           skRes.json(),
           cRes.json(),
           edRes.json(),
+          mRes.ok ? mRes.json() : [],
           stRes.json(),
         ])
 
@@ -333,6 +347,7 @@ export default function AdminPortal() {
         if (Array.isArray(sk)) setSkills(sk)
         if (Array.isArray(c)) setCertifications(c)
         if (Array.isArray(ed)) setEducation(ed)
+        if (Array.isArray(m)) setMedia(m)
         if (st && typeof st === 'object') {
           setSettings({ ...DEFAULT_SETTINGS, ...st })
         }
@@ -443,47 +458,17 @@ export default function AdminPortal() {
   }
 
   const uploadMedia = async (type: 'resume-pdf' | 'avatar' | 'brand-logo', file: File) => {
-    if (!token || !apiBase) return
-    const dataBase64 = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(String(reader.result || ''))
-      reader.onerror = () => reject(new Error('Failed to read file'))
-      reader.readAsDataURL(file)
-    })
-
-    const inferredType =
-      file.type ||
-      (file.name.toLowerCase().endsWith('.svg')
-        ? 'image/svg+xml'
-        : file.name.toLowerCase().endsWith('.ico')
-          ? 'image/x-icon'
-          : 'image/png')
-
-    const res = await fetch(`${apiBase}/cms/${type}`, {
-      method: 'POST',
-      headers: authHeaders(token),
-      body: JSON.stringify({ dataBase64, contentType: inferredType }),
-    })
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok) {
-      toast.error(data.error || 'Upload failed')
-      return
-    }
+    const folder: MediaFolder =
+      type === 'resume-pdf' ? 'documents' : type === 'brand-logo' ? 'logos' : 'photos'
+    const created = await uploadToMediaLibrary([file], folder)
+    if (!created[0]) return
     const key =
       type === 'resume-pdf'
         ? 'resume_url'
         : type === 'brand-logo'
           ? 'brand_logo_url'
           : 'profile_photo_url'
-    setSettings((prev) => ({ ...prev, [key]: data.url }))
-    await refreshPublicContent()
-    toast.success(
-      type === 'resume-pdf'
-        ? 'New résumé PDF published'
-        : type === 'brand-logo'
-          ? 'Personal brand icon published'
-          : 'Profile photo updated'
-    )
+    await assignMediaToSetting(key, created[0].url)
   }
 
   const resetBrandLogo = async () => {
@@ -499,6 +484,113 @@ export default function AdminPortal() {
     setSettings((prev) => ({ ...prev, brand_logo_url: '' }))
     await refreshPublicContent()
     toast.success('Reverted to default brand icon')
+  }
+
+  const uploadToMediaLibrary = async (
+    files: FileList | File[],
+    folder: MediaFolder
+  ): Promise<MediaAssetItem[]> => {
+    if (!token || !apiBase) return []
+    const fileArray = Array.from(files)
+    const created: MediaAssetItem[] = []
+    for (const file of fileArray) {
+      try {
+        const dataBase64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result || ''))
+          reader.onerror = () => reject(new Error('Failed to read file'))
+          reader.readAsDataURL(file)
+        })
+        const res = await fetch(`${apiBase}/cms/media`, {
+          method: 'POST',
+          headers: authHeaders(token),
+          body: JSON.stringify({
+            dataBase64,
+            contentType: inferMimeType(file),
+            filename: file.name,
+            folder,
+          }),
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) {
+          toast.error(`${file.name}: ${data.error || 'Upload failed'}`)
+          continue
+        }
+        created.push(data as MediaAssetItem)
+      } catch (err: any) {
+        toast.error(`${file.name}: ${err?.message || 'Upload failed'}`)
+      }
+    }
+    if (created.length > 0) {
+      setMedia((prev) => [...created, ...prev])
+      toast.success(
+        created.length === 1
+          ? `Uploaded "${created[0].filename}" to Media Library`
+          : `Uploaded ${created.length} files to Media Library`
+      )
+    }
+    return created
+  }
+
+  const updateMediaAsset = async (
+    id: string,
+    patch: { filename?: string; alt?: string; folder?: MediaFolder }
+  ): Promise<boolean> => {
+    if (!token || !apiBase) return false
+    const res = await fetch(`${apiBase}/cms/media/${id}`, {
+      method: 'PATCH',
+      headers: authHeaders(token),
+      body: JSON.stringify(patch),
+    })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      toast.error(data.error || 'Failed to update media details')
+      return false
+    }
+    setMedia((prev) => prev.map((m) => (m.id === id ? (data as MediaAssetItem) : m)))
+    toast.success('Media details updated')
+    return true
+  }
+
+  const deleteMediaAsset = async (id: string): Promise<boolean> => {
+    if (!token || !apiBase) return false
+    const res = await fetch(`${apiBase}/cms/media/${id}`, {
+      method: 'DELETE',
+      headers: authHeaders(token),
+    })
+    if (!res.ok) {
+      toast.error('Failed to delete media item')
+      return false
+    }
+    setMedia((prev) => prev.filter((m) => m.id !== id))
+    toast.success('Deleted from Media Library')
+    return true
+  }
+
+  const assignMediaToSetting = async (
+    key: 'brand_logo_url' | 'profile_photo_url' | 'resume_url',
+    url: string
+  ) => {
+    if (!token || !apiBase) return
+    const nextSettings = { ...settings, [key]: url }
+    const res = await fetch(`${apiBase}/settings`, {
+      method: 'PUT',
+      headers: authHeaders(token),
+      body: JSON.stringify({ [key]: url }),
+    })
+    if (!res.ok) {
+      toast.error('Failed to apply media to site settings')
+      return
+    }
+    setSettings(nextSettings)
+    await refreshPublicContent()
+    toast.success(
+      key === 'brand_logo_url'
+        ? 'Applied as Personal Brand Icon'
+        : key === 'profile_photo_url'
+          ? 'Applied as Profile Photo'
+          : 'Applied as Master Résumé PDF'
+    )
   }
 
   const updateLead = async (id: string, patch: { status?: string; notes?: string }) => {
@@ -715,6 +807,7 @@ export default function AdminPortal() {
     { id: 'overview', label: 'Overview & Traffic', icon: Activity },
     { id: 'leads', label: 'Leads Inbox', icon: Inbox, badge: stats?.leads.new || undefined },
     { id: 'settings', label: 'Site Content & Theme', icon: Sliders },
+    { id: 'media', label: 'Media Library', icon: Images, badge: media.length || undefined },
     { id: 'experience', label: 'Experience', icon: Briefcase, badge: experience.length || undefined },
     { id: 'projects', label: 'Projects', icon: FolderGit2, badge: projects.length || undefined },
     { id: 'skills', label: 'Skills', icon: Cpu, badge: skills.length || undefined },
@@ -734,9 +827,20 @@ export default function AdminPortal() {
       <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-white/85 backdrop-blur-xl">
         <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <span className="flex h-7 w-7 items-center justify-center rounded border border-line/15 bg-panel font-mono text-[11px] font-semibold text-accent">
-              SK
-            </span>
+            {settings.brand_logo_url ? (
+              <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl border border-black/[0.08] bg-white p-0.5 shadow-2xs">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={settings.brand_logo_url}
+                  alt="Brand icon"
+                  className="h-full w-full object-contain"
+                />
+              </span>
+            ) : (
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-ink font-display text-[11px] font-bold text-white">
+                SK
+              </span>
+            )}
             <div>
               <p className="font-display text-sm font-semibold leading-none text-ink">
                 Admin Control Plane
@@ -1014,12 +1118,26 @@ export default function AdminPortal() {
           {activeTab === 'settings' && (
             <SettingsEditor
               settings={settings}
+              mediaItems={media}
               onChange={(k, v) => setSettings((prev) => ({ ...prev, [k]: v }))}
               onSave={saveSettings}
               onUploadMedia={uploadMedia}
+              onUploadToMedia={uploadToMediaLibrary}
+              onAssignSetting={assignMediaToSetting}
               onResetBrandLogo={resetBrandLogo}
               saving={settingsSaving}
               savedNotice={settingsSaved}
+            />
+          )}
+
+          {/* WORDPRESS-STYLE MEDIA LIBRARY */}
+          {activeTab === 'media' && (
+            <MediaLibraryView
+              items={media}
+              onUpload={uploadToMediaLibrary}
+              onUpdate={updateMediaAsset}
+              onDelete={deleteMediaAsset}
+              onAssignSetting={assignMediaToSetting}
             />
           )}
 
@@ -1035,6 +1153,8 @@ export default function AdminPortal() {
               {expForm && (
                 <ExperienceForm
                   initial={expForm === 'new' ? undefined : expForm}
+                  mediaItems={media}
+                  onUploadToMedia={uploadToMediaLibrary}
                   onCancel={() => setExpForm(null)}
                   onSave={async (data) => {
                     const ok =
@@ -1047,19 +1167,22 @@ export default function AdminPortal() {
               )}
               <div className="space-y-3">
                 {experience.map((exp) => (
-                  <div key={exp.id} className="infra-panel flex flex-wrap items-start justify-between gap-4 rounded-lg p-5">
-                    <div className="min-w-0 flex-1">
-                      <p className="font-mono text-xs text-accent">
-                        {exp.startDate} — {exp.endDate || 'Present'} {exp.location ? `· ${exp.location}` : ''}
-                      </p>
-                      <h3 className="mt-1 font-display text-base font-semibold text-ink">
-                        {exp.role} · <span className="text-ink-2">{exp.company}</span>
-                      </h3>
-                      <p className="mt-2 line-clamp-2 text-xs text-muted">{exp.description}</p>
+                  <div key={exp.id} className="infra-panel flex flex-wrap items-start justify-between gap-4 rounded-2xl p-5">
+                    <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                      <BrandLogo name={exp.company} logoUrl={exp.logoUrl} size="md" />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-mono text-xs text-accent">
+                          {exp.startDate} — {exp.endDate || 'Present'} {exp.location ? `· ${exp.location}` : ''}
+                        </p>
+                        <h3 className="mt-1 font-display text-base font-semibold text-ink">
+                          {exp.role} · <span className="text-ink-2">{exp.company}</span>
+                        </h3>
+                        <p className="mt-1.5 line-clamp-2 text-xs text-muted">{exp.description}</p>
+                      </div>
                     </div>
                     <div className="flex gap-2">
                       <button type="button" onClick={() => setExpForm(exp)} className="btn-secondary px-3 py-1.5 text-xs">
-                        Edit
+                        Edit & Logo
                       </button>
                       <button
                         type="button"
@@ -1087,6 +1210,8 @@ export default function AdminPortal() {
               {projForm && (
                 <ProjectForm
                   initial={projForm === 'new' ? undefined : projForm}
+                  mediaItems={media}
+                  onUploadToMedia={uploadToMediaLibrary}
                   onCancel={() => setProjForm(null)}
                   onSave={async (data) => {
                     const ok =
@@ -1099,19 +1224,27 @@ export default function AdminPortal() {
               )}
               <div className="space-y-3">
                 {projects.map((p) => (
-                  <div key={p.id} className="infra-panel flex flex-wrap items-start justify-between gap-4 rounded-lg p-5">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[11px] text-accent">{p.category}</span>
-                        {p.featured && <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[10px] text-accent">Featured</span>}
-                        {!p.published && <span className="rounded bg-warn/15 px-1.5 py-0.5 font-mono text-[10px] text-warn">Draft</span>}
+                  <div key={p.id} className="infra-panel flex flex-wrap items-start justify-between gap-4 rounded-2xl p-5">
+                    <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                      <BrandLogo
+                        name={p.category || p.title}
+                        hint={`${p.title} ${p.tech.join(' ')}`}
+                        logoUrl={p.logoUrl}
+                        size="md"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono text-[11px] text-accent">{p.category}</span>
+                          {p.featured && <span className="rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[10px] text-accent">Featured</span>}
+                          {!p.published && <span className="rounded bg-warn/15 px-1.5 py-0.5 font-mono text-[10px] text-warn">Draft</span>}
+                        </div>
+                        <h3 className="mt-1 font-display text-base font-semibold text-ink">{p.title}</h3>
+                        <p className="mt-1 text-xs text-ink-2">{p.description}</p>
                       </div>
-                      <h3 className="mt-1 font-display text-base font-semibold text-ink">{p.title}</h3>
-                      <p className="mt-1 text-xs text-ink-2">{p.description}</p>
                     </div>
                     <div className="flex gap-2">
                       <button type="button" onClick={() => setProjForm(p)} className="btn-secondary px-3 py-1.5 text-xs">
-                        Edit
+                        Edit & Logo
                       </button>
                       <button
                         type="button"
@@ -1151,7 +1284,7 @@ export default function AdminPortal() {
               )}
               <div className="grid gap-3 md:grid-cols-2">
                 {skills.map((sk) => (
-                  <div key={sk.id} className="infra-panel flex items-center justify-between gap-3 rounded-lg p-4">
+                  <div key={sk.id} className="infra-panel flex items-center justify-between gap-3 rounded-2xl p-4">
                     <div className="min-w-0">
                       <p className="font-mono text-[10px] uppercase tracking-wider text-accent">{sk.category}</p>
                       <p className="truncate text-sm font-medium text-ink">{sk.name}</p>
@@ -1189,6 +1322,8 @@ export default function AdminPortal() {
               {certForm && (
                 <CertificationForm
                   initial={certForm === 'new' ? undefined : certForm}
+                  mediaItems={media}
+                  onUploadToMedia={uploadToMediaLibrary}
                   onCancel={() => setCertForm(null)}
                   onSave={async (data) => {
                     const ok =
@@ -1201,19 +1336,22 @@ export default function AdminPortal() {
               )}
               <div className="space-y-3">
                 {certifications.map((c) => (
-                  <div key={c.id} className="infra-panel flex flex-wrap items-start justify-between gap-4 rounded-lg p-5">
-                    <div>
-                      <p className="font-mono text-[11px] text-accent">
-                        {c.category} · {c.issuedDate}
-                      </p>
-                      <h3 className="mt-1 font-display text-base font-semibold text-ink">{c.name}</h3>
-                      <p className="text-xs text-ink-2">
-                        {c.issuer} {c.credentialId ? `· ID: ${c.credentialId}` : ''}
-                      </p>
+                  <div key={c.id} className="infra-panel flex flex-wrap items-start justify-between gap-4 rounded-2xl p-5">
+                    <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                      <BrandLogo name={c.issuer} hint={c.name} logoUrl={c.logoUrl} size="md" />
+                      <div className="min-w-0">
+                        <p className="font-mono text-[11px] text-accent">
+                          {c.category} · {c.issuedDate}
+                        </p>
+                        <h3 className="mt-1 font-display text-base font-semibold text-ink">{c.name}</h3>
+                        <p className="text-xs text-ink-2">
+                          {c.issuer} {c.credentialId ? `· ID: ${c.credentialId}` : ''}
+                        </p>
+                      </div>
                     </div>
                     <div className="flex gap-2">
                       <button type="button" onClick={() => setCertForm(c)} className="btn-secondary px-3 py-1.5 text-xs">
-                        Edit
+                        Edit & Logo
                       </button>
                       <button
                         type="button"
@@ -1241,6 +1379,8 @@ export default function AdminPortal() {
               {eduForm && (
                 <EducationForm
                   initial={eduForm === 'new' ? undefined : eduForm}
+                  mediaItems={media}
+                  onUploadToMedia={uploadToMediaLibrary}
                   onCancel={() => setEduForm(null)}
                   onSave={async (data) => {
                     const ok =
@@ -1253,19 +1393,22 @@ export default function AdminPortal() {
               )}
               <div className="space-y-3">
                 {education.map((ed) => (
-                  <div key={ed.id} className="infra-panel flex flex-wrap items-start justify-between gap-4 rounded-lg p-5">
-                    <div>
-                      <p className="font-mono text-xs text-accent">
-                        {ed.startDate} — {ed.endDate || 'Present'}
-                      </p>
-                      <h3 className="mt-1 font-display text-base font-semibold text-ink">{ed.degree}</h3>
-                      <p className="text-xs text-ink-2">
-                        {ed.institution} {ed.location ? `· ${ed.location}` : ''}
-                      </p>
+                  <div key={ed.id} className="infra-panel flex flex-wrap items-start justify-between gap-4 rounded-2xl p-5">
+                    <div className="flex min-w-0 flex-1 items-start gap-3.5">
+                      <BrandLogo name={ed.institution} logoUrl={ed.logoUrl} size="md" />
+                      <div className="min-w-0">
+                        <p className="font-mono text-xs text-accent">
+                          {ed.startDate} — {ed.endDate || 'Present'}
+                        </p>
+                        <h3 className="mt-1 font-display text-base font-semibold text-ink">{ed.degree}</h3>
+                        <p className="text-xs text-ink-2">
+                          {ed.institution} {ed.location ? `· ${ed.location}` : ''}
+                        </p>
+                      </div>
                     </div>
                     <div className="flex gap-2">
                       <button type="button" onClick={() => setEduForm(ed)} className="btn-secondary px-3 py-1.5 text-xs">
-                        Edit
+                        Edit & Logo
                       </button>
                       <button
                         type="button"

@@ -100,7 +100,7 @@ export default function ExperienceSection() {
                         </div>
 
                         <div className="mt-4 flex items-start gap-3.5">
-                          <BrandLogo name={exp.company} size="lg" />
+                          <BrandLogo name={exp.company} logoUrl={exp.logoUrl} size="lg" />
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <h3 className="display text-xl font-semibold text-ink sm:text-2xl">

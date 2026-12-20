@@ -30,6 +30,7 @@ const projectSchema = z.object({
   github: optionalUrl,
   demo: optionalUrl,
   image: optionalStr,
+  logoUrl: optionalStr,
   featured: z.boolean().default(false),
   order: z.number().int().default(0),
   published: z.boolean().default(true),
@@ -43,6 +44,7 @@ const expSchema = z.object({
   endDate: optionalStr,
   description: z.string().trim().min(1).max(6000),
   tech: z.array(z.string().trim().min(1)).max(30).default([]),
+  logoUrl: optionalStr,
   order: z.number().int().default(0),
 })
 
@@ -59,6 +61,7 @@ const certSchema = z.object({
   issuedDate: z.string().trim().min(1).max(60),
   credentialId: optionalStr,
   credentialUrl: optionalUrl,
+  logoUrl: optionalStr,
   category: z.string().trim().min(1).max(60).default('Certification'),
   order: z.number().int().default(0),
 })
@@ -70,6 +73,7 @@ const educationSchema = z.object({
   startDate: z.string().trim().min(1).max(60),
   endDate: optionalStr,
   details: optionalStr,
+  logoUrl: optionalStr,
   order: z.number().int().default(0),
 })
 
@@ -441,9 +445,167 @@ router.delete('/brand-logo', async (_req: Request, res: Response) => {
   }
 })
 
+// ── WordPress-Style Media Library ─────────────────────────────────────────────
+
+const MEDIA_ALLOWED_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/svg+xml',
+  'image/gif',
+  'image/x-icon',
+  'image/vnd.microsoft.icon',
+  'application/pdf',
+])
+
+const mediaLibraryUploadSchema = z.object({
+  dataBase64: z.string().min(16),
+  contentType: z.string().trim().min(3).max(80),
+  filename: z.string().trim().min(1).max(180),
+  alt: z.string().trim().max(240).optional().default(''),
+  folder: z.enum(['logos', 'photos', 'documents', 'general']).optional().default('general'),
+})
+
+const mediaLibraryUpdateSchema = z.object({
+  filename: z.string().trim().min(1).max(180).optional(),
+  alt: z.string().trim().max(240).optional(),
+  folder: z.enum(['logos', 'photos', 'documents', 'general']).optional(),
+})
+
+function sanitizeSvgBuffer(buffer: Buffer): Buffer | null {
+  const svgText = buffer.toString('utf8')
+  if (!svgText.toLowerCase().includes('<svg')) return null
+  const sanitized = svgText
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/javascript:/gi, '')
+  return Buffer.from(sanitized, 'utf8')
+}
+
+router.get('/media', async (req: Request, res: Response) => {
+  const doc = await store.getCms()
+  const folder = typeof req.query.folder === 'string' ? req.query.folder : ''
+  const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : ''
+  let list = [...(doc.media || [])].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  )
+  if (folder && folder !== 'all') {
+    list = list.filter((m) => m.folder === folder)
+  }
+  if (q) {
+    list = list.filter(
+      (m) => m.filename.toLowerCase().includes(q) || (m.alt || '').toLowerCase().includes(q)
+    )
+  }
+  res.json(list)
+})
+
+router.post('/media', async (req: Request, res: Response) => {
+  const parsed = mediaLibraryUploadSchema.safeParse(req.body)
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Invalid media upload payload' })
+  }
+  const { dataBase64, contentType, filename, alt, folder } = parsed.data
+  if (!MEDIA_ALLOWED_TYPES.has(contentType)) {
+    return res.status(400).json({
+      error: 'Unsupported file type. Allowed: PNG, SVG, WebP, JPG, GIF, ICO, or PDF.',
+    })
+  }
+  try {
+    const cleaned = dataBase64.replace(/^data:[^;]+;base64,/, '')
+    let buffer: Buffer = Buffer.from(cleaned, 'base64')
+    if (buffer.length > 5 * 1024 * 1024) {
+      return res.status(413).json({ error: 'File must be under 5 MB' })
+    }
+    if (contentType === 'application/pdf' && buffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
+      return res.status(400).json({ error: 'File does not appear to be a valid PDF' })
+    }
+    if (contentType === 'image/svg+xml') {
+      const safeBuf = sanitizeSvgBuffer(buffer)
+      if (!safeBuf) return res.status(400).json({ error: 'File does not appear to be a valid SVG' })
+      buffer = safeBuf
+    }
+
+    const id = newId('med')
+    const safeFilename = filename.replace(/[/\\<>:"|?*\0]+/g, '_').slice(0, 160)
+    await store.saveMediaAsset(id, buffer, contentType)
+
+    const record = {
+      id,
+      filename: safeFilename,
+      alt: alt || safeFilename.replace(/\.[^.]+$/, ''),
+      folder,
+      contentType,
+      size: buffer.length,
+      url: `https://api.sagarkandel.com/content/media/${id}`,
+      createdAt: new Date().toISOString(),
+    }
+
+    const doc = await store.getCms()
+    doc.media = [record, ...(doc.media || [])]
+    await store.saveCms(doc)
+    res.status(201).json(record)
+  } catch (err) {
+    console.error('Media library upload error:', err)
+    res.status(500).json({ error: 'Failed to upload media asset' })
+  }
+})
+
+router.patch('/media/:id', async (req: Request, res: Response) => {
+  const parsed = mediaLibraryUpdateSchema.safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'Invalid media metadata' })
+  const doc = await store.getCms()
+  const idx = (doc.media || []).findIndex((m) => m.id === req.params.id)
+  if (idx === -1) return res.status(404).json({ error: 'Media item not found' })
+  doc.media[idx] = {
+    ...doc.media[idx],
+    ...(parsed.data.filename !== undefined ? { filename: parsed.data.filename } : {}),
+    ...(parsed.data.alt !== undefined ? { alt: parsed.data.alt } : {}),
+    ...(parsed.data.folder !== undefined ? { folder: parsed.data.folder } : {}),
+  }
+  await store.saveCms(doc)
+  res.json(doc.media[idx])
+})
+
+router.delete('/media/:id', async (req: Request, res: Response) => {
+  const doc = await store.getCms()
+  const existing = (doc.media || []).find((m) => m.id === req.params.id)
+  if (!existing) return res.status(404).json({ error: 'Media item not found' })
+  doc.media = doc.media.filter((m) => m.id !== req.params.id)
+  await store.saveCms(doc)
+  await store.deleteMediaAsset(existing.id)
+  res.json({ ok: true })
+})
+
 // ── Public Read-Only Content Router ───────────────────────────────────────────
 
 const publicRouter = Router()
+
+publicRouter.get('/media/:id', async (req, res) => {
+  const id = req.params.id
+  if (!/^med_[a-f0-9]+$/i.test(id)) {
+    return res.status(400).json({ error: 'Invalid media ID' })
+  }
+  try {
+    const doc = await store.getCms()
+    const meta = (doc.media || []).find((m) => m.id === id)
+    if (!meta) return res.status(404).json({ error: 'Media not found' })
+    const binary = await store.getMediaAsset(id)
+    if (!binary) return res.status(404).json({ error: 'Media binary not found' })
+    res.setHeader('Content-Type', meta.contentType || binary.contentType)
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    if (meta.contentType === 'image/svg+xml') {
+      res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox")
+    } else if (meta.contentType === 'application/pdf') {
+      res.setHeader('Content-Disposition', `inline; filename="${meta.filename.replace(/"/g, '')}"`)
+    }
+    res.send(binary.buffer)
+  } catch {
+    res.status(500).json({ error: 'Failed to load media asset' })
+  }
+})
 
 publicRouter.get('/resume.pdf', async (_req, res) => {
   try {

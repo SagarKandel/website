@@ -46,7 +46,7 @@ export default function CredentialsSection() {
                   <Reveal key={cert.id} delay={i * 0.04} className="min-w-0">
                     <div className="infra-panel-hover overflow-hidden rounded-3xl p-5 sm:p-6">
                       <div className="flex min-w-0 items-start gap-4">
-                        <BrandLogo name={cert.issuer} hint={cert.name} size="md" />
+                        <BrandLogo name={cert.issuer} hint={cert.name} logoUrl={cert.logoUrl} size="md" />
 
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-start justify-between gap-2">
@@ -130,7 +130,7 @@ export default function CredentialsSection() {
                       />
                       <div className="infra-panel-hover rounded-3xl p-5 sm:p-6">
                         <div className="flex min-w-0 items-start gap-3.5">
-                          <BrandLogo name={edu.institution} size="md" />
+                          <BrandLogo name={edu.institution} logoUrl={edu.logoUrl} size="md" />
                           <div className="min-w-0 flex-1">
                             <p className="font-mono text-xs font-medium text-accent">
                               {edu.startDate} — {edu.endDate || 'Present'}

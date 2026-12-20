@@ -1,9 +1,10 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { FileText, Image as ImageIcon, RotateCcw, Save, Sparkles, Upload } from 'lucide-react'
-import { DEFAULT_SETTINGS } from '@/lib/content'
+import { FileText, FolderOpen, Image as ImageIcon, RotateCcw, Save, Sparkles, Upload } from 'lucide-react'
+import { DEFAULT_SETTINGS, type MediaAssetItem } from '@/lib/content'
 import { FormField } from './CmsForms'
+import { MediaPickerModal, type MediaFolder } from './MediaLibrary'
 
 const ACCENTS = [
   { id: 'blue', label: 'Apple Blue', swatch: '#0071E3' },
@@ -26,17 +27,23 @@ const SECTION_TOGGLES: { key: keyof typeof DEFAULT_SETTINGS; label: string }[] =
 
 export function SettingsEditor({
   settings,
+  mediaItems,
   onChange,
   onSave,
   onUploadMedia,
+  onUploadToMedia,
+  onAssignSetting,
   onResetBrandLogo,
   saving,
   savedNotice,
 }: {
   settings: Record<string, string>
+  mediaItems: MediaAssetItem[]
   onChange: (key: string, value: string) => void
   onSave: () => void
   onUploadMedia: (type: 'resume-pdf' | 'avatar' | 'brand-logo', file: File) => Promise<void>
+  onUploadToMedia: (files: FileList | File[], folder: MediaFolder) => Promise<MediaAssetItem[]>
+  onAssignSetting: (key: 'brand_logo_url' | 'profile_photo_url' | 'resume_url', url: string) => Promise<void>
   onResetBrandLogo: () => Promise<void>
   saving: boolean
   savedNotice: boolean
@@ -47,6 +54,7 @@ export function SettingsEditor({
   const brandInputRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState<'resume-pdf' | 'avatar' | 'brand-logo' | null>(null)
   const [resettingBrand, setResettingBrand] = useState(false)
+  const [pickerTarget, setPickerTarget] = useState<'brand_logo_url' | 'profile_photo_url' | 'resume_url' | null>(null)
 
   const handleUpload = async (type: 'resume-pdf' | 'avatar' | 'brand-logo', file?: File) => {
     if (!file) return
@@ -125,15 +133,22 @@ export function SettingsEditor({
                   ? 'Custom icon active (Nav, Footer & Favicon)'
                   : 'PNG, SVG, WebP or ICO · Nav, Footer & Favicon'}
               </p>
-              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   disabled={uploading === 'brand-logo'}
                   onClick={() => brandInputRef.current?.click()}
-                  className="btn-secondary px-3 py-1.5 text-xs"
+                  className="btn-secondary px-2.5 py-1.5 text-xs"
                 >
-                  <Sparkles size={13} />
-                  {uploading === 'brand-logo' ? 'Uploading…' : 'Upload Brand Logo'}
+                  <Sparkles size={12} />
+                  {uploading === 'brand-logo' ? 'Uploading…' : 'Upload'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPickerTarget('brand_logo_url')}
+                  className="btn-secondary px-2.5 py-1.5 text-xs"
+                >
+                  <FolderOpen size={12} /> Library
                 </button>
                 {val('brand_logo_url') && (
                   <button
@@ -172,15 +187,24 @@ export function SettingsEditor({
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-ink">Professional Photo</p>
               <p className="truncate text-xs text-muted">{val('profile_photo_url') || '/sagar-profile.jpg'}</p>
-              <button
-                type="button"
-                disabled={uploading === 'avatar'}
-                onClick={() => photoInputRef.current?.click()}
-                className="btn-secondary mt-2.5 px-3 py-1.5 text-xs"
-              >
-                <ImageIcon size={13} />
-                {uploading === 'avatar' ? 'Uploading…' : 'Upload New Photo'}
-              </button>
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={uploading === 'avatar'}
+                  onClick={() => photoInputRef.current?.click()}
+                  className="btn-secondary px-2.5 py-1.5 text-xs"
+                >
+                  <ImageIcon size={12} />
+                  {uploading === 'avatar' ? 'Uploading…' : 'Upload'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPickerTarget('profile_photo_url')}
+                  className="btn-secondary px-2.5 py-1.5 text-xs"
+                >
+                  <FolderOpen size={12} /> Library
+                </button>
+              </div>
               <input
                 ref={photoInputRef}
                 type="file"
@@ -202,15 +226,24 @@ export function SettingsEditor({
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-ink">Latest Résumé PDF</p>
               <p className="truncate text-xs text-muted">{val('resume_url') || '/Sagar_Kandel_Resume.pdf'}</p>
-              <button
-                type="button"
-                disabled={uploading === 'resume-pdf'}
-                onClick={() => pdfInputRef.current?.click()}
-                className="btn-secondary mt-2.5 px-3 py-1.5 text-xs"
-              >
-                <Upload size={13} />
-                {uploading === 'resume-pdf' ? 'Uploading…' : 'Upload New Résumé PDF'}
-              </button>
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={uploading === 'resume-pdf'}
+                  onClick={() => pdfInputRef.current?.click()}
+                  className="btn-secondary px-2.5 py-1.5 text-xs"
+                >
+                  <Upload size={12} />
+                  {uploading === 'resume-pdf' ? 'Uploading…' : 'Upload PDF'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPickerTarget('resume_url')}
+                  className="btn-secondary px-2.5 py-1.5 text-xs"
+                >
+                  <FolderOpen size={12} /> Library
+                </button>
+              </div>
               <input
                 ref={pdfInputRef}
                 type="file"
@@ -225,6 +258,33 @@ export function SettingsEditor({
           </div>
         </div>
       </div>
+
+      <MediaPickerModal
+        open={Boolean(pickerTarget)}
+        title={
+          pickerTarget === 'brand_logo_url'
+            ? 'Select Personal Brand Icon'
+            : pickerTarget === 'profile_photo_url'
+              ? 'Select Professional Photo'
+              : 'Select Résumé PDF'
+        }
+        acceptType={pickerTarget === 'resume_url' ? 'pdf' : 'image'}
+        defaultFolder={
+          pickerTarget === 'brand_logo_url'
+            ? 'logos'
+            : pickerTarget === 'profile_photo_url'
+              ? 'photos'
+              : 'documents'
+        }
+        items={mediaItems}
+        onUpload={onUploadToMedia}
+        onSelect={(asset) => {
+          if (pickerTarget) {
+            onAssignSetting(pickerTarget, asset.url)
+          }
+        }}
+        onClose={() => setPickerTarget(null)}
+      />
 
       {/* Appearance & Section Visibility */}
       <div className="infra-panel rounded-2xl p-6 space-y-6">

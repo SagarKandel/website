@@ -5,9 +5,13 @@ import type {
   CertificationItem,
   EducationItem,
   ExperienceItem,
+  MediaAssetItem,
   ProjectItem,
   SkillItem,
 } from '@/lib/content'
+import { LogoPickerField, type MediaFolder } from './MediaLibrary'
+
+type MediaUploadFn = (files: FileList | File[], folder: MediaFolder) => Promise<MediaAssetItem[]>
 
 export function FormField({
   label,
@@ -52,10 +56,14 @@ export function FormField({
 
 export function ExperienceForm({
   initial,
+  mediaItems = [],
+  onUploadToMedia,
   onSave,
   onCancel,
 }: {
   initial?: Partial<ExperienceItem>
+  mediaItems?: MediaAssetItem[]
+  onUploadToMedia: MediaUploadFn
   onSave: (data: any) => void
   onCancel: () => void
 }) {
@@ -67,15 +75,24 @@ export function ExperienceForm({
     endDate: initial?.endDate || '',
     description: initial?.description || '',
     tech: (initial?.tech || []).join(', '),
+    logoUrl: initial?.logoUrl || '',
     order: initial?.order ?? 0,
   })
 
   return (
-    <div className="infra-panel space-y-4 rounded-lg p-6">
+    <div className="infra-panel space-y-4 rounded-2xl p-6">
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Company" value={form.company} onChange={(v) => setForm({ ...form, company: v })} />
         <FormField label="Role / Title" value={form.role} onChange={(v) => setForm({ ...form, role: v })} />
       </div>
+      <LogoPickerField
+        label="Company Logo"
+        previewName={form.company || 'Company'}
+        value={form.logoUrl}
+        onChange={(url) => setForm({ ...form, logoUrl: url })}
+        mediaItems={mediaItems}
+        onUploadToMedia={onUploadToMedia}
+      />
       <div className="grid gap-4 sm:grid-cols-4">
         <FormField label="Location" value={form.location} onChange={(v) => setForm({ ...form, location: v })} />
         <FormField label="Start Date (e.g. Dec 2023)" value={form.startDate} onChange={(v) => setForm({ ...form, startDate: v })} />
@@ -103,6 +120,7 @@ export function ExperienceForm({
               ...form,
               endDate: form.endDate.trim() || null,
               location: form.location.trim() || null,
+              logoUrl: form.logoUrl.trim() || null,
               tech: form.tech
                 .split(',')
                 .map((t) => t.trim())
@@ -123,10 +141,14 @@ export function ExperienceForm({
 
 export function ProjectForm({
   initial,
+  mediaItems = [],
+  onUploadToMedia,
   onSave,
   onCancel,
 }: {
   initial?: Partial<ProjectItem>
+  mediaItems?: MediaAssetItem[]
+  onUploadToMedia: MediaUploadFn
   onSave: (data: any) => void
   onCancel: () => void
 }) {
@@ -139,19 +161,29 @@ export function ProjectForm({
     tech: (initial?.tech || []).join(', '),
     github: initial?.github || '',
     demo: initial?.demo || '',
+    logoUrl: initial?.logoUrl || '',
     featured: initial?.featured ?? false,
     published: initial?.published ?? true,
     order: initial?.order ?? 0,
   })
 
   return (
-    <div className="infra-panel space-y-4 rounded-lg p-6">
+    <div className="infra-panel space-y-4 rounded-2xl p-6">
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="sm:col-span-2">
           <FormField label="Project Title" value={form.title} onChange={(v) => setForm({ ...form, title: v })} />
         </div>
         <FormField label="Category" value={form.category} onChange={(v) => setForm({ ...form, category: v })} />
       </div>
+      <LogoPickerField
+        label="Project / Platform Logo"
+        previewName={form.category || form.title || 'Project'}
+        previewHint={`${form.title} ${form.tech}`}
+        value={form.logoUrl}
+        onChange={(url) => setForm({ ...form, logoUrl: url })}
+        mediaItems={mediaItems}
+        onUploadToMedia={onUploadToMedia}
+      />
       <FormField label="Short Summary" value={form.description} onChange={(v) => setForm({ ...form, description: v })} textarea rows={2} />
       <FormField label="Detailed Architecture Notes" value={form.longDesc} onChange={(v) => setForm({ ...form, longDesc: v })} textarea rows={4} />
       <div className="grid gap-4 sm:grid-cols-2">
@@ -189,6 +221,7 @@ export function ProjectForm({
           onClick={() =>
             onSave({
               ...form,
+              logoUrl: form.logoUrl.trim() || null,
               tech: form.tech
                 .split(',')
                 .map((t) => t.trim())
@@ -224,7 +257,7 @@ export function SkillForm({
   })
 
   return (
-    <div className="infra-panel space-y-4 rounded-lg p-6">
+    <div className="infra-panel space-y-4 rounded-2xl p-6">
       <div className="grid gap-4 sm:grid-cols-3">
         <FormField label="Skill Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
         <FormField label="Category" value={form.category} onChange={(v) => setForm({ ...form, category: v })} />
@@ -244,10 +277,14 @@ export function SkillForm({
 
 export function CertificationForm({
   initial,
+  mediaItems = [],
+  onUploadToMedia,
   onSave,
   onCancel,
 }: {
   initial?: Partial<CertificationItem>
+  mediaItems?: MediaAssetItem[]
+  onUploadToMedia: MediaUploadFn
   onSave: (data: any) => void
   onCancel: () => void
 }) {
@@ -257,16 +294,26 @@ export function CertificationForm({
     issuedDate: initial?.issuedDate || '',
     credentialId: initial?.credentialId || '',
     credentialUrl: initial?.credentialUrl || '',
+    logoUrl: initial?.logoUrl || '',
     category: initial?.category || 'Certification',
     order: initial?.order ?? 0,
   })
 
   return (
-    <div className="infra-panel space-y-4 rounded-lg p-6">
+    <div className="infra-panel space-y-4 rounded-2xl p-6">
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Certification / Honor Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
         <FormField label="Issuing Organization" value={form.issuer} onChange={(v) => setForm({ ...form, issuer: v })} />
       </div>
+      <LogoPickerField
+        label="Issuer / Certification Badge Logo"
+        previewName={form.issuer || form.name || 'Certification'}
+        previewHint={form.name}
+        value={form.logoUrl}
+        onChange={(url) => setForm({ ...form, logoUrl: url })}
+        mediaItems={mediaItems}
+        onUploadToMedia={onUploadToMedia}
+      />
       <div className="grid gap-4 sm:grid-cols-3">
         <FormField label="Issued Date (e.g. Sep 2022)" value={form.issuedDate} onChange={(v) => setForm({ ...form, issuedDate: v })} />
         <div>
@@ -288,7 +335,11 @@ export function CertificationForm({
         <FormField label="Verification URL (optional)" value={form.credentialUrl} onChange={(v) => setForm({ ...form, credentialUrl: v })} />
       </div>
       <div className="flex gap-3 pt-2">
-        <button type="button" onClick={() => onSave(form)} className="btn-primary text-xs">
+        <button
+          type="button"
+          onClick={() => onSave({ ...form, logoUrl: form.logoUrl.trim() || null })}
+          className="btn-primary text-xs"
+        >
           Save Credential
         </button>
         <button type="button" onClick={onCancel} className="btn-secondary text-xs">
@@ -301,10 +352,14 @@ export function CertificationForm({
 
 export function EducationForm({
   initial,
+  mediaItems = [],
+  onUploadToMedia,
   onSave,
   onCancel,
 }: {
   initial?: Partial<EducationItem>
+  mediaItems?: MediaAssetItem[]
+  onUploadToMedia: MediaUploadFn
   onSave: (data: any) => void
   onCancel: () => void
 }) {
@@ -315,15 +370,24 @@ export function EducationForm({
     startDate: initial?.startDate || '',
     endDate: initial?.endDate || '',
     details: initial?.details || '',
+    logoUrl: initial?.logoUrl || '',
     order: initial?.order ?? 0,
   })
 
   return (
-    <div className="infra-panel space-y-4 rounded-lg p-6">
+    <div className="infra-panel space-y-4 rounded-2xl p-6">
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Institution" value={form.institution} onChange={(v) => setForm({ ...form, institution: v })} />
         <FormField label="Degree / Program" value={form.degree} onChange={(v) => setForm({ ...form, degree: v })} />
       </div>
+      <LogoPickerField
+        label="Institution Logo"
+        previewName={form.institution || 'Institution'}
+        value={form.logoUrl}
+        onChange={(url) => setForm({ ...form, logoUrl: url })}
+        mediaItems={mediaItems}
+        onUploadToMedia={onUploadToMedia}
+      />
       <div className="grid gap-4 sm:grid-cols-4">
         <FormField label="Location" value={form.location} onChange={(v) => setForm({ ...form, location: v })} />
         <FormField label="Start Date" value={form.startDate} onChange={(v) => setForm({ ...form, startDate: v })} />
@@ -332,7 +396,11 @@ export function EducationForm({
       </div>
       <FormField label="Details / Highlights" value={form.details} onChange={(v) => setForm({ ...form, details: v })} textarea rows={3} />
       <div className="flex gap-3 pt-2">
-        <button type="button" onClick={() => onSave(form)} className="btn-primary text-xs">
+        <button
+          type="button"
+          onClick={() => onSave({ ...form, logoUrl: form.logoUrl.trim() || null })}
+          className="btn-primary text-xs"
+        >
           Save Education
         </button>
         <button type="button" onClick={onCancel} className="btn-secondary text-xs">

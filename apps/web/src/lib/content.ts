@@ -23,6 +23,7 @@ export interface ExperienceItem {
   endDate?: string | null
   description: string
   tech: string[]
+  logoUrl?: string | null
   order: number
 }
 
@@ -44,6 +45,7 @@ export interface ProjectItem {
   tech: string[]
   github?: string | null
   demo?: string | null
+  logoUrl?: string | null
   featured: boolean
   published: boolean
   order: number
@@ -56,6 +58,7 @@ export interface CertificationItem {
   issuedDate: string
   credentialId?: string | null
   credentialUrl?: string | null
+  logoUrl?: string | null
   category: string
   order: number
 }
@@ -68,7 +71,19 @@ export interface EducationItem {
   startDate: string
   endDate?: string | null
   details?: string | null
+  logoUrl?: string | null
   order: number
+}
+
+export interface MediaAssetItem {
+  id: string
+  filename: string
+  alt: string
+  folder: 'logos' | 'photos' | 'documents' | 'general'
+  contentType: string
+  size: number
+  url: string
+  createdAt: string
 }
 
 // ── Latest 2026 Master Resume Defaults ────────────────────────────────────────

@@ -1,7 +1,7 @@
 import crypto from 'crypto'
 import fs from 'fs/promises'
 import path from 'path'
-import { get, put, BlobNotFoundError } from '@vercel/blob'
+import { del, get, put, BlobNotFoundError } from '@vercel/blob'
 import { env } from '../config/env'
 import {
   DEFAULT_CERTIFICATIONS,
@@ -31,6 +31,7 @@ export interface ExperienceRecord {
   endDate: string | null
   description: string
   tech: string[]
+  logoUrl?: string | null
   order: number
   createdAt: string
   updatedAt: string
@@ -57,6 +58,7 @@ export interface ProjectRecord {
   github: string | null
   demo: string | null
   image: string | null
+  logoUrl?: string | null
   featured: boolean
   order: number
   published: boolean
@@ -71,6 +73,7 @@ export interface CertificationRecord {
   issuedDate: string
   credentialId: string | null
   credentialUrl: string | null
+  logoUrl?: string | null
   category: string
   order: number
   createdAt: string
@@ -85,9 +88,21 @@ export interface EducationRecord {
   startDate: string
   endDate: string | null
   details: string | null
+  logoUrl?: string | null
   order: number
   createdAt: string
   updatedAt: string
+}
+
+export interface MediaAssetRecord {
+  id: string
+  filename: string
+  alt: string
+  folder: 'logos' | 'photos' | 'documents' | 'general'
+  contentType: string
+  size: number
+  url: string
+  createdAt: string
 }
 
 export interface LeadRecord {
@@ -141,6 +156,7 @@ export interface CmsDocument {
   projects: ProjectRecord[]
   certifications: CertificationRecord[]
   education: EducationRecord[]
+  media: MediaAssetRecord[]
 }
 
 export interface AuthDocument {
@@ -248,6 +264,22 @@ async function writeBinary(blobPath: string, data: Buffer, contentType: string):
   const fullPath = path.join(localDir, blobPath)
   await fs.mkdir(path.dirname(fullPath), { recursive: true })
   await fs.writeFile(fullPath, data)
+}
+
+async function deleteBinary(blobPath: string): Promise<void> {
+  if (useVercelBlob) {
+    try {
+      await del(blobPath)
+    } catch {
+      // Ignore already-deleted blob errors
+    }
+    return
+  }
+  try {
+    await fs.unlink(path.join(localDir, blobPath))
+  } catch (err: any) {
+    if (err?.code !== 'ENOENT') throw err
+  }
 }
 
 async function readRaw(blobPath: string): Promise<string | null> {
@@ -361,6 +393,7 @@ export function buildDefaultCms(): CmsDocument {
       createdAt: now,
       updatedAt: now,
     })),
+    media: [],
   }
 }
 
@@ -389,6 +422,18 @@ export const store = {
     await writeBinary(blobPath, data, contentType)
   },
 
+  async getMediaAsset(id: string) {
+    return readBinary(`media/library/${id}`)
+  },
+
+  async saveMediaAsset(id: string, data: Buffer, contentType: string) {
+    await writeBinary(`media/library/${id}`, data, contentType)
+  },
+
+  async deleteMediaAsset(id: string) {
+    await deleteBinary(`media/library/${id}`)
+  },
+
   async ping(): Promise<boolean> {
     await readRaw('db/cms.json')
     return true
@@ -410,6 +455,7 @@ export const store = {
       projects: Array.isArray(doc.projects) ? doc.projects : defaults.projects,
       certifications: Array.isArray(doc.certifications) ? doc.certifications : defaults.certifications,
       education: Array.isArray(doc.education) ? doc.education : defaults.education,
+      media: Array.isArray(doc.media) ? doc.media : [],
     }
   },
 
@@ -431,6 +477,7 @@ export const store = {
       projects: existing.projects.length ? existing.projects : defaults.projects,
       certifications: existing.certifications.length ? existing.certifications : defaults.certifications,
       education: existing.education.length ? existing.education : defaults.education,
+      media: Array.isArray(existing.media) ? existing.media : [],
     }
     await this.saveCms(merged)
     return merged
