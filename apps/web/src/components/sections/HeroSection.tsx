@@ -28,7 +28,7 @@ export default function HeroSection() {
     { value: s.hero_stat4_value, label: s.hero_stat4_label, href: '#credentials' },
   ]
 
-  const photoSrc = s.profile_photo_url?.trim() || '/sagar-profile.jpg'
+  const photoSrc = s.profile_photo_url?.trim() || '/images/sagar-profile-800.webp'
   const hoverTags = (s.hero_hover_tags || '')
     .split(/[·,|]/)
     .map((t) => t.trim())
@@ -178,18 +178,46 @@ export default function HeroSection() {
               className="infra-panel group cursor-pointer overflow-hidden rounded-[28px] p-3 transition-shadow duration-500 hover:shadow-[0_24px_60px_rgba(0,0,0,0.11)]"
             >
               <div className="relative aspect-[4/4.35] overflow-hidden rounded-[20px] bg-surface">
-                {/* Zooming Portrait */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <motion.img
-                  src={photoSrc}
-                  alt={`${s.hero_name} — ${s.hero_role}`}
-                  animate={{
-                    scale: portraitActive ? 1.09 : 1,
-                    filter: portraitActive ? 'brightness(0.84) saturate(1.06)' : 'brightness(1) saturate(1)',
-                  }}
-                  transition={{ duration: 0.55, ease }}
-                  className="h-full w-full object-cover object-top"
-                />
+                {/* Responsive LCP Portrait (AVIF + WebP 400w/800w, explicit dimensions, high fetch priority) */}
+                {photoSrc === '/images/sagar-profile-800.webp' ? (
+                  <picture className="block h-full w-full">
+                    <source
+                      type="image/avif"
+                      srcSet="/images/sagar-profile-400.avif 400w, /images/sagar-profile-800.avif 800w"
+                      sizes="(max-width: 1024px) 364px, 390px"
+                    />
+                    <source
+                      type="image/webp"
+                      srcSet="/images/sagar-profile-400.webp 400w, /images/sagar-profile-800.webp 800w"
+                      sizes="(max-width: 1024px) 364px, 390px"
+                    />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/images/sagar-profile-400.webp"
+                      alt={`${s.hero_name} — ${s.hero_role} portrait`}
+                      width={400}
+                      height={533}
+                      fetchPriority="high"
+                      decoding="async"
+                      className={`h-full w-full object-cover object-top transition-transform duration-500 ${
+                        portraitActive ? 'scale-[1.06] brightness-90' : 'scale-100'
+                      }`}
+                    />
+                  </picture>
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={photoSrc}
+                    alt={`${s.hero_name} — ${s.hero_role} portrait`}
+                    width={400}
+                    height={533}
+                    fetchPriority="high"
+                    decoding="async"
+                    className={`h-full w-full object-cover object-top transition-transform duration-500 ${
+                      portraitActive ? 'scale-[1.06] brightness-90' : 'scale-100'
+                    }`}
+                  />
+                )}
 
                 {/* Subtle top-right prompt pill when idle */}
                 <motion.div
@@ -198,7 +226,7 @@ export default function HeroSection() {
                   className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/80 px-3 py-1 text-[11px] font-medium text-ink shadow-sm backdrop-blur-md"
                 >
                   <Sparkles size={11} className="text-accent" />
-                  <span>Hover to know me</span>
+                  <span>Tap or hover for bio</span>
                 </motion.div>
 
                 {/* Frosted-Glass Detailed About-Me Drawer on Hover / Tap */}
@@ -213,7 +241,7 @@ export default function HeroSection() {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-accent">
-                          Meet {s.hero_name.split(' ')[0]}
+                          Meet {(s.hero_name || 'Sagar').split(' ')[0]}
                         </p>
                         <a
                           href="#profile"

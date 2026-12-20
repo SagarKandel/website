@@ -1,43 +1,38 @@
 'use client'
 
-import { useEffect } from 'react'
-import Lenis from 'lenis'
-import { motion, useScroll, useSpring } from 'framer-motion'
+import { useEffect, useState } from 'react'
 
 export default function SmoothScroll() {
-  const { scrollYProgress } = useScroll()
-  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30 })
+  const [progress, setProgress] = useState(0)
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
-    const lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 1 })
-    let frame = requestAnimationFrame(function raf(t) {
-      lenis.raf(t)
-      frame = requestAnimationFrame(raf)
-    })
-
-    const onClick = (e: MouseEvent) => {
-      const a = (e.target as HTMLElement).closest('a[href^="#"]') as HTMLAnchorElement | null
-      if (!a) return
-      const hash = a.getAttribute('href')!
-      e.preventDefault()
-      lenis.scrollTo(hash === '#' ? 0 : hash, { offset: -64, duration: 1.4 })
+    let ticking = false
+    const update = () => {
+      const doc = document.documentElement
+      const max = doc.scrollHeight - window.innerHeight
+      setProgress(max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0)
+      ticking = false
     }
-    document.addEventListener('click', onClick)
 
-    return () => {
-      cancelAnimationFrame(frame)
-      document.removeEventListener('click', onClick)
-      lenis.destroy()
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true
+        window.requestAnimationFrame(update)
+      }
     }
+
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
   return (
-    <motion.div
-      aria-hidden
-      className="fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-accent"
-      style={{ scaleX: progress }}
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[2px] origin-left bg-accent transition-transform duration-75"
+      style={{ transform: `scaleX(${progress})` }}
     />
   )
 }

@@ -17,7 +17,16 @@ export default function Footer() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={s.brand_logo_url}
+                srcSet={
+                  s.brand_logo_url === '/images/brand-logo-64.webp'
+                    ? '/images/brand-logo-64.webp 1x, /images/brand-logo-128.webp 2x'
+                    : undefined
+                }
                 alt={`${s.hero_name} brand logo`}
+                width={28}
+                height={28}
+                loading="lazy"
+                decoding="async"
                 className="h-full w-full object-contain"
               />
             </span>
