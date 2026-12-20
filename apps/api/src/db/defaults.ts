@@ -15,6 +15,7 @@ export const DEFAULT_SITE_SETTINGS: Record<string, string> = {
   hero_primary_cta: 'View Résumé',
   hero_secondary_cta: 'Get in touch',
   profile_photo_url: '/sagar-profile.jpg',
+  brand_logo_url: '',
   resume_url: '/Sagar_Kandel_Resume.pdf',
 
   // Key Metrics Strip

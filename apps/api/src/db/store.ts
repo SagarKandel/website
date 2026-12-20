@@ -369,13 +369,23 @@ export function buildDefaultCms(): CmsDocument {
 export const store = {
   driver: useVercelBlob ? 'vercel-blob-private' : 'local-file',
 
-  async getMedia(key: 'resume-pdf' | 'avatar') {
-    const blobPath = key === 'resume-pdf' ? 'media/resume.pdf' : 'media/avatar'
+  async getMedia(key: 'resume-pdf' | 'avatar' | 'brand-logo') {
+    const blobPath =
+      key === 'resume-pdf'
+        ? 'media/resume.pdf'
+        : key === 'brand-logo'
+          ? 'media/brand-logo'
+          : 'media/avatar'
     return readBinary(blobPath)
   },
 
-  async saveMedia(key: 'resume-pdf' | 'avatar', data: Buffer, contentType: string) {
-    const blobPath = key === 'resume-pdf' ? 'media/resume.pdf' : 'media/avatar'
+  async saveMedia(key: 'resume-pdf' | 'avatar' | 'brand-logo', data: Buffer, contentType: string) {
+    const blobPath =
+      key === 'resume-pdf'
+        ? 'media/resume.pdf'
+        : key === 'brand-logo'
+          ? 'media/brand-logo'
+          : 'media/avatar'
     await writeBinary(blobPath, data, contentType)
   },
 

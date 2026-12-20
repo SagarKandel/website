@@ -4,21 +4,8 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { ArrowUpRight, Check, Copy } from 'lucide-react'
 import { Reveal, SectionHead } from '@/components/ui/Reveal'
+import { BrandLogo } from '@/components/ui/BrandLogo'
 import { useSiteContent } from '@/lib/content'
-
-function issuerBadge(issuer: string): string {
-  const lower = issuer.toLowerCase()
-  if (lower.includes('amazon') || lower.includes('aws')) return 'AWS'
-  if (lower.includes('fortinet')) return 'FTNT'
-  if (lower.includes('australian computer society') || lower.includes('acs')) return 'ACS'
-  if (lower.includes('victoria university')) return 'VU'
-  return issuer
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join('')
-    .slice(0, 3)
-    .toUpperCase()
-}
 
 export default function CredentialsSection() {
   const { settings, certifications, education } = useSiteContent()
@@ -59,9 +46,7 @@ export default function CredentialsSection() {
                   <Reveal key={cert.id} delay={i * 0.04} className="min-w-0">
                     <div className="infra-panel-hover overflow-hidden rounded-3xl p-5 sm:p-6">
                       <div className="flex min-w-0 items-start gap-4">
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-accent/[0.09] font-mono text-xs font-semibold text-accent">
-                          {issuerBadge(cert.issuer)}
-                        </span>
+                        <BrandLogo name={cert.issuer} hint={cert.name} size="md" />
 
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-start justify-between gap-2">
@@ -144,23 +129,28 @@ export default function CredentialsSection() {
                         className="absolute -left-[19px] top-6 h-2.5 w-2.5 rounded-full border-2 border-accent bg-white"
                       />
                       <div className="infra-panel-hover rounded-3xl p-5 sm:p-6">
-                        <p className="font-mono text-xs font-medium text-accent">
-                          {edu.startDate} — {edu.endDate || 'Present'}
-                        </p>
-                        <h3 className="mt-2 font-display text-base font-semibold text-ink">
-                          {edu.degree}
-                        </h3>
-                        <p className="mt-1 text-sm font-medium text-ink-2">
-                          {edu.institution}
-                          {edu.location ? (
-                            <span className="font-normal text-muted"> · {edu.location}</span>
-                          ) : null}
-                        </p>
-                        {edu.details && (
-                          <p className="mt-2.5 text-xs leading-relaxed text-ink-2">
-                            {edu.details}
-                          </p>
-                        )}
+                        <div className="flex min-w-0 items-start gap-3.5">
+                          <BrandLogo name={edu.institution} size="md" />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-mono text-xs font-medium text-accent">
+                              {edu.startDate} — {edu.endDate || 'Present'}
+                            </p>
+                            <h3 className="mt-1.5 font-display text-base font-semibold text-ink">
+                              {edu.degree}
+                            </h3>
+                            <p className="mt-1 text-sm font-medium text-ink-2">
+                              {edu.institution}
+                              {edu.location ? (
+                                <span className="font-normal text-muted"> · {edu.location}</span>
+                              ) : null}
+                            </p>
+                            {edu.details && (
+                              <p className="mt-2.5 text-xs leading-relaxed text-ink-2">
+                                {edu.details}
+                              </p>
+                            )}
+                          </div>
+                        </div>
                       </div>
                     </Reveal>
                   ))}

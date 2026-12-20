@@ -442,7 +442,7 @@ export default function AdminPortal() {
     }
   }
 
-  const uploadMedia = async (type: 'resume-pdf' | 'avatar', file: File) => {
+  const uploadMedia = async (type: 'resume-pdf' | 'avatar' | 'brand-logo', file: File) => {
     if (!token || !apiBase) return
     const dataBase64 = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader()
@@ -451,20 +451,54 @@ export default function AdminPortal() {
       reader.readAsDataURL(file)
     })
 
+    const inferredType =
+      file.type ||
+      (file.name.toLowerCase().endsWith('.svg')
+        ? 'image/svg+xml'
+        : file.name.toLowerCase().endsWith('.ico')
+          ? 'image/x-icon'
+          : 'image/png')
+
     const res = await fetch(`${apiBase}/cms/${type}`, {
       method: 'POST',
       headers: authHeaders(token),
-      body: JSON.stringify({ dataBase64, contentType: file.type }),
+      body: JSON.stringify({ dataBase64, contentType: inferredType }),
     })
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
       toast.error(data.error || 'Upload failed')
       return
     }
-    const key = type === 'resume-pdf' ? 'resume_url' : 'profile_photo_url'
+    const key =
+      type === 'resume-pdf'
+        ? 'resume_url'
+        : type === 'brand-logo'
+          ? 'brand_logo_url'
+          : 'profile_photo_url'
     setSettings((prev) => ({ ...prev, [key]: data.url }))
     await refreshPublicContent()
-    toast.success(type === 'resume-pdf' ? 'New résumé PDF published' : 'Profile photo updated')
+    toast.success(
+      type === 'resume-pdf'
+        ? 'New résumé PDF published'
+        : type === 'brand-logo'
+          ? 'Personal brand icon published'
+          : 'Profile photo updated'
+    )
+  }
+
+  const resetBrandLogo = async () => {
+    if (!token || !apiBase) return
+    const res = await fetch(`${apiBase}/cms/brand-logo`, {
+      method: 'DELETE',
+      headers: authHeaders(token),
+    })
+    if (!res.ok) {
+      toast.error('Failed to reset brand icon')
+      return
+    }
+    setSettings((prev) => ({ ...prev, brand_logo_url: '' }))
+    await refreshPublicContent()
+    toast.success('Reverted to default brand icon')
   }
 
   const updateLead = async (id: string, patch: { status?: string; notes?: string }) => {
@@ -983,6 +1017,7 @@ export default function AdminPortal() {
               onChange={(k, v) => setSettings((prev) => ({ ...prev, [k]: v }))}
               onSave={saveSettings}
               onUploadMedia={uploadMedia}
+              onResetBrandLogo={resetBrandLogo}
               saving={settingsSaving}
               savedNotice={settingsSaved}
             />

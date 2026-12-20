@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Reveal, SectionHead } from '@/components/ui/Reveal'
+import { BrandLogo } from '@/components/ui/BrandLogo'
 import { useSiteContent } from '@/lib/content'
 
 const MONTHS: Record<string, number> = {
@@ -98,23 +99,28 @@ export default function ExperienceSection() {
                           )}
                         </div>
 
-                        <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                          <h3 className="display text-2xl font-semibold text-ink">
-                            {exp.role}
-                          </h3>
-                          {isCurrent && (
-                            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-ok">
-                              Current
-                            </span>
-                          )}
-                        </div>
+                        <div className="mt-4 flex items-start gap-3.5">
+                          <BrandLogo name={exp.company} size="lg" />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="display text-xl font-semibold text-ink sm:text-2xl">
+                                {exp.role}
+                              </h3>
+                              {isCurrent && (
+                                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-ok">
+                                  Current
+                                </span>
+                              )}
+                            </div>
 
-                        <p className="mt-1 font-display text-base font-semibold text-accent">
-                          {exp.company}
-                        </p>
-                        {exp.location && (
-                          <p className="mt-0.5 text-xs text-muted">{exp.location}</p>
-                        )}
+                            <p className="mt-1 font-display text-base font-semibold text-accent">
+                              {exp.company}
+                            </p>
+                            {exp.location && (
+                              <p className="mt-0.5 text-xs text-muted">{exp.location}</p>
+                            )}
+                          </div>
+                        </div>
 
                         {exp.tech.length > 0 && (
                           <div className="mt-5 flex flex-wrap gap-1.5">

@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { FileText, Image as ImageIcon, Save, Upload } from 'lucide-react'
+import { FileText, Image as ImageIcon, RotateCcw, Save, Sparkles, Upload } from 'lucide-react'
 import { DEFAULT_SETTINGS } from '@/lib/content'
 import { FormField } from './CmsForms'
 
@@ -29,28 +29,41 @@ export function SettingsEditor({
   onChange,
   onSave,
   onUploadMedia,
+  onResetBrandLogo,
   saving,
   savedNotice,
 }: {
   settings: Record<string, string>
   onChange: (key: string, value: string) => void
   onSave: () => void
-  onUploadMedia: (type: 'resume-pdf' | 'avatar', file: File) => Promise<void>
+  onUploadMedia: (type: 'resume-pdf' | 'avatar' | 'brand-logo', file: File) => Promise<void>
+  onResetBrandLogo: () => Promise<void>
   saving: boolean
   savedNotice: boolean
 }) {
   const val = (k: keyof typeof DEFAULT_SETTINGS) => settings[k] ?? DEFAULT_SETTINGS[k]
   const pdfInputRef = useRef<HTMLInputElement>(null)
   const photoInputRef = useRef<HTMLInputElement>(null)
-  const [uploading, setUploading] = useState<'resume-pdf' | 'avatar' | null>(null)
+  const brandInputRef = useRef<HTMLInputElement>(null)
+  const [uploading, setUploading] = useState<'resume-pdf' | 'avatar' | 'brand-logo' | null>(null)
+  const [resettingBrand, setResettingBrand] = useState(false)
 
-  const handleUpload = async (type: 'resume-pdf' | 'avatar', file?: File) => {
+  const handleUpload = async (type: 'resume-pdf' | 'avatar' | 'brand-logo', file?: File) => {
     if (!file) return
     setUploading(type)
     try {
       await onUploadMedia(type, file)
     } finally {
       setUploading(null)
+    }
+  }
+
+  const handleResetBrand = async () => {
+    setResettingBrand(true)
+    try {
+      await onResetBrandLogo()
+    } finally {
+      setResettingBrand(false)
     }
   }
 
@@ -82,13 +95,72 @@ export function SettingsEditor({
         </div>
       </div>
 
-      {/* Direct Media Uploads: Profile Photo & Latest Résumé PDF */}
+      {/* Direct Media Uploads: Personal Brand Logo, Profile Photo & Latest Résumé PDF */}
       <div className="infra-panel rounded-2xl p-6 space-y-5">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
-          Profile Photo & Résumé PDF
+          Brand Icon, Profile Photo & Résumé PDF
         </p>
 
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="grid gap-5 lg:grid-cols-3">
+          {/* Personal Brand Icon / Logo Upload */}
+          <div className="flex items-center gap-4 rounded-2xl bg-surface p-4">
+            {val('brand_logo_url') ? (
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-black/10 bg-white p-2 shadow-2xs">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={val('brand_logo_url')}
+                  alt="Personal brand icon preview"
+                  className="h-full w-full object-contain"
+                />
+              </span>
+            ) : (
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-ink font-display text-lg font-bold tracking-tight text-white">
+                SK
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-ink">Personal Brand Icon</p>
+              <p className="truncate text-xs text-muted">
+                {val('brand_logo_url')
+                  ? 'Custom icon active (Nav, Footer & Favicon)'
+                  : 'PNG, SVG, WebP or ICO · Nav, Footer & Favicon'}
+              </p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={uploading === 'brand-logo'}
+                  onClick={() => brandInputRef.current?.click()}
+                  className="btn-secondary px-3 py-1.5 text-xs"
+                >
+                  <Sparkles size={13} />
+                  {uploading === 'brand-logo' ? 'Uploading…' : 'Upload Brand Logo'}
+                </button>
+                {val('brand_logo_url') && (
+                  <button
+                    type="button"
+                    disabled={resettingBrand}
+                    onClick={handleResetBrand}
+                    title="Reset to default monogram"
+                    className="inline-flex items-center gap-1 rounded-full border border-black/10 bg-white px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:text-ink"
+                  >
+                    <RotateCcw size={12} />
+                    Reset
+                  </button>
+                )}
+              </div>
+              <input
+                ref={brandInputRef}
+                type="file"
+                accept="image/png,image/svg+xml,image/webp,image/jpeg,image/x-icon,.ico"
+                className="hidden"
+                onChange={(e) => {
+                  handleUpload('brand-logo', e.target.files?.[0])
+                  e.target.value = ''
+                }}
+              />
+            </div>
+          </div>
+
           {/* Portrait Photo Upload */}
           <div className="flex items-center gap-4 rounded-2xl bg-surface p-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}

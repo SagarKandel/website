@@ -77,7 +77,16 @@ export default function Navbar() {
       >
         <div className="wrap flex h-14 items-center justify-between gap-4">
           <a href="#top" className="group flex items-center gap-2.5">
-            {s.profile_photo_url ? (
+            {s.brand_logo_url ? (
+              <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-xl border border-black/[0.08] bg-white p-0.5 shadow-2xs">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={s.brand_logo_url}
+                  alt={`${s.hero_name} brand logo`}
+                  className="h-full w-full object-contain"
+                />
+              </span>
+            ) : s.profile_photo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={s.profile_photo_url}

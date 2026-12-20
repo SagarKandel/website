@@ -11,9 +11,25 @@ export default function Footer() {
   return (
     <footer className="border-t border-black/[0.06] bg-surface py-12">
       <div className="wrap flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-        <div>
-          <p className="font-display text-sm font-semibold text-ink">{s.hero_name}</p>
-          <p className="mt-1 text-xs text-muted">{s.footer_tagline}</p>
+        <div className="flex items-center gap-3">
+          {s.brand_logo_url ? (
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-black/[0.08] bg-white p-1 shadow-2xs">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={s.brand_logo_url}
+                alt={`${s.hero_name} brand logo`}
+                className="h-full w-full object-contain"
+              />
+            </span>
+          ) : (
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink font-display text-xs font-bold tracking-tight text-white">
+              SK
+            </span>
+          )}
+          <div>
+            <p className="font-display text-sm font-semibold text-ink">{s.hero_name}</p>
+            <p className="mt-0.5 text-xs text-muted">{s.footer_tagline}</p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-ink-2">

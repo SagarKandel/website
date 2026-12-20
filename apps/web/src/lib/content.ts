@@ -90,6 +90,7 @@ export const DEFAULT_SETTINGS = {
   hero_primary_cta: 'View Résumé',
   hero_secondary_cta: 'Get in touch',
   profile_photo_url: '/sagar-profile.jpg',
+  brand_logo_url: '',
   resume_url: '/Sagar_Kandel_Resume.pdf',
 
   // Key Metrics Strip
@@ -454,7 +455,7 @@ const SiteContentContext = createContext<SiteContentState>({
 })
 
 const VALID_ACCENTS = new Set(['blue', 'teal', 'emerald', 'slate', 'amber'])
-const ALLOW_EMPTY_KEYS = new Set(['resume_url', 'social_phone', 'profile_photo_url'])
+const ALLOW_EMPTY_KEYS = new Set(['resume_url', 'social_phone', 'profile_photo_url', 'brand_logo_url'])
 
 export function SiteContentProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
@@ -504,6 +505,18 @@ export function SiteContentProvider({ children }: { children: React.ReactNode })
     const accent = VALID_ACCENTS.has(settings.theme_accent) ? settings.theme_accent : 'blue'
     document.documentElement.dataset.accent = accent
   }, [settings.theme_accent])
+
+  useEffect(() => {
+    if (!settings.brand_logo_url) return
+    let link = document.querySelector<HTMLLinkElement>('link[rel="icon"][data-custom-brand="true"]')
+    if (!link) {
+      link = document.createElement('link')
+      link.rel = 'icon'
+      link.dataset.customBrand = 'true'
+      document.head.appendChild(link)
+    }
+    link.href = settings.brand_logo_url
+  }, [settings.brand_logo_url])
 
   return React.createElement(
     SiteContentContext.Provider,

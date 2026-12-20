@@ -392,6 +392,55 @@ router.post('/avatar', async (req: Request, res: Response) => {
   }
 })
 
+router.post('/brand-logo', async (req: Request, res: Response) => {
+  const parsed = mediaUploadSchema.safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'Invalid logo payload' })
+  const allowed = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml', 'image/x-icon', 'image/vnd.microsoft.icon']
+  if (!allowed.includes(parsed.data.contentType)) {
+    return res.status(400).json({ error: 'Only PNG, SVG, WebP, JPEG, or ICO logos are allowed' })
+  }
+  try {
+    const cleaned = parsed.data.dataBase64.replace(/^data:[^;]+;base64,/, '')
+    let buffer = Buffer.from(cleaned, 'base64')
+    if (buffer.length > 2 * 1024 * 1024) {
+      return res.status(413).json({ error: 'Brand logo must be under 2 MB' })
+    }
+    if (parsed.data.contentType === 'image/svg+xml') {
+      const svgText = buffer.toString('utf8')
+      if (!svgText.toLowerCase().includes('<svg')) {
+        return res.status(400).json({ error: 'File does not appear to be a valid SVG' })
+      }
+      const sanitized = svgText
+        .replace(/<script[\s\S]*?<\/script>/gi, '')
+        .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
+        .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        .replace(/javascript:/gi, '')
+      buffer = Buffer.from(sanitized, 'utf8')
+    }
+    await store.saveMedia('brand-logo', buffer, parsed.data.contentType)
+    const url = `https://api.sagarkandel.com/content/brand-logo?v=${Date.now()}`
+    const doc = await store.getCms()
+    doc.settings.brand_logo_url = url
+    await store.saveCms(doc)
+    res.json({ ok: true, url, size: buffer.length })
+  } catch (err) {
+    console.error('Brand logo upload error:', err)
+    res.status(500).json({ error: 'Failed to upload brand logo' })
+  }
+})
+
+router.delete('/brand-logo', async (_req: Request, res: Response) => {
+  try {
+    const doc = await store.getCms()
+    doc.settings.brand_logo_url = ''
+    await store.saveCms(doc)
+    res.json({ ok: true })
+  } catch (err) {
+    console.error('Brand logo reset error:', err)
+    res.status(500).json({ error: 'Failed to reset brand logo' })
+  }
+})
+
 // ── Public Read-Only Content Router ───────────────────────────────────────────
 
 const publicRouter = Router()
@@ -418,6 +467,22 @@ publicRouter.get('/avatar', async (_req, res) => {
     res.send(media.buffer)
   } catch {
     res.status(500).json({ error: 'Failed to load avatar' })
+  }
+})
+
+publicRouter.get('/brand-logo', async (_req, res) => {
+  try {
+    const media = await store.getMedia('brand-logo')
+    if (!media) return res.status(404).json({ error: 'No custom brand logo uploaded yet' })
+    res.setHeader('Content-Type', media.contentType)
+    res.setHeader('Cache-Control', 'public, max-age=300')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    if (media.contentType === 'image/svg+xml') {
+      res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox")
+    }
+    res.send(media.buffer)
+  } catch {
+    res.status(500).json({ error: 'Failed to load brand logo' })
   }
 })
 

@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUpRight, ChevronDown, Github } from 'lucide-react'
 import { ease, Reveal, SectionHead } from '@/components/ui/Reveal'
+import { BrandLogo } from '@/components/ui/BrandLogo'
 import { useSiteContent } from '@/lib/content'
 
 export default function ProjectsSection() {
@@ -76,13 +77,20 @@ export default function ProjectsSection() {
               >
                 <article className="infra-panel-hover flex h-full flex-col rounded-3xl p-6 sm:p-8">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <span className="font-mono text-xs font-semibold text-accent">
-                        {String(idx + 1).padStart(2, '0')}
-                      </span>
-                      <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-                        {proj.category || 'Infrastructure'}
-                      </span>
+                    <div className="flex items-center gap-3">
+                      <BrandLogo
+                        name={proj.category || proj.title}
+                        hint={`${proj.title} ${proj.tech.join(' ')}`}
+                        size="sm"
+                      />
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-xs font-semibold text-accent">
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                          {proj.category || 'Infrastructure'}
+                        </span>
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-3">
