@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import { useSettings } from '@/lib/content'
+import { PlainEmailLink } from '@/components/ui/PlainEmailLink'
 
 export default function Footer() {
   const s = useSettings()
@@ -42,9 +43,10 @@ export default function Footer() {
         </div>
 
         <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-ink-2">
-          <a href={`mailto:${s.social_email}`} className="transition-colors hover:text-accent">
-            {s.social_email}
-          </a>
+          <PlainEmailLink
+            email={s.social_email}
+            className="inline-flex min-h-[36px] items-center transition-colors hover:text-accent"
+          />
           {s.social_linkedin && (
             <a
               href={s.social_linkedin}

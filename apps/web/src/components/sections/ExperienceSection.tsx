@@ -152,7 +152,8 @@ export default function ExperienceSection() {
                             onClick={() =>
                               setExpanded((prev) => ({ ...prev, [exp.id]: !prev[exp.id] }))
                             }
-                            className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-accent transition-opacity hover:opacity-80"
+                            aria-expanded={isExpanded}
+                            className="mt-4 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-accent transition-opacity hover:opacity-80"
                           >
                             <span>
                               {isExpanded

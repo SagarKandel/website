@@ -1,12 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { ArrowUpRight, Check, CheckCircle2, Copy, Mail, Send } from 'lucide-react'
+import { AlertCircle, ArrowUpRight, Check, CheckCircle2, Copy, Mail, Send } from 'lucide-react'
 import { Reveal, SectionHead } from '@/components/ui/Reveal'
+import { PlainEmailLink } from '@/components/ui/PlainEmailLink'
 import { getApiBase, useSettings } from '@/lib/content'
 
-const empty = { name: '', email: '', subject: '', message: '' }
+const empty = { name: '', email: '', subject: '', message: '', website: '' }
 
 const QUICK_TOPICS = [
   'Network & Infrastructure Role',
@@ -20,7 +21,25 @@ export default function ContactSection() {
   const [form, setForm] = useState(empty)
   const [loading, setLoading] = useState(false)
   const [sent, setSent] = useState(false)
+  const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [copiedEmail, setCopiedEmail] = useState(false)
+
+  // Support non-JS 303 redirect status query parameters (?sent=1 or ?error=...)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('sent') === '1') {
+      setSent(true)
+      setStatusMessage({
+        type: 'success',
+        text: "Message received — I'll respond within 24–48 hours.",
+      })
+    } else if (params.get('error')) {
+      setStatusMessage({
+        type: 'error',
+        text: params.get('error') || 'Unable to submit form. Please try again.',
+      })
+    }
+  }, [])
 
   const set =
     (k: keyof typeof empty) =>
@@ -35,35 +54,59 @@ export default function ContactSection() {
     })
   }
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    const base = getApiBase()
+    setStatusMessage(null)
+    setLoading(true)
 
-    if (!base) {
-      const mailto = `mailto:${encodeURIComponent(s.social_email)}?subject=${encodeURIComponent(
-        form.subject
-      )}&body=${encodeURIComponent(`From: ${form.name} (${form.email})\n\n${form.message}`)}`
-      window.location.href = mailto
-      toast.info(`Opening your email client to contact ${s.social_email}`)
-      return
+    const payload = {
+      name: form.name.trim(),
+      email: form.email.trim(),
+      subject: form.subject.trim(),
+      message: form.message.trim(),
+      website: form.website,
     }
 
-    setLoading(true)
     try {
-      const res = await fetch(`${base}/leads`, {
+      // Primary: Cloudflare Pages Function POST /api/contact (validation + Turnstile + rate limit)
+      let res = await fetch('/api/contact', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
       })
+
+      // Local static preview fallback when Cloudflare Pages Functions aren't mounted
+      if (res.status === 404 || res.status === 405) {
+        const base = getApiBase()
+        if (base) {
+          res = await fetch(`${base}/leads`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({
+              name: payload.name,
+              email: payload.email,
+              subject: payload.subject,
+              message: payload.message,
+            }),
+          })
+        }
+      }
+
       if (!res.ok) {
         const err = await res.json().catch(() => ({}))
-        throw new Error(err.error || 'Submission failed')
+        throw new Error(err.error || 'Submission failed. Please check your details and try again.')
       }
+
       setSent(true)
       setForm(empty)
-      toast.success("Message received — I'll respond shortly.")
+      const okMsg = "Message received — I'll respond within 24–48 hours."
+      setStatusMessage({ type: 'success', text: okMsg })
+      toast.success(okMsg)
     } catch (err: any) {
-      toast.error(err?.message || `Unable to reach API. Email me directly at ${s.social_email}`)
+      const errMsg =
+        err?.message || `Unable to deliver message right now. Please email ${s.social_email} directly.`
+      setStatusMessage({ type: 'error', text: errMsg })
+      toast.error(errMsg)
     } finally {
       setLoading(false)
     }
@@ -88,7 +131,7 @@ export default function ContactSection() {
   ].filter(Boolean) as { label: string; href: string; value: string }[]
 
   return (
-    <section id="contact" className="border-b border-black/[0.06] bg-surface py-24 md:py-32">
+    <section id="contact" className="border-b border-line/10 bg-surface py-20 md:py-28">
       <div className="wrap">
         <SectionHead
           index="07"
@@ -100,35 +143,38 @@ export default function ContactSection() {
         <div className="grid gap-8 lg:grid-cols-12">
           {/* Direct Channels */}
           <Reveal className="lg:col-span-5">
-            <div className="infra-panel flex h-full flex-col rounded-3xl p-6 sm:p-7">
-              <p className="mb-5 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+            <div className="infra-panel flex h-full flex-col rounded-2xl p-6 sm:p-7">
+              <p className="mb-5 font-mono text-xs font-medium uppercase tracking-[0.14em] text-accent">
                 Direct Channels
               </p>
 
-              <div className="divide-y divide-black/[0.06]">
+              <div className="divide-y divide-line/10">
                 <div className="flex items-center justify-between gap-3 pb-4">
-                  <a href={`mailto:${s.social_email}`} className="group min-w-0 flex-1">
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-mono text-xs uppercase tracking-wider text-muted">
                       Email
                     </p>
-                    <p className="mt-1 truncate text-sm font-medium text-ink transition-colors group-hover:text-accent">
-                      {s.social_email}
-                    </p>
-                  </a>
+                    <div className="mt-1 truncate text-sm font-medium text-ink">
+                      <PlainEmailLink
+                        email={s.social_email}
+                        className="underline-offset-4 transition-colors hover:text-accent hover:underline"
+                      />
+                    </div>
+                  </div>
                   <button
                     type="button"
                     onClick={copyEmail}
                     aria-label="Copy email address"
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-black/10 bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 transition-colors hover:border-black/20 hover:text-accent"
+                    className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-lg border border-line/15 bg-bg px-3.5 py-2 text-xs font-medium text-ink-2 transition-colors hover:border-accent/50 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     {copiedEmail ? (
                       <>
-                        <Check size={12} className="text-ok" />
-                        <span className="text-ok">Copied</span>
+                        <Check size={13} className="text-accent" />
+                        <span className="text-accent">Copied</span>
                       </>
                     ) : (
                       <>
-                        <Copy size={12} />
+                        <Copy size={13} />
                         <span>Copy</span>
                       </>
                     )}
@@ -141,10 +187,10 @@ export default function ContactSection() {
                     href={c.href}
                     target={c.href.startsWith('http') ? '_blank' : undefined}
                     rel={c.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                    className="group flex items-center justify-between gap-4 py-4"
+                    className="group flex min-h-[56px] items-center justify-between gap-4 py-3.5"
                   >
                     <div className="min-w-0">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                      <p className="font-mono text-xs uppercase tracking-wider text-muted">
                         {c.label}
                       </p>
                       <p className="mt-1 truncate text-sm font-medium text-ink transition-colors group-hover:text-accent">
@@ -160,44 +206,74 @@ export default function ContactSection() {
               </div>
 
               <div className="mt-auto pt-6">
-                <div className="rounded-2xl bg-surface p-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                    Location & Work Rights
+                <div className="rounded-xl border border-line/10 bg-bg p-4">
+                  <p className="font-mono text-xs uppercase tracking-wider text-muted">
+                    Location &amp; Work Rights
                   </p>
                   <p className="mt-1 text-sm font-semibold text-ink">{s.hero_location}</p>
-                  <p className="mt-0.5 text-xs text-ink-2">{s.hero_work_rights}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-2">{s.hero_work_rights}</p>
                   {s.hero_available === 'true' && (
-                    <p className="mt-2 text-xs font-semibold text-ok">{s.hero_available_text}</p>
+                    <p className="mt-2.5 text-xs font-semibold text-accent">{s.hero_available_text}</p>
                   )}
                 </div>
               </div>
             </div>
           </Reveal>
 
-          {/* Inquiry Form */}
-          <Reveal delay={0.08} className="lg:col-span-7">
-            <div className="infra-panel rounded-3xl p-6 sm:p-8">
+          {/* Inquiry Form (Real POST /api/contact + Progressive Enhancement + aria-live) */}
+          <Reveal delay={0.06} className="lg:col-span-7">
+            <div className="infra-panel rounded-2xl p-6 sm:p-8">
+              <div aria-live="polite" aria-atomic="true">
+                {statusMessage?.type === 'error' && (
+                  <div
+                    role="alert"
+                    className="mb-5 flex items-start gap-2.5 rounded-xl border border-danger/40 bg-danger/10 px-4 py-3 text-xs leading-relaxed text-ink"
+                  >
+                    <AlertCircle size={16} className="mt-0.5 shrink-0 text-danger" />
+                    <span>{statusMessage.text}</span>
+                  </div>
+                )}
+              </div>
+
               {sent ? (
-                <div className="py-10 text-center">
-                  <CheckCircle2 size={40} className="mx-auto text-ok" />
+                <div role="status" aria-live="polite" className="py-10 text-center">
+                  <CheckCircle2 size={40} className="mx-auto text-accent" />
                   <h3 className="display mt-4 text-2xl font-semibold text-ink">
-                    Message sent
+                    Message received
                   </h3>
                   <p className="mx-auto mt-2 max-w-md text-sm text-ink-2">
-                    Thanks for reaching out. Your message has been received and I&apos;ll get back to you within 24–48 hours.
+                    {statusMessage?.text ||
+                      "Thanks for reaching out. Your message has been received and I'll get back to you within 24–48 hours."}
                   </p>
                   <button
                     type="button"
-                    onClick={() => setSent(false)}
-                    className="btn-secondary mt-6"
+                    onClick={() => {
+                      setSent(false)
+                      setStatusMessage(null)
+                    }}
+                    className="btn-secondary mt-6 min-h-[40px]"
                   >
                     Send another message
                   </button>
                 </div>
               ) : (
-                <form onSubmit={submit} className="space-y-5">
+                <form method="POST" action="/api/contact" onSubmit={submit} className="space-y-5">
+                  {/* Honeypot trap for bots */}
+                  <div className="hidden" aria-hidden="true">
+                    <label htmlFor="contact-website">Leave this field empty</label>
+                    <input
+                      id="contact-website"
+                      name="website"
+                      type="text"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      value={form.website}
+                      onChange={set('website')}
+                    />
+                  </div>
+
                   <div>
-                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
+                    <p className="mb-2.5 font-mono text-xs uppercase tracking-wider text-muted">
                       Quick Topic
                     </p>
                     <div className="flex flex-wrap gap-2">
@@ -208,10 +284,10 @@ export default function ContactSection() {
                             key={topic}
                             type="button"
                             onClick={() => setForm((f) => ({ ...f, subject: topic }))}
-                            className={`rounded-full px-3 py-1.5 text-xs font-medium transition-all ${
+                            className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                               selected
-                                ? 'bg-accent text-white shadow-sm'
-                                : 'border border-black/[0.08] bg-surface text-ink-2 hover:border-black/15 hover:text-ink'
+                                ? 'bg-accent text-[#0B0D10] font-semibold'
+                                : 'border border-line/12 bg-bg text-ink-2 hover:border-line/25 hover:text-ink'
                             }`}
                           >
                             {topic}
@@ -228,13 +304,16 @@ export default function ContactSection() {
                       </label>
                       <input
                         id="contact-name"
+                        name="name"
+                        type="text"
+                        autoComplete="name"
                         required
                         minLength={2}
                         maxLength={100}
                         placeholder="Your name"
                         value={form.name}
                         onChange={set('name')}
-                        className="input-field"
+                        className="input-field min-h-[44px]"
                       />
                     </div>
                     <div>
@@ -243,13 +322,15 @@ export default function ContactSection() {
                       </label>
                       <input
                         id="contact-email"
-                        required
+                        name="email"
                         type="email"
+                        autoComplete="email"
+                        required
                         maxLength={160}
                         placeholder="you@company.com"
                         value={form.email}
                         onChange={set('email')}
-                        className="input-field"
+                        className="input-field min-h-[44px]"
                       />
                     </div>
                   </div>
@@ -260,13 +341,15 @@ export default function ContactSection() {
                     </label>
                     <input
                       id="contact-subject"
+                      name="subject"
+                      type="text"
                       required
                       minLength={3}
                       maxLength={200}
                       placeholder="Network & Infrastructure Role, consulting, or technical inquiry"
                       value={form.subject}
                       onChange={set('subject')}
-                      className="input-field"
+                      className="input-field min-h-[44px]"
                     />
                   </div>
 
@@ -276,6 +359,7 @@ export default function ContactSection() {
                     </label>
                     <textarea
                       id="contact-message"
+                      name="message"
                       required
                       minLength={10}
                       maxLength={5000}
@@ -288,16 +372,18 @@ export default function ContactSection() {
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                    <a
-                      href={`mailto:${s.social_email}`}
-                      className="inline-flex items-center gap-1.5 text-xs text-muted transition-colors hover:text-ink"
-                    >
-                      <Mail size={13} /> Or email {s.social_email}
-                    </a>
+                    <span className="inline-flex min-h-[36px] items-center gap-1.5 text-xs text-ink-2">
+                      <Mail size={14} className="text-accent" />
+                      <span>Or email</span>
+                      <PlainEmailLink
+                        email={s.social_email}
+                        className="font-medium text-ink underline-offset-4 hover:text-accent hover:underline"
+                      />
+                    </span>
                     <button
                       type="submit"
                       disabled={loading}
-                      className="btn-primary px-6 py-2.5 disabled:opacity-60"
+                      className="btn-primary min-h-[44px] px-6 py-2.5 disabled:opacity-60"
                     >
                       <Send size={14} />
                       {loading ? 'Sending…' : 'Send message'}
