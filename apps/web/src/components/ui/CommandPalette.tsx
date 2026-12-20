@@ -16,7 +16,6 @@ import {
   Mail,
   Plane,
   Search,
-  ShieldCheck,
   User,
   X,
 } from 'lucide-react'
@@ -152,18 +151,6 @@ export default function CommandPalette({
             setCopiedEmail(false)
             onClose()
           }, 500)
-        },
-      },
-      {
-        id: 'act-admin',
-        group: 'Quick Actions',
-        title: 'Open Admin Portal',
-        subtitle: 'Edit website content, upload résumé PDF or photo, view analytics',
-        keywords: 'cms portal login dashboard',
-        icon: ShieldCheck,
-        run: () => {
-          onClose()
-          router.push('/admin')
         },
       },
     ]

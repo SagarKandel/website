@@ -59,13 +59,6 @@ export default function Footer() {
           <Link href="/resume" className="transition-colors hover:text-accent">
             Résumé PDF
           </Link>
-          <Link
-            href="/admin"
-            prefetch={false}
-            className="text-muted transition-colors hover:text-ink"
-          >
-            Admin
-          </Link>
         </div>
       </div>
 
