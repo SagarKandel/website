@@ -88,10 +88,10 @@ export default function ContactSection() {
   ].filter(Boolean) as { label: string; href: string; value: string }[]
 
   return (
-    <section id="contact" className="bg-white py-24 md:py-32">
+    <section id="contact" className="border-b border-black/[0.06] bg-surface py-24 md:py-32">
       <div className="wrap">
         <SectionHead
-          index="06"
+          index="07"
           label="Contact"
           title={s.contact_heading}
           subtitle={s.contact_subtitle}

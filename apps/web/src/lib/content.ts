@@ -107,6 +107,9 @@ export const DEFAULT_SETTINGS = {
   profile_photo_url: '/sagar-profile.jpg',
   brand_logo_url: '',
   resume_url: '/Sagar_Kandel_Resume.pdf',
+  hero_hover_bio:
+    'From Nepal to Sydney — 6+ years engineering enterprise networks, AWS cloud fabrics, and self-hosted open-source labs. Powered by specialty coffee, mountain trails, and Airbus widebodies.',
+  hero_hover_tags: 'Nepal → Sydney · Self-Hosted Lab · Open Source · Airbus A350/A380 · Coffee Fuel',
 
   // Key Metrics Strip
   hero_stat1_value: '6+',
@@ -134,11 +137,15 @@ export const DEFAULT_SETTINGS = {
   about_heading: 'Quiet reliability behind demanding production environments.',
   about_story:
     'Based in Sydney, Australia (Australian Permanent Resident with full work rights), I bring over 6 years of experience spanning fast-paced MSP operations at Tangelo Services and high-throughput VFX production engineering at Blockhead VFX.\nMy day-to-day sits at the intersection of core L2/L3 networking, hybrid AWS cloud architecture (Direct Connect via Equinix SY4, multi-region VPCs, Transit Gateway, and FSx), FortiGate security, clustered Proxmox and ZFS storage, and L3 ITIL escalation leadership — keeping distributed teams and render farms moving without interruption.',
+  about_roots:
+    'Originally from Nepal — raised in the shadow of the Himalayas — I moved to Australia to study Network & System Computing (TAFE NSW, Victoria University with Golden Key Honours, and Performance Education). Growing up around towering mountains taught me calm focus under pressure and sparked a lifelong love for alpine trails whenever I step away from the rack.',
+  about_it_spark:
+    'My obsession with IT began with wanting to know what truly happens under the hood: how BGP steers packets across oceans, how cloud regions stitch together over private fiber, and how open-source software empowers engineers to build enterprise-grade stacks from scratch. Outside work, I run my own self-hosted home lab (Proxmox, Linux, ZFS, NetBox, Wazuh, Ollama, n8n) because the best way to master infrastructure is to build and break it yourself.',
   about_principles: [
     'Resilient by Design | Multi-path routing (BGP/OSPF/EIGRP), Direct Connect links, and HA clusters engineered so production never stops.',
     'Defense in Depth | FortiGate perimeter firewalls, 802.1X/NPS port authentication, SSO, Entra ID, and Wazuh SIEM visibility across every asset.',
     'Observable & Documented | Clean NetBox topology documentation, LibreNMS capacity tracking, and runbooks that empower L1/L2 teams.',
-    'Practical Automation | Python, PowerShell, Bash, NinjaOne/ManageEngine RMM, and n8n/Ollama workflows that remove repetitive operational drag.',
+    'Open Source & Self-Hosted | Championing open-source tooling, home-lab experimentation, and practical automation with Python, PowerShell, and n8n.',
   ].join('\n'),
   about_languages: 'English · Nepali · Hindi',
   about_currently: 'Blockhead VFX Pty Ltd — Sydney',
@@ -156,6 +163,22 @@ export const DEFAULT_SETTINGS = {
     'Virtualization & High-Speed Storage | Building HA Proxmox clusters, Hyper-V/SCVMM, and VMware ESXi paired with TrueNAS (ZFS), OpenMediaVault, MinIO S3, AWS FSx, and clustered Storage Spaces.',
     'Observability, RMM & Automation | Operating Wazuh, LibreNMS, NetBox network documentation, Cloudflare DNS, ManageEngine/NinjaOne/Tactical RMM, Python/PowerShell/Bash, and Ollama/n8n workflows.',
     'VFX Pipeline & Studio Systems | Supporting AYON asset pipelines, AWS Thinkbox Deadline render farms, Autodesk Maya, Nuke, Houdini, Flame, Adobe CC, and floating license servers across Windows, macOS, and Linux.',
+  ].join('\n'),
+
+  // Beyond the Rack — Aviation, Hobbies, Home Lab & Interactive Travel Map
+  beyond_heading: 'Above the clouds, on mountain trails & inside the home lab.',
+  beyond_subtitle:
+    'Cloud architecture excites me in technology — and being above the clouds at 39,000 ft excites me just as much in life.',
+  beyond_cloud_quote:
+    'What a match — cloud in tech excites me the most, and so does being above the clouds aboard an Airbus A350 or A380.',
+  travel_places: [
+    'SYD | Sydney | Australia | -33.87 | 151.21 | Home Base | Home & engineering base — 6+ years building enterprise networks, AWS cloud render fabrics, and self-hosted studio systems.',
+    'KTM | Kathmandu | Nepal | 27.72 | 85.32 | Roots | Where my story started — raised in the Himalayas, where my lifelong love for mountains and quiet clarity was born.',
+    'AKL | Auckland & South Island | New Zealand | -36.85 | 174.76 | Visited | Trans-Tasman favourite & sister studio link — crisp alpine peaks, dramatic landscapes, and scenic widebody approaches.',
+    'SIN | Singapore | Singapore | 1.35 | 103.82 | Visited | Changi A380 & A350 plane-spotting paradise — remarkable urban engineering, lush architecture, and spotless transit.',
+    'HND | Tokyo & Osaka | Japan | 35.68 | 139.65 | Visited | Precision culture, specialty pour-over coffee bars, Shinkansen reliability, and unforgettable Mt. Fuji views.',
+    'HKG | Hong Kong | Hong Kong | 22.32 | 114.17 | Visited | Steep green mountain peaks rising straight behind a dense skyline — and non-stop widebody action over Lantau.',
+    'SZX | Shenzhen | China | 22.54 | 114.06 | Visited | Global hardware and tech innovation hub — inspiring engineering velocity, electronics culture, and skyline scale.',
   ].join('\n'),
 
   // Contact & Social
@@ -180,6 +203,7 @@ export const DEFAULT_SETTINGS = {
   show_projects: 'true',
   show_certifications: 'true',
   show_education: 'true',
+  show_beyond: 'true',
   show_contact: 'true',
 }
 

@@ -22,7 +22,8 @@ const SECTION_TOGGLES: { key: keyof typeof DEFAULT_SETTINGS; label: string }[] =
   { key: 'show_projects', label: '04 — Selected Work' },
   { key: 'show_certifications', label: '05a — Certifications & Honours' },
   { key: 'show_education', label: '05b — Education' },
-  { key: 'show_contact', label: '06 — Contact Form & Channels' },
+  { key: 'show_beyond', label: '06 — Beyond the Rack & Travel Map' },
+  { key: 'show_contact', label: '07 — Contact Form & Channels' },
 ]
 
 export function SettingsEditor({
@@ -442,6 +443,12 @@ export function SettingsEditor({
         />
         <FormField label="About Section Heading" value={val('about_heading')} onChange={(v) => onChange('about_heading', v)} />
         <FormField label="About Narrative (new line = new paragraph)" value={val('about_story')} onChange={(v) => onChange('about_story', v)} textarea rows={4} />
+        <FormField label="Where I Come From (Roots & Background)" value={val('about_roots')} onChange={(v) => onChange('about_roots', v)} textarea rows={3} />
+        <FormField label="How I Built My Interest in IT & Self-Hosting" value={val('about_it_spark')} onChange={(v) => onChange('about_it_spark', v)} textarea rows={3} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label="Hero Portrait Hover Bio" value={val('hero_hover_bio')} onChange={(v) => onChange('hero_hover_bio', v)} textarea rows={2} />
+          <FormField label="Hero Portrait Hover Tags (separated by ·)" value={val('hero_hover_tags')} onChange={(v) => onChange('hero_hover_tags', v)} textarea rows={2} />
+        </div>
         <FormField
           label="How I Work Principles (one per line: Title | Description)"
           value={val('about_principles')}
@@ -457,6 +464,25 @@ export function SettingsEditor({
           <FormField label="Spec: Certifications" value={val('about_cert')} onChange={(v) => onChange('about_cert', v)} />
           <FormField label="Spec: Languages" value={val('about_languages')} onChange={(v) => onChange('about_languages', v)} />
         </div>
+      </div>
+
+      {/* Beyond the Rack — Aviation, Hobbies & Interactive Travel Map */}
+      <div className="infra-panel rounded-2xl p-6 space-y-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+          Beyond the Rack — Aviation, Hobbies & Travel Map
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label="Section Heading" value={val('beyond_heading')} onChange={(v) => onChange('beyond_heading', v)} />
+          <FormField label="Cloud & Aviation Quote" value={val('beyond_cloud_quote')} onChange={(v) => onChange('beyond_cloud_quote', v)} />
+        </div>
+        <FormField label="Section Subtitle" value={val('beyond_subtitle')} onChange={(v) => onChange('beyond_subtitle', v)} textarea rows={2} />
+        <FormField
+          label="Interactive Travel Map Destinations (one per line: Code | City | Country | Lat | Lng | Tag | Note)"
+          value={val('travel_places')}
+          onChange={(v) => onChange('travel_places', v)}
+          textarea
+          rows={7}
+        />
       </div>
 
       {/* Contact, Socials & Footer */}

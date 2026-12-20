@@ -1,9 +1,9 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
-import { motion, useScroll, useTransform } from 'framer-motion'
-import { ArrowUpRight, CheckCircle2, FileText, Mail, MapPin } from 'lucide-react'
+import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion'
+import { ArrowDownRight, ArrowUpRight, CheckCircle2, FileText, Mail, MapPin, Sparkles } from 'lucide-react'
 import { ease, useSydneyClock } from '@/components/ui/Reveal'
 import { trackResume, useSettings } from '@/lib/content'
 
@@ -11,6 +11,7 @@ export default function HeroSection() {
   const s = useSettings()
   const sydneyTime = useSydneyClock()
   const sectionRef = useRef<HTMLElement>(null)
+  const [portraitActive, setPortraitActive] = useState(false)
 
   // Subtle Apple-style scroll-linked fluid float on portrait card
   const { scrollYProgress } = useScroll({
@@ -27,6 +28,10 @@ export default function HeroSection() {
   ]
 
   const photoSrc = s.profile_photo_url?.trim() || '/sagar-profile.jpg'
+  const hoverTags = (s.hero_hover_tags || '')
+    .split(/[·,|]/)
+    .map((t) => t.trim())
+    .filter(Boolean)
 
   return (
     <section
@@ -142,22 +147,98 @@ export default function HeroSection() {
             </motion.div>
           </div>
 
-          {/* Right: Fluid Apple-style Professional LinkedIn Portrait Card */}
+          {/* Right: Fluid Apple-style Interactive Portrait Card (Zoom + Bio Reveal on Hover/Tap) */}
           <motion.div
             style={{ y: portraitY }}
             initial={{ opacity: 0, scale: 0.96, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ duration: 0.75, delay: 0.14, ease }}
-            className="mx-auto w-full max-w-[380px] lg:col-span-5 lg:ml-auto lg:mr-0"
+            className="mx-auto w-full max-w-[390px] lg:col-span-5 lg:ml-auto lg:mr-0"
           >
-            <div className="infra-panel overflow-hidden rounded-[28px] p-3">
-              <div className="relative aspect-[4/4.3] overflow-hidden rounded-[20px] bg-surface">
+            <motion.div
+              onHoverStart={() => setPortraitActive(true)}
+              onHoverEnd={() => setPortraitActive(false)}
+              onClick={() => setPortraitActive((v) => !v)}
+              whileHover={{ y: -4 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+              role="button"
+              tabIndex={0}
+              aria-expanded={portraitActive}
+              aria-label="Inspect portrait and personal bio"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  setPortraitActive((v) => !v)
+                }
+              }}
+              className="infra-panel group cursor-pointer overflow-hidden rounded-[28px] p-3 transition-shadow duration-500 hover:shadow-[0_24px_60px_rgba(0,0,0,0.11)]"
+            >
+              <div className="relative aspect-[4/4.35] overflow-hidden rounded-[20px] bg-surface">
+                {/* Zooming Portrait */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <motion.img
                   src={photoSrc}
                   alt={`${s.hero_name} — ${s.hero_role}`}
-                  className="h-full w-full object-cover object-top transition-transform duration-700 hover:scale-[1.02]"
+                  animate={{
+                    scale: portraitActive ? 1.09 : 1,
+                    filter: portraitActive ? 'brightness(0.84) saturate(1.06)' : 'brightness(1) saturate(1)',
+                  }}
+                  transition={{ duration: 0.55, ease }}
+                  className="h-full w-full object-cover object-top"
                 />
+
+                {/* Subtle top-right prompt pill when idle */}
+                <motion.div
+                  animate={{ opacity: portraitActive ? 0 : 1, y: portraitActive ? -6 : 0 }}
+                  transition={{ duration: 0.25 }}
+                  className="pointer-events-none absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-white/40 bg-white/80 px-3 py-1 text-[11px] font-medium text-ink shadow-sm backdrop-blur-md"
+                >
+                  <Sparkles size={11} className="text-accent" />
+                  <span>Hover to know me</span>
+                </motion.div>
+
+                {/* Frosted-Glass Detailed About-Me Drawer on Hover / Tap */}
+                <AnimatePresence>
+                  {portraitActive && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 24 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 18 }}
+                      transition={{ duration: 0.34, ease }}
+                      className="absolute inset-x-2.5 bottom-2.5 rounded-[18px] border border-white/60 bg-white/95 p-4 shadow-[0_14px_38px_rgba(0,0,0,0.22)] backdrop-blur-xl [backdrop-filter:saturate(180%)_blur(20px)]"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-accent">
+                          Meet {s.hero_name.split(' ')[0]}
+                        </p>
+                        <a
+                          href="#profile"
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink transition-colors hover:text-accent"
+                        >
+                          Full story <ArrowDownRight size={12} />
+                        </a>
+                      </div>
+
+                      <p className="mt-1.5 text-xs leading-relaxed text-ink">
+                        {s.hero_hover_bio}
+                      </p>
+
+                      {hoverTags.length > 0 && (
+                        <div className="mt-2.5 flex flex-wrap gap-1.5">
+                          {hoverTags.slice(0, 5).map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded-full border border-black/[0.08] bg-white/90 px-2.5 py-0.5 text-[10px] font-medium text-ink-2"
+                            >
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
               <div className="px-3 pt-4 pb-2">
@@ -179,7 +260,7 @@ export default function HeroSection() {
                   </p>
                 )}
               </div>
-            </div>
+            </motion.div>
           </motion.div>
         </div>
 

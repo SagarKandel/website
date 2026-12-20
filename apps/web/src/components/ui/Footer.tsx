@@ -9,7 +9,7 @@ export default function Footer() {
   const year = new Date().getFullYear()
 
   return (
-    <footer className="border-t border-black/[0.06] bg-surface py-12">
+    <footer className="bg-white py-12">
       <div className="wrap flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
           {s.brand_logo_url ? (

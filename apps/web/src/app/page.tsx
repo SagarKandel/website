@@ -11,6 +11,7 @@ import AboutSection from '@/components/sections/AboutSection'
 import ExperienceSection from '@/components/sections/ExperienceSection'
 import ProjectsSection from '@/components/sections/ProjectsSection'
 import CredentialsSection from '@/components/sections/CredentialsSection'
+import BeyondSection from '@/components/sections/BeyondSection'
 import ContactSection from '@/components/sections/ContactSection'
 import Footer from '@/components/ui/Footer'
 import { useSettings } from '@/lib/content'
@@ -33,6 +34,7 @@ export default function Home() {
         {(s.show_certifications !== 'false' || s.show_education !== 'false') && (
           <CredentialsSection />
         )}
+        {s.show_beyond !== 'false' && <BeyondSection />}
         {s.show_contact !== 'false' && <ContactSection />}
       </main>
       <Footer />

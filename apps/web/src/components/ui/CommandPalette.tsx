@@ -14,6 +14,7 @@ import {
   FileText,
   FolderGit2,
   Mail,
+  Plane,
   Search,
   ShieldCheck,
   User,
@@ -101,6 +102,15 @@ export default function CommandPalette({
         keywords: 'certifications degrees honors golden key tafe',
         icon: Award,
         run: () => jumpTo('#credentials'),
+      },
+      {
+        id: 'nav-beyond',
+        group: 'Navigation',
+        title: 'Beyond the Rack — Aviation, Hobbies & Travel Map',
+        subtitle: 'Airbus A350/A380, Boeing 747, mountains, coffee, home lab & Asia-Pacific map',
+        keywords: 'planes airbus a350 a380 boeing 747 plane spotting mountains coffee homelab open source travel map nepal new zealand singapore japan hong kong shenzhen china',
+        icon: Plane,
+        run: () => jumpTo('#beyond'),
       },
       {
         id: 'nav-contact',

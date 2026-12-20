@@ -27,6 +27,7 @@ export default function Navbar() {
           href: '#credentials',
           label: 'Credentials',
         },
+        s.show_beyond !== 'false' && { id: 'beyond', href: '#beyond', label: 'Beyond' },
         s.show_contact !== 'false' && { id: 'contact', href: '#contact', label: 'Contact' },
       ].filter(Boolean) as { id: string; href: string; label: string }[],
     [s]
